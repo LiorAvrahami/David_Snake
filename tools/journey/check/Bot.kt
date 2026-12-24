@@ -164,10 +164,10 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
                 val s = f[n.y * w + n.x] + n.cost + j * 0.35 - n.alive * 1000.0
                 if (s < bestScore) { bestScore = s; best = n }
             }
-            if (now.any { it.x == tx && it.y == ty }) {
-                best = now.filter { it.x == tx && it.y == ty }.minByOrNull { it.cost }!!
-                break
-            }
+            // there, or at a portal that leads on from here
+            val there = now.filter { n -> n.x == tx && n.y == ty || g.portals.any { p ->
+                p.x == n.x && p.y == n.y && f[p.other.y * w + p.other.x] < f[n.y * w + n.x] && f[n.y * w + n.x] < f[g.oy * w + g.ox] } }
+            if (there.isNotEmpty()) { best = there.minByOrNull { it.cost }!!; break }
         }
         val out = ArrayList<IntArray>()
         var n: Node? = best

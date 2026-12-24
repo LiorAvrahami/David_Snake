@@ -426,6 +426,49 @@ def asteroid(seed, r=26):
     return p
 
 
+def bulb(f):
+    """One of the lamps around Saul's ship."""
+    p = Pic(46, 46)
+    c = [(255, 84, 84), (255, 214, 80), (124, 240, 160), (110, 180, 255)][f]
+    p.disc(22, 22, 19, (*c, 46), None).disc(22, 22, 14, (*c, 80), None)
+    return p.disc(22, 22, 9, c).disc(19, 19, 3, (255, 255, 255), None)
+
+
+def radar():
+    """It turns, looking for a boy with a harp."""
+    p = Pic(74, 74)
+    p.disc(36, 36, 9, (96, 104, 130))
+    p.line([(36, 36), (36, 18)], BLACK, 7).line([(36, 36), (36, 18)], (186, 193, 214), 5)
+    p.poly([(4, 6), (14, 17), (36, 22), (58, 17), (68, 6), (62, 22), (36, 32), (10, 22)], (222, 228, 240))
+    p.line([(9, 14), (18, 21), (36, 26), (54, 21), (63, 14)], (150, 158, 186), 2)
+    return p.disc(36, 36, 4, (230, 70, 60)).disc(36, 10, 3, (230, 70, 60))
+
+
+def siren(f):
+    """Alarm! His own spear has hit something it should not have."""
+    p = Pic(80, 80)
+    m = 39
+    if f:
+        for i in range(8):
+            a = i * math.pi / 4 + 0.2
+            p.poly([(m + 14 * math.cos(a - 0.16), m + 14 * math.sin(a - 0.16)), (m + 36 * math.cos(a), m + 36 * math.sin(a)),
+                    (m + 14 * math.cos(a + 0.16), m + 14 * math.sin(a + 0.16))], (255, 96, 80), None)
+    return p.disc(m, m, 15, (96, 104, 130)).disc(m, m, 11, (255, 70, 60) if f else (150, 34, 40)).disc(m - 4, m - 4, 3, WHITE if f else (214, 120, 120), None)
+
+
+def smoke(f):
+    p = Pic(96, 110)
+    c = [(96, 98, 118), (120, 122, 142), (146, 148, 166), (174, 176, 192)][f]
+    y = 88 - 18 * f
+    q = Pic(96, 110)
+    for x, dy, r in ((40, 0, 11), (54, -4, 13), (46, -14, 11), (32, -9, 8))[:4 if f else 2]:
+        r = r * (0.7 + 0.24 * f)
+        q.d.ellipse([47 + (x - 45) * (0.7 + 0.3 * f) - r, y + dy - r, 47 + (x - 45) * (0.7 + 0.3 * f) + r, y + dy + r], fill=c)
+    q.outline()
+    p.paste(q, 0, 0)
+    return p
+
+
 def sprites():
     s = {}
     s["sky_balloon_a"] = balloon((226, 58, 52), (252, 214, 70), (52, 92, 170))
@@ -461,6 +504,12 @@ def sprites():
         s[f"sky_fwy{f}"] = firework((255, 214, 80), f)
         s[f"sky_fwb{f}"] = firework((110, 180, 255), f)
     s["sky_satellite"] = satellite()
+    s["sky_radar"] = radar()
+    for f in range(4):
+        s[f"sky_bulb{f}"] = bulb(f)
+        s[f"sky_smoke{f}"] = smoke(f)
+    for f in range(2):
+        s[f"sky_siren{f}"] = siren(f)
     # as images: a Pic made here is not the one "python3 sprites.py" knows
     return {k: v.im for k, v in s.items()}
 

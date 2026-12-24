@@ -1,16 +1,20 @@
 """Over the rainbow: a rainbow road up into the evening, islands joined by
-portals, the moon with its six stars, and the crown in the middle of a
-galaxy."""
+portals, a plate on the far side of one, the moon with its six stars, Saul's
+own ship, and the crown in the middle of a galaxy."""
+import math
+
 import numpy as np
 
 from worldlib import FLOOR, GAP, SOLID, Zone, spline
 
 EDGE = 0.28                     # how far inside a road's painted edge its outermost cells' centres lie
 MOON = (84, 26.5, 7.9, 6.2)     # its plain: an ellipse of cells
-THRONE = (101, 9, 3.7, 2.4)
-PLAZA = (58.4, 25.3, 4.5, 3.6)     # a round place to gather notes before the plate
-BALCONY = (84.4, 10.5, 2.3, 1.9)     # from here one sees the crown for the first time
-CHOIR = [(81.6, 19.65), (86.4, 19.65), (89.6, 32.2), (86.3, 33.35), (81.7, 33.35)]     # holes in its rim
+THRONE = (97, 9, 3.7, 2.4)
+PLAZA = (57, 27, 4.8, 3.3)      # a round place to gather notes before the plate
+DECK = 110                      # Saul's own ship: the column he walks up and down in
+CHOIR = [(81.6, 19.65), (86.4, 19.65), (89.6, 32.2), (86.3, 33.35), (81.7, 33.35)]     # holes in the moon's rim
+SHIP = (116.6, 25.4, 7.6)       # the ship is round: its middle, and how big it is
+BULBS = [(round(SHIP[0] + 7.05 * math.cos(math.radians(a)), 2), round(SHIP[1] + 7.05 * math.sin(math.radians(a)), 2)) for a in (62, 77, 92, 107, 122, 238, 253, 268, 283, 298)]
 RING = [(84, 22), (88, 24), (88, 29), (84, 31), (80, 29), (80, 24)]     # the moon's stars, clockwise
 
 
@@ -73,6 +77,17 @@ def trim(z):
             z.g[y, x] = GAP
 
 
+def pan(z, lo, hi, *stops, down=False):
+    """The view slides instead of jumping from one frame to the next: over
+    the columns between the [stops] (column, focus x, focus y), on the rows
+    [lo]..[hi], the focus goes evenly from each stop to the next. With [down]
+    the stops are rows, and [lo]..[hi] columns."""
+    for (a, fxa, fya), (b, fxb, fyb) in zip(stops, stops[1:]):
+        for k in range(a, b + 1):
+            t = (k - a) / (b - a)
+            z.put("frame", *((lo, k, hi, k) if down else (k, lo, k, hi)), round(fxa + (fxb - fxa) * t, 1), round(fya + (fyb - fya) * t, 1))
+
+
 def build():
     z = Zone("sky", "Over the rainbow", "מעל הקשת", 120, saul="ufo ufo", wear="helmet")
     z.g[:] = GAP
@@ -85,13 +100,13 @@ def build():
     isle(z, "cloud", ("o", 26, 30, 6.3, 3.45))
     road(z, "rainbow", [(29.8, 29, 4), (32, 25.5, 4), (32.5, 21.5, 4), (31.5, 17, 4), (31.5, 12.8, 4), (31.5, 10, 4), (32.6, 7.6, 4),
                         (34.6, 6.5, 4), (36.45, 6.5, 4)])
-    isle(z, "bay", (15, 14, 18, 18), (16, 14, 18, 19))
-    isle(z, "bay", (34, 19, 36, 23), (34, 18, 35, 24))
+    isle(z, "bay", ("o", 17, 16, 2.6, 2.6))
+    isle(z, "bay", ("o", 34.2, 21, 2.6, 3.2))
     z.put("lamp", 5, 18, "R")
     z.harps((14, 4), (18, 5), (16, 16), (23, 30), (29, 31), (35, 21))
-    z.put("attack", 0, 0, 38, 35, every=1.6, max=2, lead="1-5", along=0.2, first=2)
-    z.put("attack", 9, 1, 20, 8, every=2.4, max=1, burst=2, lead="1-5", along=0.2, first=1)          # on the clouds two at a time
-    z.put("attack", 20, 27, 32, 33, every=2.4, max=1, burst=2, lead="1-5", along=0.2, first=1)
+    z.put("attack", 0, 0, 38, 35, every=1.4, max=2, lead="1-5", along=0.2, first=2)
+    z.put("attack", 9, 1, 20, 8, every=2, max=1, burst=2, lead="1-5", along=0.2, first=1)            # on the clouds two at a time
+    z.put("attack", 20, 27, 32, 33, every=2, max=1, burst=2, lead="1-5", along=0.2, first=1)
 
     # ------------------------------------------------- 2. islands and portals
     z.put("lamp", 31, 14, "U")
@@ -100,7 +115,7 @@ def build():
     portals(z, "purple", (37, 8), (41, 8))
     # three islands, three pairs, in a ring: one way leads to the gate, one to its button
     isle(z, "isle", (53, 2, 58, 5))
-    isle(z, "isle", (54, 10, 60, 14))
+    isle(z, "isle", (54, 10, 60, 13))
     portals(z, "red", (48, 4), (52, 2))
     portals(z, "blue", (48, 9), (53, 10))
     portals(z, "yellow", (58, 6), (60, 9))
@@ -108,64 +123,82 @@ def build():
     z.rect(61, 11, 61, 13)
     z.put("gate", "green1", 61, 11, 61, 13)
     z.wire("green1", (56, 2), (62, 2), (62, 10), (61, 10))
-    z.harps((44, 6), (54, 2), (54, 12))
+    z.harps((32, 10), (33, 8), (35, 8), (44, 6), (54, 2), (54, 12), regrow=True)      # the first three lead into the portal
     z.way((37, 8), (48, 4), (56, 2), (58, 6))
     z.put("attack", 28, 0, 41, 16, every=0)
     z.put("attack", 42, 0, 61, 16, every=3.8, max=1, lead="1-4", along=0.3, first=5)
-    z.put("frame", 35, 1, 38, 15, 44, 8)
-    z.put("frame", 41, 1, 61, 15, 47.5, 8)
+    pan(z, 28, 35, (6, 40, 8.6), (18, 32.4, 15.6), down=True)       # before he jumps he sees all the islands
+    pan(z, 4, 9, (34, 41, 8.5), (37, 43.5, 8))
+    z.put("frame", 41, 1, 48, 10, 46, 8)
+    z.put("frame", 52, 1, 58, 7, 50, 8)
+    pan(z, 9, 14, (53, 51, 8), (61, 55.5, 8.3))
+    pan(z, 4, 14, (62, 57, 8.3), (76, 76, 8.6))
 
     # ------------------------------------------------- 3. the tail holds the plate
-    # a road of stars around the lion, and down to the space station
-    road(z, "stars", [(60, 12, 3), (64, 11.4, 3.4), (68, 8.4, 3.8), (73, 6.2, 4), (78.4, 6.8, 4), (81.4, 10.4, 4), (79.6, 14.4, 4), (74.6, 16, 4),
-                      (69, 17, 4), (64.6, 18.6, 4), (61.4, 20.4, 4), (59.6, 22.8, 4)])
-    isle(z, "balcony", ("o", *BALCONY))
-    isle(z, "plaza", ("o", *PLAZA), (62, 23, 62, 23))
-    road(z, "gangway", [(61, 28, 1.5), (62.6, 28, 1.5), (64.5, 28, 1.5)])     # one cell wide: nobody misses the plate on it
+    # a road of stars around the lion, and back underneath, around the place it leads to
+    road(z, "stars", [(60, 12, 3), (64, 11.4, 3.4), (68, 8.4, 3.8), (73, 6.2, 4), (78.4, 6.8, 4), (81.4, 10.4, 4), (79.6, 14.4, 4), (74.6, 16.4, 4),
+                      (69, 17.6, 4), (63, 18.4, 4), (57, 18.5, 4), (52.6, 19.6, 4), (50.4, 22.7, 4), (51.6, 25.8, 4), (54.6, 27, 4)])
+    isle(z, "plaza", ("o", *PLAZA), (58, 23, 61, 25), (54, 29, 58, 30))
     z.put("lamp", 71, 17, "L")
-    isle(z, "deck", (69, 26, 70, 28))
-    portals(z, "orange", (65, 28), (68, 28))
-    z.rect(71, 26, 71, 28)
-    z.put("plate", "blue1", 63, 28)
-    z.put("gate", "blue1", 71, 26, 71, 28)
-    z.wire("blue1", (63, 28), (63, 31), (71, 31), (71, 29))
-    z.harps((74, 6), (84, 10))
-    z.harps((61, 22), (61, 24), (61, 26), (62, 28), (57, 25), regrow=True)
-    z.way((63, 28), (65, 28))
-    z.put("attack", 62, 4, 87, 19, every=1.5, max=2, lead="1-5", along=0.2, first=1.5)
-    z.put("attack", 55, 19, 66, 30, every=0)
-    z.put("attack", 67, 22, 72, 30, every=0)
-    z.put("frame", 83, 8, 87, 13, 88, 9)          # on the balcony one looks at the crown
-    z.put("frame", 55, 20, 64, 30, 63, 25)
-    z.put("frame", 65, 22, 72, 30, 63, 25)
+    # the plate that opens this place's gate lies out there on a lane, between
+    # two portals: his tail has to reach from there back to the gate
+    portals(z, "orange", (53, 30), (71, 23))
+    portals(z, "green", (62, 23), (65, 23))
+    isle(z, "lane", (65, 23, 71, 23))
+    z.put("plate", "blue1", 68, 23)
+    z.rect(62, 26, 62, 28)
+    z.put("gate", "blue1", 62, 26, 62, 28)
+    z.wire("blue1", (68, 23), (68, 24.6), (62, 24.6))
+    z.harps((74, 6), (81, 10))
+    z.harps((66, 18), (60, 19), (53, 19), (50, 23), (54, 26), (55, 28), (55, 30), regrow=True)
+    z.way((53, 30), (65, 23))
+    z.put("attack", 46, 4, 87, 24, every=1.3, max=2, lead="1-5", along=0.2, first=1.5)
+    z.put("attack", 53, 24, 61, 30, every=3.6, max=1, lead="1-4", along=0.2, first=2.5)
+    z.put("attack", 62, 21, 72, 24, every=0)
+    z.put("frame", 77, 5, 83, 14, 79, 10.5)                 # from the bend he sees the crown, and the void before it
+    z.put("frame", 49, 22, 62, 31, 60.5, 24.4)              # the whole riddle at once: portals, plate and gate
+    z.put("frame", 65, 23, 71, 23, 60.5, 24.4)
+    pan(z, 25, 29, (63, 61.5, 24.5), (79, 81, 26.5))
 
     # ------------------------------------------------- 4. the moon and the six stars
-    road(z, "moonway", [(70.6, 27, 3), (74, 27, 3), (77, 27, 3.4), (80, 26.5, 4)])
+    road(z, "moonway", [(61.4, 27, 3), (66, 27.2, 3.4), (70.4, 28, 4), (74.6, 27.7, 4), (77.4, 27, 4), (80, 26.5, 4)])
     isle(z, "moon", ("o", *MOON))
     z.rect(83, 26, 85, 27, GAP)                   # a crater, and somebody is at home:
     z.put("gaps", "-", 83, 26, 85, 27)            # no saucer over it, they all stay outside
-    z.put("lamp", 75, 27, "R")
+    z.put("lamp", 66, 27, "R")
     for x, y in RING:
         z.put("star", "white1", x, y)
     z.rect(91, 24, 92, 28)
     z.put("gate", "white1", 92, 24, 92, 28)
     z.harps((81, 26), (90, 26))
-    z.way(*RING, *RING)
-    z.put("attack", 77, 19, 92, 34, every=2.2, max=1, burst=2, lead="1-5", along=0.3, first=3)
-    z.put("frame", 77, 20, 92, 33, 84, 26.5)
+    z.way(*RING)
+    z.put("stay", *RING[-1], "white1")
+    z.put("attack", 77, 19, 92, 34, every=2, max=1, burst=2, lead="1-5", along=0.3, first=3)
+    z.put("frame", 78, 20, 89, 33, 81, 26.5)                # all six stars, and the gate
 
-    # ------------------------------------------------- 5. round and round to the crown
-    road(z, "galaxy", [(91.4, 26, 5), (94.5, 26.2, 4.4), (98.5, 26.8, 4), (102.8, 26, 4), (105.5, 23.2, 4.2), (105.2, 19.6, 4.4), (102.2, 16.8, 4.6),
-                       (98.2, 14.8, 4.6), (94.7, 12.4, 4.4), (92.5, 9, 4), (93.8, 5.8, 4), (97.4, 3.8, 4), (102, 3.5, 4), (106.2, 4, 4),
-                       (109.3, 6, 4.2), (109.3, 8.7, 4.2), (106.4, 10, 3.8), (103.6, 9.6, 3.4)])
+    # ------------------------------------------------- 5. Saul's ship, and the crown
+    road(z, "galaxy", [(91.4, 26, 5), (95, 26.3, 4.4), (99.4, 27.4, 4.2), (103.4, 27.1, 4.2), (105.6, 24.6, 4.2), (105.6, 21.4, 4.2), (104.4, 19, 4.2),
+                       (101.2, 17.8, 4.2), (96.6, 17.1, 4.2), (92.2, 15.6, 4.2), (89.4, 12.8, 4.2), (88.4, 9.2, 4), (89.6, 5.7, 4), (93, 3.7, 4), (97.2, 3.3, 4),
+                       (100.9, 4.2, 4), (102.7, 6.7, 4), (101.6, 8.9, 3.6), (99.2, 9.4, 2.8)])
     isle(z, "throne", ("o", *THRONE))
-    z.rect(100, 7, 102, 7, SOLID)
+    z.rect(96, 7, 98, 7, SOLID)                   # the throne
     z.put("lamp", 95, 26, "R")
-    z.harps((105, 21), (102, 3), regrow=True)     # for whoever starts again at the lamp with three notes
-    z.put("crown", 101, 9)
-    z.put("attack", 93, 17, 118, 35, every=1.4, max=2, lead="1-5", along=0.2, first=1.5)
-    z.put("attack", 90, 0, 118, 16, every=1.4, max=1, burst=3, lead="1-6", along=0.2, first=0.5)
-    z.put("frame", 89, 1, 113, 16, 98, 9)
+    # he stands on its deck himself; the gate is his, and only his own spear opens it
+    z.rect(DECK, 20, DECK, 31, SOLID)
+    z.put("tower", DECK, 20, DECK, 31, "L", 98, 22, 108, 30)
+    z.put("gong", "red1", 103, 23)
+    z.put("gate", "red1", 104, 21, 107, 21)
+    z.wire("red1", (103, 23), (103, 21))
+    z.harps((100, 28), regrow=True)               # for whoever starts again at the lamp with three notes
+    z.harps((98, 3), regrow=True)
+    z.put("crown", 97, 9)
+    z.way((105, 23))
+    z.put("stay", 105, 23, "red1")
+    z.put("attack", 93, 21, 108, 35, every=0)
+    z.put("attack", 84, 0, 108, 20, every=1.4, max=1, burst=3, lead="1-6", along=0.2, first=0.5)
+    pan(z, 21, 30, (90, 82, 26.2), (104, 98, 24), (107, 98, 23.6))
+    pan(z, 15, 20, (90, 96, 11), (107, 98, 22))
+    z.put("frame", 85, 1, 105, 14, 96, 9)
     trim(z)
 
     # ------------------------------------------------- what moves around it
@@ -183,34 +216,41 @@ def build():
     # the evening: the sun snores, lanterns go up, angels go up and down
     decor("snore", 25.4, 17.5, frames=4, ms=520)
     decor("zzz", 28.0, 12.6, frames=3, ms=700, drift=0.1)
-    for i, (x, y) in enumerate(((36.6, 27.2), (39.4, 28.9), (35.2, 31.0), (37.9, 32.8), (41.2, 25.4))):
+    for i, (x, y) in enumerate(((36.6, 26.9), (38.6, 28.6), (34.9, 30.6), (37.0, 31.6), (39.3, 24.4))):
         decor("lantern", x, y, frames=2, ms=300 + 40 * i, sway=3, drift=0.3)
-    for x, y in ((44.9, 29.4), (44.4, 25.2), (47.0, 21.9)):
+    for x, y in ((41.6, 29.6), (41.3, 25.4), (43.9, 22.0)):
         decor("angel", x, y, frames=2, ms=240, drift=0.35)
     # the night
-    decor("sheep", 50.4, 13.0, frames=2, ms=500, sway=14, drift=0.3)
-    decor("satellite", 65.6, 14.7, sway=5, drift=0.2)
-    decor("rocket", 51.2, 24.4, frames=3, ms=90, sway=3, drift=0.35)
-    decor("rock0", 66.9, 24.3, spin=14, drift=0.15)
-    decor("rock1", 75.0, 21.4, spin=-10, drift=0.2)
+    decor("sheep", 50.0, 13.4, frames=2, ms=500, sway=14, drift=0.3)
+    decor("rocket", 46.4, 24.9, frames=3, ms=90, sway=3, drift=0.35)
+    decor("satellite", 65.6, 14.6, sway=5, drift=0.2)
+    decor("rock0", 58.6, 33.4, spin=14, drift=0.15)
+    decor("rock1", 70.8, 32.2, spin=-10, drift=0.2)
     decor("alien", 84, 26.35, frames=4, ms=640)
     for i, (x, y) in enumerate(CHOIR):          # the others come out when the great star burns
         decor("hail", x, y, frames=2, ms=210 + 20 * i, on="white1")
-    decor("comet", 97.6, 31.4, frames=3, ms=120, drift=0.5)
-    decor("rock2", 103.4, 32.8, spin=9, drift=0.2)
-    decor("chariot", 112.8, 20.4, "flip", frames=3, ms=110, drift=0.6)
+    # Saul's ship: its lights, a radar, and what a spear in the wrong place does to it
+    for i, (x, y) in enumerate(BULBS):
+        decor("bulb", x, y, frames=4, ms=300 + i % 3 * 40)
+    decor("radar", 114.75, 20.3, spin=70)
+    for i, (x, y) in enumerate(((112.6, 23.7), (112.9, 27.7), (115.0, 21.4))):
+        decor("siren", x, y, frames=2, ms=170 + 30 * i, on="red1")
+        decor("smoke", x + 0.5, y - 0.9, frames=4, ms=150 + 20 * i, on="red1")
+    decor("zzz", 117.5, 24.3, frames=3, ms=820, drift=0.08, off="red1")        # the cat, until the alarm
+    decor("chariot", 95.4, 21.8, "flip", frames=3, ms=110, drift=0.4)
+    decor("comet", 94.6, 32.0, frames=3, ms=120, drift=0.4)
+    decor("rock2", 104.6, 31.6, spin=9, drift=0.2)
     # who has come to see the crown
-    for k, x, y in (("a", 87.4, 4.0), ("b", 88.8, 3.9), ("c", 90.1, 4.2), ("b", 113.4, 4.2), ("a", 114.9, 3.9), ("c", 116.4, 3.9), ("a", 117.8, 4.3)):
+    for k, x, y in (("a", 111.0, 3.6), ("b", 112.5, 3.3), ("c", 114.0, 3.3), ("a", 115.4, 3.7), ("b", 107.6, 8.2), ("c", 109.0, 8.0), ("a", 110.3, 8.3)):
         decor("fan_" + k, x, y, frames=2, ms=260 + int(x * 10) % 7 * 26)
-    for k, x, y in (("r", 107.6, 13.8), ("y", 89.2, 10.6), ("b", 111.8, 2.2), ("g", 116.0, 9.6), ("y", 118.0, 13.6), ("r", 93.4, 1.6)):
+    for k, x, y in (("r", 107.0, 4.2), ("y", 91.8, 9.0), ("b", 113.6, 8.0), ("g", 117.0, 6.2), ("y", 109.6, 11.4), ("r", 85.0, 4.6)):
         decor("fw" + k, x, y, frames=19, ms=105)
-    decor("comet", 115.6, 25.2, frames=3, ms=120, drift=0.6)
     # shooting stars, now and then, and stars that twinkle
-    for x, y in ((44.4, 12.9), (69.6, 13.6), (76.0, 17.4), (98.2, 23.4), (112.0, 31.5), (57.0, 17.4)):
+    for x, y in ((44.6, 13.0), (57.6, 15.0), (85.0, 9.0), (100.6, 21.0), (106.4, 32.6), (74.4, 23.0)):
         decor("meteor", x, y, frames=41, ms=80)
-    for i, (x, y) in enumerate(((38.6, 3.0), (45.0, 1.8), (50.2, 7.6), (62.0, 1.6), (66.2, 1.8), (57.4, 7.8), (49.2, 20.4), (53.6, 19.4), (62.6, 17.0), (71.4, 15.4),
-                                (74.6, 12.2), (61.8, 24.9), (66.6, 32.2), (66.2, 23.0), (76.2, 19.4), (94.0, 30.4), (100.6, 30.2), (99.4, 19.6), (101.6, 22.6),
-                                (108.4, 17.0), (113.8, 24.0), (91.0, 11.8), (95.9, 9.4), (106.4, 7.0), (110.6, 12.0), (96.4, 1.6), (105.6, 1.8), (118.4, 1.8), (47.4, 11.4))):
+    for i, (x, y) in enumerate(((38.6, 3.0), (45.0, 1.8), (50.2, 7.6), (62.0, 1.6), (66.2, 1.8), (57.4, 7.8), (47.0, 20.6), (54.6, 22.4), (47.6, 16.0), (71.4, 14.8),
+                                (74.6, 12.2), (59.2, 21.4), (62.8, 31.9), (66.2, 21.6), (76.0, 20.4), (94.0, 30.6), (100.6, 31.2), (101.4, 24.2),
+                                (94.6, 23.9), (106.6, 13.0), (92.4, 6.4), (92.3, 11.9), (106.4, 7.0), (112.6, 13.4), (91.0, 0.8), (105.6, 1.8), (118.4, 1.8), (46.6, 11.4))):
         decor("twa" if i % 3 else "twb", x, y, frames=4, ms=230 + i % 5 * 45)
     return z
 

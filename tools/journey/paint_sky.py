@@ -17,10 +17,12 @@ GOLD = (250, 206, 60)
 WOOD = (166, 108, 58)
 EDGE = (250, 240, 190)          # the light along every way in the dark
 
-# a cloud's top, its shaded side, and its front
-DAY = ((253, 253, 255), (218, 230, 248), (166, 192, 232))
-DUSK = ((255, 250, 250), (250, 222, 230), (224, 150, 186))
-MOONLIT = ((234, 238, 252), (208, 215, 242), (118, 126, 194))
+# a cloud's hollow, its shaded side, its front, and the puffs around it
+DAY = ((222, 233, 250), (196, 213, 242), (150, 181, 228), (246, 250, 255))
+DUSK = ((246, 218, 231), (230, 190, 212), (212, 136, 180), (255, 243, 247))
+MOONLIT = ((196, 205, 240), (170, 181, 228), (106, 114, 186), (222, 229, 251))
+# the slabs of the roads up there: one, the other, and the joints between them
+SLABS = ((184, 192, 235), (171, 180, 228), (140, 150, 209))
 
 
 def masked(im, mask):
@@ -365,23 +367,6 @@ def panel(w, h):
     return p
 
 
-def mast():
-    """The station's mast: a wing full of solar cells on either side, a dish
-    on its top."""
-    p = Pic(330, 275)
-    p.box(38, 82, 292, 92, (150, 158, 186))
-    p.box(158, 40, 172, 272, (176, 184, 208))
-    for y in range(56, 264, 18):
-        p.line([(159, y + 9), (171, y)], (112, 120, 150), 3)
-    for x in (66, 264):
-        w = panel(116, 74)
-        p.im.alpha_composite(w.im, (x - w.im.width // 2, 87 - w.im.height // 2))
-    p.box(150, 76, 180, 98, GOLD)
-    p.oval(140, 14, 190, 46, (232, 236, 246)).oval(147, 19, 183, 40, (186, 194, 218), None)
-    p.line([(165, 30), (165, 8)], BLACK, 5).disc(165, 8, 6, (230, 70, 60))
-    return p
-
-
 def viewer():
     """What stands wherever there is something to see: a telescope for coins."""
     p = Pic(74, 92)
@@ -485,7 +470,179 @@ def rock(rng, w, h, c=(124, 112, 146)):
     return p
 
 
-PROPS = dict(babel=babel, ark=ark, sun=sun, jacob=jacob, prince=prince, mast=mast, viewer=viewer, lander=lander, flag=flag, mouse=mouse, throne=throne, lion=lion,
+def hub():
+    """A very small space station: what holds the lane with the plate."""
+    p = Pic(200, 262)
+    m, o = 104, 130
+    p.box(m - 7, 14, m + 7, 248, (176, 184, 208))
+    for y in range(20, 244, 16):
+        p.line([(m - 6, y + 8), (m + 6, y)], (112, 120, 150), 2)
+    for y in (43, o + 87):
+        w = panel(116, 70)
+        p.im.alpha_composite(w.im, (m - 58, y - 35))
+    p.box(4, o - 13, m, o + 13, (150, 158, 186)).box(4, o - 13, m, o - 7, (196, 202, 222), None)
+    for x in range(12, 64, 12):
+        p.line([(x, o - 12), (x, o + 12)], (112, 120, 150), 2)
+    p.disc(m, o, 42, (188, 195, 218)).disc(m, o, 41, (150, 158, 186), None).disc(m - 3, o - 4, 37, (188, 195, 218), None)
+    for i in range(8):
+        a = i * math.pi / 4 + math.pi / 8
+        p.disc(m + 31 * math.cos(a), o + 31 * math.sin(a), 3, (112, 120, 150), None)
+    p.disc(m, o, 22, (112, 120, 150)).disc(m, o, 19, (60, 104, 190))
+    # somebody is at the window
+    p.disc(m, o + 3, 10, (248, 246, 240), None).oval(m - 6, o - 2, m + 6, o + 13, (104, 92, 98)).dot(m - 3, o + 3, WHITE).dot(m + 3, o + 3, WHITE)
+    p.oval(m - 13, o - 1, m - 6, o + 4, (84, 74, 80)).oval(m + 6, o - 1, m + 13, o + 4, (84, 74, 80))
+    p.d.arc([m - 16, o - 16, m + 16, o + 16], 195, 250, fill=WHITE, width=3)
+    # its dish
+    p.line([(m + 34, o), (m + 66, o)], BLACK, 5).line([(m + 34, o), (m + 66, o)], (176, 184, 208), 3)
+    p.oval(m + 56, o - 26, m + 84, o + 26, (232, 236, 246)).oval(m + 61, o - 20, m + 83, o + 20, (190, 198, 222), None).disc(m + 74, o, 4, (230, 70, 60))
+    return p
+
+
+def saucer():
+    """One of the small ones, parked: nobody under its glass."""
+    p = Pic(90, 90)
+    m = 44
+    p.disc(m, m, 41, (152, 160, 182)).disc(m, m, 32, (106, 114, 136))
+    for i in range(8):
+        a = i * math.pi / 4
+        p.disc(m + 36.5 * math.cos(a), m + 36.5 * math.sin(a), 3.4, (255, 84, 84) if i % 2 else (124, 240, 160))
+    p.disc(m, m, 23, (108, 118, 174)).d.arc([m - 18, m - 18, m + 18, m + 18], 195, 250, fill=(236, 240, 255), width=4)
+    return p
+
+
+def no_harps():
+    p = Pic(56, 56)
+    p.disc(27, 27, 25, (250, 250, 252)).line([(19, 37), (18, 15), (36, 19), (19, 37)], (150, 104, 40), 4)
+    for x, y in ((23, 31), (28, 26)):
+        p.line([(x, 18), (x, y)], (150, 104, 40), 2)
+    for q in range(20, 25):
+        p.d.ellipse([27 - q, 27 - q, 27 + q, 27 + q], outline=(224, 50, 46))
+    return p.line([(11, 13), (43, 41)], (224, 50, 46), 6).disc(27, 27, 25, None)
+
+
+def spears():
+    """A rack full of them, on the deck."""
+    p = Pic(40, 124)
+    for i, x in enumerate((10, 19, 28)):
+        t = 8 + 6 * (i % 2)
+        p.line([(x, t + 8), (x, 116)], BLACK, 5).line([(x, t + 8), (x, 115)], (196, 132, 70), 3)
+        p.poly([(x, t - 6), (x + 5, t + 6), (x, t + 12), (x - 5, t + 6)], (222, 228, 238))
+    for y in (40, 96):
+        p.box(3, y, 35, y + 8, (112, 72, 44)).box(3, y, 35, y + 2, (150, 100, 60), None)
+    return p
+
+
+def cabin():
+    """What one sees under the big dome: he has taken his throne along."""
+    p = Pic(380, 380)
+    m = 190
+    p.disc(m, m, 184, (92, 74, 128), None)
+    for i in range(-5, 6):
+        for j in range(-5, 6):
+            if (i + j) % 2 == 0:
+                p.box(m + i * 40 - 20, m + j * 40 - 20, m + i * 40 + 19, m + j * 40 + 19, (106, 88, 144), None)
+    p.disc(m, m, 104, (134, 26, 42)).disc(m, m, 98, GOLD, None).disc(m, m, 92, (178, 40, 54), None)
+    for i in range(16):
+        a = i * math.pi / 8
+        p.poly(star_points(m + 80 * math.cos(a), m + 80 * math.sin(a), 7, 3, 4), GOLD, None)
+    # the throne from above, turned to the window; nobody sits on it
+    p.box(m - 30, m - 46, m + 40, m + 46, GOLD).box(m + 24, m - 46, m + 40, m + 46, shade(GOLD, 0.82))
+    p.box(m - 24, m - 32, m + 22, m + 32, (206, 60, 72)).line([(m - 1, m - 31), (m - 1, m + 31)], (178, 40, 54), 2)
+    for y in (m - 42, m + 42):
+        p.disc(m - 28, y, 9, shade(GOLD, 1.12)).disc(m - 28, y, 4, (224, 60, 49))
+    p.disc(m + 33, m, 7, (60, 110, 230))
+    # his cat has it now
+    p = clip(p, m, 184)
+    p.d.arc([m - 14, m - 26, m + 26, m + 14], 300, 60, fill=BLACK, width=9)
+    p.d.arc([m - 13, m - 25, m + 25, m + 13], 302, 58, fill=(236, 150, 62), width=6)
+    p.oval(m - 16, m - 14, m + 14, m + 18, (236, 150, 62))
+    for x in (m - 6, m + 2):
+        p.line([(x, m - 12), (x + 1, m - 3)], (196, 108, 40), 3)
+    p.disc(m - 14, m + 8, 10, (236, 150, 62)).poly([(m - 23, m + 3), (m - 24, m - 6), (m - 16, m)], (236, 150, 62)).poly([(m - 6, m + 1), (m - 5, m - 8), (m - 13, m)], (236, 150, 62))
+    p.line([(m - 19, m + 9), (m - 16, m + 10)], BLACK, 2).line([(m - 12, m + 10), (m - 9, m + 9)], BLACK, 2)
+    # a chart with his plans, and the fruit
+    p.poly([(m - 150, m - 60), (m - 104, m - 84), (m - 82, m - 40), (m - 128, m - 16)], (246, 232, 196))
+    p.line([(m - 138, m - 52), (m - 122, m - 48), (m - 112, m - 60), (m - 98, m - 44)], (224, 60, 49), 3).disc(m - 98, m - 44, 4, (224, 60, 49), None)
+    p.disc(m - 118, m + 62, 24, (166, 108, 58)).disc(m - 118, m + 62, 17, (232, 236, 246))
+    for x, y, c in ((-124, 58, (224, 60, 49)), (-113, 57, (120, 190, 80)), (-119, 68, (250, 206, 60))):
+        p.disc(m + x, m + y, 6, c)
+    return p
+
+
+def ship(s):
+    """Saul's own: mother of all the small saucers. Along her near side lies
+    the deck he walks up and down on."""
+    cx, cy, size = zone_sky.SHIP
+    mx, my, R = (cx + 0.5) * C, (cy + 0.5) * C, size * C
+    x0, y0, y1 = int(mx - R - 20), int(my - R - 20), int(my + R + 44)
+    yy, xx = np.mgrid[y0:y1, x0:s.w].astype(np.float32)
+    a = s.a[y0:y1, x0:s.w]
+    e, w = np.hypot(xx - mx, yy - my), np.arctan2(yy - my, xx - mx) / (2 * math.pi) + 0.5
+    turn = lambda n: np.abs(w * n - np.round(w * n)) / n * 2 * math.pi * e                        # pixels to the nearest of n spokes
+    under = np.hypot(xx - mx, yy - my - 20)
+    a[(under < R + 3) | (e < R + 3)] = 0
+    a[(under < R) & (e >= R)] = (74, 78, 104)
+    r1, r2, r3 = 6.5 * C, 4.3 * C, 3.86 * C
+    rim, deck = (e < R) & (e >= r1), (e < r1) & (e >= r2)
+    a[rim] = (152, 160, 184)
+    a[rim & (e > R - 9)] = (186, 193, 214)
+    a[rim & (turn(24) < 1.2)] = (112, 120, 146)
+    a[deck] = (104, 112, 138)
+    a[deck & (np.floor(w * 48).astype(int) % 2 == 0)] = (97, 105, 131)
+    a[deck & (turn(48) < 1)] = (80, 87, 112)
+    a[deck & (e < r2 + 11)] = (52, 54, 74)
+    a[deck & (e < r2 + 11) & (np.floor(w * 72).astype(int) % 2 == 0)] = GOLD
+    a[(e < r2) & (e >= r3)] = (186, 193, 214)
+    a[(e < r2) & (e >= r3) & (turn(32) < 1.1)] = (124, 132, 160)
+    for q in (r1, r2 + 11, r2, r3):
+        a[np.abs(e - q) < 1.4] = 0
+    at = lambda deg, q: (mx + q * C * math.cos(math.radians(deg)), my + q * C * math.sin(math.radians(deg)))
+    # under the glass
+    p = cabin()
+    s.paste(p, mx, my)
+    glass = e < r3 - 1
+    a[glass] = a[glass] * 0.80 + np.array((132, 168, 238), np.float32) * 0.20
+    for q0, q1, w0, w1 in ((3.2, 3.5, 200, 236), (3.2, 3.5, 242, 249), (0, 0, 0, 0)):
+        deg = (w * 360 + 180) % 360
+        a[(e > q0 * C) & (e < q1 * C) & (deg > w0) & (deg < w1)] = (226, 236, 255)
+    # parked, and gone out to look for David
+    for deg in (226, 134, 109, 64):
+        s.paste(saucer(), *at(deg, 5.46))
+    for deg in (275, 296, 86):
+        x, y = at(deg, 5.46)
+        q = np.hypot(xx - x, yy - y)
+        t = np.floor(np.arctan2(yy - y, xx - x) / (2 * math.pi) * 16).astype(int) % 2 == 0
+        a[(q < 38) & (q > 33) & t & deck] = (226, 230, 242)
+        a[((np.abs(xx - x) < 2.5) | (np.abs(yy - y) < 2.5)) & (q < 12)] = (226, 230, 242)
+    for deg in (114.5, 245.5, 290.5, 69.5):
+        s.paste(no_harps(), *at(deg, 7.03))
+    for x, y in zone_sky.BULBS:
+        p = Pic(34, 34)
+        p.disc(16, 16, 13, (60, 64, 86))
+        s.cell(p, x, y)
+    # the deck: steel, a carpet for the king, a rail, and spears enough
+    x, t, b = (zone_sky.DECK + 0.5) * C, 19.0 * C, 32.2 * C
+    d = np.hypot(xx - x, np.maximum(0, np.maximum(t + 58 - yy, yy - (b - 58))))
+    dn = np.hypot(xx - x, np.maximum(0, np.maximum(t + 58 - yy, yy - 16 - (b - 58))))
+    a[(d < 61) | (dn < 61)] = 0
+    a[(dn < 58) & (d >= 58)] = (84, 90, 116)
+    on = d < 58
+    a[on] = (170, 178, 200)
+    a[on & (np.floor((yy - t) / 48).astype(int) % 2 == 0)] = (160, 168, 192)
+    a[on & ((yy - t) % 48 < 2)] = (124, 132, 160)
+    a[on & (d > 50)] = (212, 218, 234)
+    a[on & (d > 50) & (d < 52)] = (124, 132, 160)
+    for q, col in ((28, (0, 0, 0)), (26.5, (150, 24, 34)), (22, GOLD), (18, (186, 38, 46))):
+        a[np.hypot(xx - x, np.maximum(0, np.maximum(t + 74 - yy, yy - (b - 74)))) < q] = col
+    for i, y in enumerate(np.arange(t + 60, b - 40, 60)):
+        p = Pic(16, 16)
+        p.disc(7, 7, 6, (240, 243, 250)).disc(7, 7, 2, (150, 158, 186), None)
+        s.paste(p, x - 54, y)
+    for y in (21.3, 25.6, 29.9):
+        s.cell(spears(), zone_sky.DECK + 1.12, y)
+
+
+PROPS = dict(babel=babel, ark=ark, sun=sun, jacob=jacob, prince=prince, viewer=viewer, lander=lander, flag=flag, mouse=mouse, throne=throne, lion=lion, hub=hub, saucer=saucer, no_harps=no_harps, spears=spears, cabin=cabin,
              earth=lambda: earth(74), panel=lambda: panel(150, 90),
              saturn=lambda: planet(100, (236, 196, 130), [(-0.55, 0.22, (246, 218, 160)), (-0.1, 0.26, (214, 160, 100)), (0.4, 0.2, (246, 218, 160))], ring=[(230, 206, 170), (190, 160, 140), (240, 224, 196)]),
              red=lambda: planet(74, (222, 110, 84), spots=[(-0.4, -0.3, 0.2, (198, 88, 70)), (0.2, 0.1, 0.28, (198, 88, 70)), (-0.1, 0.6, 0.14, (198, 88, 70)), (0.45, -0.5, 0.12, (198, 88, 70))]),
@@ -599,10 +756,10 @@ def bank(s, x0, x1, y, color, seed):
 
 # ------------------------------------------------------------------ the way
 
-def field(curve, w, h, step=1.5):
+def field(curve, w, h, step=1.5, ends="flat"):
     """For the pixels around a road ([curve]: x, y, width in cells): the
     distance from its middle line (negative on its left), the road's half
-    width there, and how far along it they lie."""
+    width there, and how far along it they lie. Its [ends] are "flat" or "round"."""
     p = np.array(curve, float)
     xy = (p[:, :2] + 0.5) * C
     s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))])
@@ -629,6 +786,9 @@ def field(curve, w, h, step=1.5):
         idx[b0:b1, a0:a1][m] = i
     dx, dy = gx[None, :] - x[idx].astype(np.float32), gy[:, None] - y[idx].astype(np.float32)
     d = dx * -ty[idx] + dy * tx[idx]
+    if ends == "round":
+        d = np.where(d < 0, -1, 1) * np.sqrt(best)
+        return np.s_[y0:y1, x0:x1], best <= hw[idx] ** 2, d, hw[idx], q[idx]
     end = (idx == 0) | (idx == len(q) - 1)                                               # flat ends
     inside = (best <= hw[idx] ** 2) & (~end | (np.abs(dx * tx[idx] + dy * ty[idx]) < 1))
     return np.s_[y0:y1, x0:x1], inside, np.where(best < 1e8, d, 1e9), hw[idx], q[idx]
@@ -716,31 +876,39 @@ def cloud(way, m, tones, seed, discs=(), under=None):
     k = puffy(k, seed=seed)
     for cx, cy, r in discs:
         k |= (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r
+    # a hollow to walk in, with puffs all around
+    hollow = ~dilate(~smooth(m[y0:y1, x0:x1], 13), 19)
+    hollow = ~puffy(~hollow, 26, 7, seed + 40) & hollow
     rng = np.random.default_rng(seed)
-    inner = ~dilate(~k, 40)
+    inner = ~dilate(~hollow, 26)
     curls = []
-    for _ in range(int(m.sum() * 3)):
+    for _ in range(int(m.sum() * 4)):
         x, y = int(rng.integers(0, k.shape[1])), int(rng.integers(0, k.shape[0]))
-        if inner[y, x] and all(abs(x - u) * 0.7 + abs(y - v) > 92 for u, v in curls):
+        if inner[y, x] and all(abs(x - u) * 0.66 + abs(y - v) > 74 for u, v in curls):
             curls.append((x, y))
 
     def paint(a, k):
-        a[k] = tones[0]
-        a[k & ~shift(k, -6, -15)] = tones[1]
-        a[dilate(k, 0) & ~shift(k, 4, 6)] = WHITE
+        a[k] = tones[3]
+        a[k & ~shift(k, -6, -13)] = tones[1]
+        a[hollow] = tones[0]
+        a[hollow & ~shift(hollow, 4, 7)] = tones[1]
         im = Image.fromarray(np.zeros(k.shape, np.uint8))
         d = ImageDraw.Draw(im)
-        for x, y in curls:
-            d.arc([x - 15, y - 9, x + 3, y + 7], 180, 350, fill=255, width=3)
-            d.arc([x + 1, y - 6, x + 17, y + 8], 190, 350, fill=255, width=3)
-        a[(np.asarray(im) > 0) & k] = tones[1]
+        for i, (x, y) in enumerate(curls):
+            f = 1.0 + 0.5 * (i % 3) / 2
+            d.arc([x - 20 * f, y - 11 * f, x + 2 * f, y + 9 * f], 180, 345, fill=255, width=4)
+            d.arc([x, y - 8 * f, x + 19 * f, y + 9 * f], 195, 350, fill=255, width=4)
+        a[(np.asarray(im) > 0) & hollow] = tones[1]
 
     way.add(np.s_[y0 * C:y1 * C, x0 * C:x1 * C], k, paint, tones[2])
 
 
-def rainbow(way, c, s):
+def rainbow(way, c, s, torn=()):
+    """[torn]: how much each stripe falls short of the road's end, in pixels."""
     part, inside, d, hw, q = field(c, s.w, s.h)
     u = np.clip(((d / hw + 1) * 3.5).astype(int), 0, 6)
+    if torn:
+        inside &= q <= q[inside].max() - np.array(torn)[u]
 
     def paint(a, m):
         a[m] = np.array(RAINBOW, np.float32)[u[m]]
@@ -757,17 +925,17 @@ def star_road(way, c, s):
         t = q + 26 * (lane % 2)
         n = (t // 52).astype(int)
         two = (n * 7 + lane * 5) % 3 == 0
-        a[m] = (212, 218, 246)
-        a[m & two] = (198, 206, 240)
+        a[m] = SLABS[0]
+        a[m & two] = SLABS[1]
         joint = (t % 52 < 2) | (np.abs(d / hw * 2 - np.round(d / hw * 2)) * hw / 2 < 1.1)
-        a[m & joint] = (166, 176, 222)
+        a[m & joint] = SLABS[2]
         # a star let into it every few steps
         v = q % 208 - 104
         r, w = np.hypot(v, d), np.arctan2(d, v)
         k = np.abs(((w / (math.pi / 2)) % 1) - 0.5) * 2                     # 1 on a point, 0 between two
         edge = 7 / (1 - 0.78 * k)
-        a[m & (r < edge + 3)] = (166, 176, 222)
-        a[m & (r < edge)] = (240, 243, 255)
+        a[m & (r < edge + 2)] = SLABS[2]
+        a[m & (r < edge)] = (197, 205, 243)
         kerb = m & (np.abs(d) > hw - 11)
         a[kerb] = GOLD
         a[kerb & (np.abs(d) < hw - 8)] = (150, 116, 60)
@@ -776,36 +944,38 @@ def star_road(way, c, s):
     way.add(part, inside, paint, (104, 110, 180))
 
 
-def plaza(way, m, s, where):
+def plaza(way, m, s, where, discs=()):
     """A round place of the same slabs, laid in rings around a star."""
     cx, cy, rx, ry = where
     x0, y0, x1, y1 = cells_window(m)
     w = np.s_[y0 * C:y1 * C, x0 * C:x1 * C]
-    k = round_mask(x0, y0, x1, y1, cx, cy, rx, ry)
+    k = round_mask(x0, y0, x1, y1, cx, cy, rx, ry) | smooth(m[y0:y1, x0:x1], 14)
+    for px, py, q in discs:
+        k |= np.add.outer((np.arange(y0 * C, y1 * C) - py) ** 2, (np.arange(x0 * C, x1 * C) - px) ** 2) <= q * q
     yy, xx = np.mgrid[w].astype(np.float32)
     g = zone_sky.EDGE + 0.06
     u, v = (xx / C - 0.5 - cx) / (rx + g), (yy / C - 0.5 - cy) / (ry + g)
     r, a = np.hypot(u, v), np.arctan2(v, u) / (2 * math.pi) + 0.5
 
     def paint(p, k):
-        p[k] = (212, 218, 246)
+        p[k] = SLABS[0]
         px = min(rx, ry) * C                        # about one pixel in units of r: 1 / px
-        for i, (r0, r1, n) in enumerate(((0.36, 0.58, 12), (0.58, 0.80, 18), (0.80, 1.1, 24)) if rx > 3 else ((0.36, 0.68, 8), (0.68, 1.1, 14))):
+        for i, (r0, r1, n) in enumerate(((0.36, 0.58, 12), (0.58, 0.80, 18), (0.80, 1.06, 24), (1.06, 1.9, 24))):
             t = a * n + 0.5 * (i % 2)
             ring = k & (r >= r0) & (r < r1)
-            p[ring & (((np.floor(t).astype(int) * 7 + i * 5) % 3) == 0)] = (198, 206, 240)
-            p[ring & (np.abs(t - np.round(t)) / n * 2 * math.pi * r * px < 1.2)] = (166, 176, 222)
-            p[k & (np.abs(r - r0) * px < 1.3)] = (166, 176, 222)
+            p[ring & (((np.floor(t).astype(int) * 7 + i * 5) % 3) == 0)] = SLABS[1]
+            p[ring & (np.abs(t - np.round(t)) / n * 2 * math.pi * r * px < 1.2)] = SLABS[2]
+            p[k & (np.abs(r - r0) * px < 1.3)] = SLABS[2]
         # the star: sixteen points, the long ones to the four winds
         hub = k & (r < 0.36)
-        p[hub] = (184, 194, 236)
-        for turn, long, c0, c1 in ((0.0, 0.25, (224, 228, 250), (206, 212, 244)), (0.5, 0.345, (246, 236, 200), (228, 208, 150))):
+        p[hub] = (156, 166, 220)
+        for turn, long, c0, c1 in ((0.0, 0.25, (197, 205, 243), (180, 188, 233)), (0.5, 0.345, (214, 206, 206), (196, 182, 176))):
             t = (a * 4 + turn) % 1 - 0.5                                    # 0 on a point
             e = np.abs(t) * 2
             lim = long * 0.20 / (0.20 + 0.80 * e)
             p[hub & (r < lim)] = c0
             p[hub & (r < lim) & (t > 0)] = c1
-        # a golden kerb, but not where the road comes in and the gangway leaves
+        # a golden kerb, but not where the road comes in and the way to the moon leaves
         out = ~way.all[w]
         rim = k & dilate(out, 11)
         p[rim] = GOLD
@@ -815,39 +985,34 @@ def plaza(way, m, s, where):
     way.add(w, k, paint, (104, 110, 180))
 
 
-def gangway(way, c, s):
-    """One cell wide, with the plate on it."""
-    part, inside, d, hw, q = field(c, s.w, s.h)
-
-    def paint(a, m):
-        a[m] = (214, 220, 232)
-        a[m & (q % 24 < 3)] = (158, 168, 192)
-        rim = m & (np.abs(d) > hw - 9)
-        a[rim] = GOLD
-        a[rim & (q % 26 < 12)] = (52, 54, 74)
-
-    way.add(part, inside, paint, (112, 120, 156))
-
-
 def carpet_road(way, c, s):
-    """The king's carpet, all the way from the palace."""
+    """The way to the crown: marble between golden kerbs."""
     part, inside, d, hw, q = field(c, s.w, s.h)
 
     def paint(a, m):
         lane = (d > 0).astype(int)
         n = ((q + 24 * lane) // 48).astype(int)
-        a[m] = (226, 220, 248)
-        a[m & (n % 2 == 0)] = (210, 204, 240)
-        a[m & ((q + 24 * lane) % 48 < 2)] = (178, 172, 220)
+        a[m] = (203, 194, 238)
+        a[m & (n % 2 == 0)] = (187, 178, 229)
+        a[m & ((q + 24 * lane) % 48 < 2)] = (154, 144, 206)
         kerb = m & (np.abs(d) > hw - 11)
         a[kerb] = GOLD
         a[kerb & (np.abs(d) < hw - 8)] = (150, 116, 60)
         a[kerb & (q % 24 < 2)] = (206, 158, 40)
-        e = np.abs(d)
-        for r, col in ((35, (0, 0, 0)), (34, (150, 24, 34)), (28, GOLD), (23, (186, 38, 46))):
-            a[m & (e < r)] = col
 
     way.add(part, inside, paint, (112, 84, 160))
+
+
+def carpet(way, pts, s):
+    """The king's carpet, as it lies in his palace, with a hem at both ends."""
+    part, inside, d, hw, q = field(spline([(x, y, 71 / C) for x, y in pts], 0.05), s.w, s.h, ends="round")
+
+    def paint(a, m):
+        e = np.abs(d)
+        for r, col in ((35.5, (0, 0, 0)), (34, (150, 24, 34)), (28, GOLD), (23, (186, 38, 46))):
+            a[m & (e < r)] = col
+
+    way.add(part, inside, paint)
 
 
 def round_mask(x0, y0, x1, y1, cx, cy, rx, ry):
@@ -873,21 +1038,21 @@ def ground(way, c, m, s, moon):
     rng = np.random.default_rng(6)
 
     def paint(a, m):
-        a[m] = (208, 208, 212)
+        a[m] = (198, 198, 206)
         yy, xx = np.ogrid[0:m.shape[0], 0:m.shape[1]]
         ox, oy = moon[0] - x0 * C, moon[1] - y0 * C
         # dust in two tones
         n = noise(m.shape, 130, 9)
-        a[m & (n > 0.60)] = (199, 199, 205)
+        a[m & (n > 0.60)] = (188, 188, 198)
         for _ in range(150):
             x, y = int(rng.integers(8, m.shape[1] - 8)), int(rng.integers(8, m.shape[0] - 8))
             if m[y, x] and m[y - 6, x - 6] and m[y + 6, x + 6]:
-                a[y:y + 3, x:x + 4] = (180, 180, 188)
+                a[y:y + 3, x:x + 4] = (168, 168, 180)
         # flat little craters: only a picture
         for x, y, r in ((-245, -40, 26), (210, -96, 20), (96, -190, 24), (-116, 196, 26), (232, 118, 28), (-60, -120, 15), (120, 100, 17), (-300, 70, 15), (40, 230, 14)):
             d = (xx - ox - x) ** 2 + ((yy - oy - y) * 1.25) ** 2
-            a[(d < r * r) & m] = (186, 186, 194)
-            a[(d < (r - 4) ** 2) & m] = (194, 194, 202)
+            a[(d < r * r) & m] = (172, 172, 184)
+            a[(d < (r - 4) ** 2) & m] = (182, 182, 193)
         # somebody got off here, walked up to the hole, looked in, and ran
         im = Image.fromarray(np.zeros(m.shape, np.uint8))
         d = ImageDraw.Draw(im)
@@ -1001,9 +1166,10 @@ def round_place(way, m, s, cx, cy):
         a[k] = (252, 240, 206)
         ray = (np.floor(w / (math.pi / 12)).astype(int) % 2 == 0)
         a[k & ray] = (246, 222, 158)
-        rim = k & dilate(~k, 14)
+        out = ~way.all[y0 * C:y1 * C, x0 * C:x1 * C]
+        rim = k & dilate(out, 14)
         a[rim] = GOLD
-        a[k & dilate(~k, 17) & ~rim] = (150, 116, 60)
+        a[k & dilate(out, 17) & ~rim] = (150, 116, 60)
         a[rim & (np.floor(w / (math.pi / 28)).astype(int) % 2 == 0)] = (232, 176, 46)
         for q, col in ((62, (150, 116, 60)), (59, GOLD), (52, (150, 116, 60)), (50, (52, 74, 176))):
             a[k & (e < q)] = col
@@ -1179,12 +1345,13 @@ def paint():
     way = Way(s)
     sky(s)
     milky_way(s)
-    galaxy(s, 101, 9)
+    cx, cy = zone_sky.THRONE[:2]
+    galaxy(s, cx, cy)
     stars(s, 2300)
 
     # ---- far away, on the day's side
     for x, y, w, k in ((3.4, 3.6, 5.2, 0.8), (2.6, 9.4, 3.0, 0.65), (14.3, 21.6, 3.4, 0.6), (26.6, 2.6, 4.6, 0.45), (23.6, 11.4, 3.2, 0.45),
-                       (28.6, 25.4, 3.6, 0.4), (37.8, 27.4, 5.4, 0.34), (35.6, 34.6, 6.0, 0.3), (42.4, 21.0, 4.4, 0.26), (39.2, 16.6, 3.4, 0.24), (24.6, 21.8, 4.0, 0.4)):
+                       (28.6, 25.4, 3.6, 0.4), (37.4, 27.4, 5.0, 0.34), (34.8, 34.6, 6.0, 0.3), (39.6, 20.6, 3.8, 0.26), (39.2, 16.6, 3.4, 0.24), (24.6, 21.8, 4.0, 0.4)):
         far_cloud(s, x, y, w, k)
     bank(s, 2.6, 22, 31.3, (196, 216, 240), 3)
     s.cell(babel(), 4.6, 26.6)
@@ -1192,28 +1359,31 @@ def paint():
     bank(s, 0.9, 20.5, 31.6, (222, 232, 248), 4)
     bank(s, 2.4, 17.5, 33.8, (240, 245, 253), 5)
     s.cell(sun(), 25.4, 16.2)
-    ladder(s, 43.2, 33.0, 47.6, 18.4)
-    far_cloud(s, 48.4, 19.3, 5.4, 0.62)
-    s.cell(jacob(), 42.7, 33.6)
+    ladder(s, 40.0, 33.0, 44.4, 18.4)
+    far_cloud(s, 45.0, 19.3, 4.8, 0.62)
+    s.cell(jacob(), 39.5, 33.6)
 
     # ---- the night's side
     s.cell(planet(50, (240, 150, 96), [(-0.45, 0.24, (250, 184, 124)), (0.12, 0.3, (214, 112, 82))], ring=[(250, 214, 150), (214, 160, 130)], tilt=-16), 39.4, 13.0)
     constellation(s, HARP, 65.0, 0.8, 0.95)
-    constellation(s, LION, 69.9, 9.65, 0.67)
-    s.cell(prince(), 64.6, 24.0)
-    for x, y, w, h in ((52.6, 32.0, 90, 60), (68.0, 33.6, 120, 70), (74.2, 32.6, 70, 48), (88.6, 5.5, 210, 84), (115.4, 5.6, 270, 92)):
+    constellation(s, LION, 69.6, 9.35, 0.66)
+    s.cell(prince(), 46.0, 30.0)
+    for x, y, w, h in ((52.6, 33.0, 90, 60), (66.6, 33.4, 120, 70), (74.6, 33.4, 70, 48), (113.0, 5.0, 270, 92), (108.9, 9.6, 210, 84)):
         s.cell(rock(rng, w, h), x, y)
     mx, my = 84.5 * C, 27.0 * C
     moon_disc(s, mx, my, 8.55 * C)
     s.cell(lander(), 78.1, 20.5)
     s.cell(flag(), 89.4, 20.4)
     s.cell(mouse(), 78.2, 32.3)
-    s.cell(earth(74), 95.4, 20.4)
-    s.cell(planet(100, (236, 196, 130), [(-0.55, 0.22, (246, 218, 160)), (-0.1, 0.26, (214, 160, 100)), (0.4, 0.2, (246, 218, 160))],
-                  ring=[(230, 206, 170), (190, 160, 140), (240, 224, 196)]), 110.4, 30.4)
-    s.cell(planet(66, (222, 110, 84), spots=[(-0.4, -0.3, 0.2, (198, 88, 70)), (0.2, 0.1, 0.28, (198, 88, 70)), (-0.1, 0.6, 0.14, (198, 88, 70)), (0.45, -0.5, 0.12, (198, 88, 70))]), 88.0, 13.6)
-    s.cell(planet(40, (96, 200, 190), [(-0.3, 0.3, (140, 224, 206)), (0.35, 0.26, (64, 164, 170))], ring=[(250, 214, 120)]), 115.2, 14.6)
-    s.cell(mast(), 69.5, 22.6)
+    s.cell(hub(), 73.7, 23.0)
+    s.cell(earth(72), 99.4, 22.3)
+    s.cell(planet(60, (222, 110, 84), spots=[(-0.4, -0.3, 0.2, (198, 88, 70)), (0.2, 0.1, 0.28, (198, 88, 70)), (-0.1, 0.6, 0.14, (198, 88, 70)), (0.45, -0.5, 0.12, (198, 88, 70))]), 84.9, 14.2)
+    sand, light, dark = (236, 196, 130), (246, 218, 160), (214, 160, 100)
+    for size, x, y in ((84, 100.2, 33.6), (46, 115.2, 11.4)):
+        s.cell(planet(size, sand, [(-0.55, 0.22, light), (-0.1, 0.26, dark), (0.4, 0.2, light)], ring=[(230, 206, 170), (190, 160, 140), (240, 224, 196)]), x, y)
+    s.cell(planet(34, (96, 200, 190), [(-0.3, 0.3, (140, 224, 206)), (0.35, 0.26, (64, 164, 170))], ring=[(250, 214, 120)]), 106.2, 32.4)
+    ship(s)
+    s.cell(rock(rng, 66, 50), 103.0, 23.45)                  # the gong stands on it
 
     # ---- the way
     pads = {(x, y): ((x + 0.5) * C, (y + 0.5) * C, 54) for x, y in z.notes["pads"]}
@@ -1225,40 +1395,54 @@ def paint():
     for name, m, i in isles:
         if name == "bay":
             cloud(way, m, DAY if np.nonzero(m)[1].min() < 20 else DUSK, i, under=z.g == FLOOR)
-    for c in roads["rainbow"]:
-        rainbow(way, c, s)
-    gangway(way, roads["gangway"][0], s)
+    for i, c in enumerate(roads["rainbow"]):
+        if i < 2:
+            rainbow(way, c, s)
+        else:                                                    # it breaks off here
+            c = np.array(c, float)
+            rainbow(way, np.concatenate([c, [c[-1] + (0.6, 0, 0)]]), s, (4, 24, 10, 0, 18, 6, 26))
+    for i, col in enumerate(RAINBOW):
+        for k in range(3):
+            p = Turned(24, 24, 20 + 50 * i + 80 * k, 12, 12)
+            q = 6 - 1.6 * k
+            p.box(12 - q, 12 - q, 12 + q, 12 + q, col)
+            s.cell(p, 37.5 + (i * 5 % 7) * 0.12 + k * 1.05, 4.75 + i * 4 / 7 + 0.14 * k * (i - 3))
     star_road(way, roads["stars"][0], s)
     for name, m, i in isles:
         if name == "cloud":
             cloud(way, m, DAY if np.nonzero(m)[1].min() < 18 else DUSK, i)
         elif name == "isle":
             cloud(way, m, MOONLIT, i, near(m))
-        elif name in ("plaza", "balcony"):
-            plaza(way, m, s, getattr(zone_sky, name.upper()))
-        elif name == "deck":
+        elif name == "plaza":
+            plaza(way, m, s, zone_sky.PLAZA, near(m))
+        elif name == "lane":
             station(way, m, s, near(m))
         elif name == "moon":
             ground(way, roads["moonway"][0], m, s, (mx, my))
-        elif name == "throne":
-            round_place(way, m, s, 101.5 * C, 9.5 * C)
     carpet_road(way, roads["galaxy"][0], s)
-    # a little cloud under the portals at the ends of the roads
-    for q in ((37, 8), (65, 28)):
-        m = np.zeros((z.h, z.w), bool)
-        m[q[1], q[0]] = True
-        cloud(way, m, MOONLIT, q[0], [pads[q]])
+    for name, m, i in isles:
+        if name == "throne":
+            round_place(way, m, s, (cx + 0.5) * C, (cy + 0.5) * C)
+    c = np.array(roads["galaxy"][0], float)[:, :2]
+    ln = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
+    c = [tuple(v) for v in c[(ln > 2.5) & (ln < ln[-1] - 5)][::14]]
+    carpet(way, [*c, (cx + 5.55, cy - 1.7), (cx + 4.9, cy - 0.55), (cx + 3.65, cy + 0.03), (cx + 2.1, cy)], s)
+    # a little cloud under the portal at the rainbow's end
+    m = np.zeros((z.h, z.w), bool)
+    m[8, 37] = True
+    cloud(way, m, MOONLIT, 37, [pads[37, 8]])
     for w in z.things:
         w = w.split()
         if w[0] == "wire":
-            cable(s, [tuple(int(v) for v in q.split(",")) for q in w[2:]])
+            cable(s, [tuple(float(v) for v in q.split(",")) for q in w[2:]])
     pairs = {}
     for w in z.things:
         w = w.split()
         if w[0] == "portal":
             pairs.setdefault(w[1], []).append((int(w[2]), int(w[3])))
     for c, (a, b) in pairs.items():
-        trail(s, way.all, a, b, c)
+        if abs(a[0] - b[0]) in range(4, 9):                      # not across half the screen
+            trail(s, way.all, a, b, c)
     way.draw()
     sparkles(s, way.all, 26, 2, 36)
 
@@ -1271,14 +1455,14 @@ def paint():
         a = s.a[int(py - 60):int(py + 60), int(px - 60):int(px + 60)]
         a[(d < 50) & (d > 40)] = shade(COLORS[c], 0.62)
     p = Pic(170, 120)
-    p.oval(6, 8, 163, 112, (196, 196, 204)).oval(16, 18, 153, 104, (120, 120, 142)).oval(26, 28, 143, 100, (52, 50, 76))
+    p.oval(6, 8, 163, 112, (190, 190, 200)).oval(16, 18, 153, 104, (120, 120, 142)).oval(26, 28, 143, 100, (52, 50, 76))
     s.paste(p, mx, my)
-    for x, y, c in ((61, 9.9, "green"), (61, 14.1, "green"), (71, 24.9, "blue"), (71, 29.1, "blue"), (92, 22.9, "white"), (92, 29.1, "white")):
+    for x, y, c in ((61, 9.9, "green"), (61, 14.1, "green"), (62, 24.95, "blue"), (62, 29.1, "blue"), (92, 22.9, "white"), (92, 29.1, "white"), (102.9, 21, "red"), (108.1, 21, "red")):
         post(s, x, y, COLORS[c])
-    s.cell(viewer(), 86.5, 8.35)
-    s.cell(throne(), 101, 6.66)
-    s.cell(lion(), 98.0, 6.7)
-    s.cell(lion(True), 104.0, 6.7)
+    s.cell(viewer(), 84.0, 8.7)
+    s.cell(throne(), cx, cy - 2.34)
+    s.cell(lion(), cx - 3.05, cy - 2.2)
+    s.cell(lion(True), cx + 3.05, cy - 2.2)
     return s
 
 
