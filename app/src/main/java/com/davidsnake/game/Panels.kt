@@ -2,6 +2,7 @@ package com.davidsnake.game
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -66,6 +67,13 @@ object Panels {
             a.window.attributes = attrs
         }
         hideSystemBars(a)
+    }
+
+    /** While [on], a swipe that begins at the very edge of the screen is the
+     *  game's too, and not the system's gesture for "back". */
+    fun keepEdges(v: View, on: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+            v.systemGestureExclusionRects = if (on) listOf(Rect(0, 0, v.width, v.height)) else emptyList()
     }
 
     @Suppress("DEPRECATION")

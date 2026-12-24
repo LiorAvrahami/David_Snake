@@ -53,13 +53,16 @@ class AndroidGfx(private val assets: AssetManager, private val sliceName: (Int) 
     /** Straight into the graphics chip's memory, so that the first frame that shows it isn't late. */
     private val onChip = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
 
+    private fun read(name: String, how: BitmapFactory.Options?): Bitmap? =
+        assets.open("journey/$name.png").use { BitmapFactory.decodeStream(it, null, how) }
+
     /** Keeps slices [a] to [b] at hand and lets the far ones go. */
     fun keep(a: Int, b: Int) {
         for (i in a..b) {
             val name = sliceName(i) ?: continue
             if (!asked.add(i)) continue
             decoder.execute {
-                val bmp = assets.open("journey/$name.png").use { BitmapFactory.decodeStream(it, null, onChip) }
+                val bmp = read(name, onChip) ?: read(name, null)
                 main.post { if (bmp == null) asked.remove(i) else if (i in asked) slices[i] = bmp }
             }
         }

@@ -58,6 +58,7 @@ class MainActivity : Activity() {
             }
         }
         gameView.engine.listener = { phase ->
+            Panels.keepEdges(gameView, phase == GameEngine.Phase.PLAYING)
             gameView.onPhase(phase)
             onPhase(phase)
         }

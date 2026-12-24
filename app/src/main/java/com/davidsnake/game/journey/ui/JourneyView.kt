@@ -10,6 +10,7 @@ import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
 import com.davidsnake.game.Fingers
+import com.davidsnake.game.Panels
 import com.davidsnake.game.journey.JourneyGame
 import com.davidsnake.game.journey.JourneySession
 import com.davidsnake.game.journey.Scene
@@ -38,6 +39,7 @@ class JourneyView(context: Context, private val version: String, private val spe
     var playing = false
         set(v) {
             field = v
+            Panels.keepEdges(this, v)
             if (!v) {
                 fingers.cancel(SystemClock.uptimeMillis())
                 speaker.hush()
