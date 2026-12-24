@@ -56,7 +56,13 @@ class JourneyActivity : Activity() {
             prefs.edit().putInt("lamp", n).apply()
             lab.flush()
         }
-        view.onWon = { running = false; lab.flush(); menu() }
+        view.onWon = {
+            running = false
+            best = -1                               // the next journey is a new one
+            prefs.edit().putInt("lamp", best).apply()
+            lab.flush()
+            menu()
+        }
 
         val root = FrameLayout(this)
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -81,10 +87,15 @@ class JourneyActivity : Activity() {
      *  when it goes on after an export. */
     private val log = StringBuilder()
     private var inFile = false
+    private var savedAt = 0L
 
     private fun write(line: String) {
         log.append(line).append('\n')
-        if (inFile) lab.line(line)
+        if (!inFile) return
+        lab.line(line)
+        // should the app crash, seconds are lost and not the run
+        val now = SystemClock.uptimeMillis()
+        if (now - savedAt > 5000 || "\"k\":\"mark\"" in line) { savedAt = now; lab.flush() }
     }
 
     /** A new run, standing still until [go]. */
@@ -141,14 +152,18 @@ class JourneyActivity : Activity() {
         panel.addView(parts, wrap(top = 4))
     }
 
+    private var exporting = false
+
     private fun export() {
+        if (exporting) return
+        exporting = true
         message.text = getString(R.string.exporting)
         val m = resources.displayMetrics
         val header = Json().s("k", "journey").s("app", "david-snake").s("ver", version)
             .s("device", "${Build.MANUFACTURER} ${Build.MODEL}").n("sdk", Build.VERSION.SDK_INT)
             .f("density", m.density).raw("screen_dp", "[${view.width / m.density},${view.height / m.density}]")
             .n("tick_ms", JourneyGame.TICK_MS).n("t", SystemClock.uptimeMillis()).toString()
-        lab.export(header, version) { msg -> runOnUiThread { message.text = msg } }
+        lab.export(header, version) { msg -> runOnUiThread { exporting = false; message.text = msg } }
         inFile = false
     }
 
@@ -177,6 +192,7 @@ class JourneyActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) Panels.hideSystemBars(this)
+        else if (view.playing) menu()               // something lies over the game
     }
 
     // -------------------------------------------------------------- the layout
@@ -187,7 +203,8 @@ class JourneyActivity : Activity() {
         topMargin = dp(top); leftMargin = dp(side); rightMargin = dp(side)
     }
 
-    /** Sound and pause, in the corner while playing. */
+    /** Sound and pause, in the right corner while playing, in every
+     *  language: the notes are counted in the left one. */
     private fun buildBar(root: FrameLayout) {
         fun corner(name: Int, sign: () -> String, click: () -> Unit) = Panels.label(this, sign(), 18f, true).apply {
             contentDescription = getString(name)
@@ -197,14 +214,18 @@ class JourneyActivity : Activity() {
             }
             setOnClickListener { click(); text = sign() }
         }
-        bar = LinearLayout(this).apply { visibility = View.GONE }
+        bar = LinearLayout(this).apply {
+            visibility = View.GONE
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
         val size = { LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(8) } }
         bar.addView(corner(R.string.sound, { if (speaker.muted) "\u2715\u266A" else "\u266A" }) {
             speaker.muted = !speaker.muted
+            if (speaker.muted) speaker.hush()
             prefs.edit().putBoolean("muted", speaker.muted).apply()
         }, size())
         bar.addView(corner(R.string.paused, { "II" }) { menu() }, size())
-        root.addView(bar, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END).apply {
+        root.addView(bar, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.RIGHT).apply {
             topMargin = dp(8); rightMargin = dp(10)
         })
     }

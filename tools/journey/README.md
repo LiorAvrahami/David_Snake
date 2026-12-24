@@ -79,7 +79,7 @@ teal, white.
 | `harp x y [regrow]` | `z.harps((x, y), …, regrow=True)`: `regrow` ones come back after 6 s |
 | `lamp x y D` | checkpoint; he gets up facing D. In the middle of the path, at least 3 free cells ahead |
 | `portal colour x y` | two with the same colour are joined; he keeps his direction, so the cell behind each, in that direction, must be free |
-| `tower x0 y0 x1 y1 D ax0 ay0 ax1 ay1` | Saul on a track of scenery cells one cell wide: he follows David along it and throws in direction D whenever David is in the rectangle ax0…ay1 |
+| `tower x0 y0 x1 y1 D ax0 ay0 ax1 ay1` | Saul on a track of scenery cells one cell wide: he follows David along it and throws in direction D whenever David is in the rectangle ax0…ay1 (once the track is on the screen) |
 | `attack x0 y0 x1 y1 every=S max=N burst=N lead=a-b along=P first=S` | how he attacks while David is in this rectangle; the last one that holds him counts, `every=0` is peace. `max` Sauls at once, `burst` thrown together, aimed `lead` cells ahead of David, `along` = share of throws along his way instead of across it. A throw already begun still comes when he walks into a peaceful place: begin it a few cells early |
 | `frame x0 y0 x1 y1 fx fy` | while David is in here the view stays centred on this point (fx sits 36% from the left): for rooms and arenas to be seen as a whole |
 | `dark x0 y0 x1 y1` | night, but for a circle around David (4 cells); harps and lit lamps shine through. From outside its path is dark but for the first cells. Saul never stands there |
@@ -87,7 +87,7 @@ teal, white.
 | `crown x y` | the end |
 | `z.wire(ch, (x, y), …)` | an inlaid line from a source to what it moves; from its first point to the last a light runs when it goes on |
 | `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off |
-| `z.way((x, y), …)` | the way through, for the checks' bot: put after each lamp the points that lead on from it. `put("stay", x, y, ch)`: hang about there until the channel is on; `put("push", D, n)`: walk n cells in direction D |
+| `z.way((x, y), …)` | the way through, for the checks' bot: put after each lamp the points that lead on from it. `put("stay", x, y, ch)`: be there until the channel is on (in line with a gong: go on to the wall and stand); `put("push", D, n)`: walk n cells in direction D |
 
 Saul's costume and what David wears: `Zone(..., saul="bush boat", wear="")` –
 on scenery he stands in `under_bush`/`over_bush`, on gaps in `under_boat`/

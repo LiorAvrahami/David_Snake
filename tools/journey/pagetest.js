@@ -144,7 +144,7 @@ async function desk(b) {
     for (const k of ['ArrowRight', 'ArrowDown', 'a', 'w']) { await g.p.keyboard.press(k); await g.p.waitForTimeout(150); }
     expect(`${w}x${h}: keys turn`, ['right', 'down', 'left', 'up'], await g.turns());
     await g.p.mouse.move(600, 300); await g.p.mouse.down(); await g.p.mouse.move(700, 300, { steps: 8 }); await g.p.mouse.up();
-    await g.p.waitForTimeout(60);
+    for (let i = 0; i < 20 && (await g.turns()).pop() !== 'right'; i++) await g.p.waitForTimeout(50);      // a busy computer's frames come late
     expect(`${w}x${h}: a dragged mouse turns`, 'right', (await g.turns()).pop());
     await g.p.keyboard.press('Escape');
     expect(`${w}x${h}: Escape pauses`, 'Paused', await g.p.evaluate(() => document.getElementById('title').textContent));
@@ -153,6 +153,29 @@ async function desk(b) {
     await g.shot(`desk_${w}`);
     await g.c.close();
   }
+}
+
+/** A first swipe the way David faces; and the recordings outlive a reload. */
+async function again(b) {
+  const g = await open(b, 914, 411, true);
+  await g.tap('#play');
+  await g.p.waitForFunction(() => !document.getElementById('bar').hidden);
+  const y = () => g.p.evaluate(() => run.peek()[1]);
+  const y0 = await y();
+  await g.p.waitForTimeout(150);
+  expect('he stands until the first swipe', y0, await y());
+  await g.swipe('up', 700, 200); await g.p.waitForTimeout(250);
+  expect('a first swipe up sets him off', true, await y() < y0 - 0.5);
+  await g.tap('#pause');
+  await g.tap('#more button:nth-of-type(1)');                     // back to the start: a second run
+  await g.swipe('right', 700, 200); await g.p.waitForTimeout(100);
+  await g.tap('#pause');
+  await g.p.reload();
+  await g.p.waitForFunction(() => window.run && window.run.ready(), null, { timeout: 20000 });
+  await g.p.click('#more button:has-text("Copy the test log")');
+  const log = (await g.p.evaluate(() => navigator.clipboard.readText())).split('\n');
+  expect('after a reload the runs are still there', [2, 1], ['"k":"run"', '"k":"end"'].map(k => log.filter(l => l.includes(k)).length));
+  await g.c.close();
 }
 
 /** The sounds, as the browser gets them: name, seconds, loudest sample, loudness, and whether they end quietly. */
@@ -174,7 +197,7 @@ async function sounds(b) {
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  await Promise.all([phone, upright, desk, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, again, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

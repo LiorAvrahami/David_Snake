@@ -60,7 +60,7 @@ class AndroidGfx(private val assets: AssetManager, private val sliceName: (Int) 
             if (!asked.add(i)) continue
             decoder.execute {
                 val bmp = assets.open("journey/$name.png").use { BitmapFactory.decodeStream(it, null, onChip) }
-                main.post { if (bmp != null && i in asked) slices[i] = bmp }
+                main.post { if (bmp == null) asked.remove(i) else if (i in asked) slices[i] = bmp }
             }
         }
         val far = asked.filter { it < a - 1 || it > b + 1 }

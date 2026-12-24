@@ -10,7 +10,8 @@ import java.util.Random
  * and falls say something about how hard a place is.
  *
  *     way x y         be there
- *     stay x y ch     be about there until the channel is on (a gong to be hit)
+ *     stay x y ch     be there until the channel is on: in line with the gong
+ *                     to be hit it goes on to the wall and stands
  *     push D n        walk n cells in direction D, against a sheep
  */
 class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double, val greedy: Int = 6) {
@@ -77,6 +78,17 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             return Pair(g.ox + dx(d), g.oy + dy(d))
         }
         val goal = Pair(here.x, here.y)
+        if (here.kind == "stay") {
+            val a = g.targets.firstOrNull { it.ch === g.channelOf(here.zone, here.arg) && !it.on } ?: return goal
+            val d = when {
+                a.x == here.x && a.x == g.ox -> if (a.y < g.oy) UP else DOWN
+                a.y == here.y && a.y == g.oy -> if (a.x > g.ox) RIGHT else LEFT
+                else -> return goal
+            }
+            var x = g.ox; var y = g.oy
+            while (g.open(x + dx(d), y + dy(d))) { x += dx(d); y += dy(d) }
+            return Pair(x, y)
+        }
         if (greedy > 0 && here.kind == "way") {
             val f = fieldTo(here.x, here.y).let { it[g.oy * w + g.ox] }
             val near = g.harps.filter { !it.taken && kotlin.math.abs(it.x - g.ox) + kotlin.math.abs(it.y - g.oy) <= greedy }

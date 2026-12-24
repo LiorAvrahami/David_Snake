@@ -145,13 +145,15 @@ class Camera(private val g: JourneyGame) {
     fun left(f: Double) = prevX + (x - prevX) * f - ANCHOR * g.viewW
     fun top(f: Double) = prevY + (y - prevY) * f - g.viewH / 2
 
-    /** Saul standing in this cell would be seen: on screen and not under the
-     *  steering thumb (the lower right). */
-    fun shows(cx: Double, cy: Double): Boolean {
+    /** This cell is on the screen. */
+    fun holds(cx: Double, cy: Double): Boolean {
         val l = x - ANCHOR * g.viewW
         val t = y - g.viewH / 2
-        if (cx < l + 0.4 || cy < t + 0.4 || cy > t + g.viewH - 0.4) return false
-        if (cx > l + g.viewW - 1.0) return false
-        return cx < l + 0.72 * g.viewW || cy < t + 0.35 * g.viewH
+        return cx > l + 0.4 && cx < l + g.viewW - 1.0 && cy > t + 0.4 && cy < t + g.viewH - 0.4
     }
+
+    /** Saul standing in this cell would be seen: on screen and not under the
+     *  steering thumb (the lower right). */
+    fun shows(cx: Double, cy: Double): Boolean = holds(cx, cy) &&
+        (cx < x + (0.72 - ANCHOR) * g.viewW || cy < y - 0.15 * g.viewH)
 }

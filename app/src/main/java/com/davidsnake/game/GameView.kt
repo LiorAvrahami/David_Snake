@@ -151,7 +151,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         if (lastFrameNanos != 0L) {
             val dt = min(frameTimeNanos - lastFrameNanos, MAX_FRAME_NS)
             val phase = engine.phase
-            if (phase == GameEngine.Phase.PLAYING || phase == GameEngine.Phase.LOST) {
+            // (the lose screen stands still while the journey covers it)
+            if (phase == GameEngine.Phase.PLAYING || phase == GameEngine.Phase.LOST && windowVisibility == VISIBLE) {
                 // the finger first (its samples of this frame are in): a
                 // turn read now is on the screen with this very frame
                 session.frame(frameTimeNanos / 1_000_000L)

@@ -42,7 +42,7 @@ class Zone(val name: String, val titleEn: String, val titleHe: String, val x0: I
  *     saul: bush boat       (his costume on the ground, and on gaps)
  *     wear: helmet          (what David wears, may be left out)
  *     grid:
- *     <36 rows of 112 characters: space scenery, '.' path, '~' gap>
+ *     <36 rows of 120 characters: space scenery, '.' path, '~' gap>
  *     things:
  *     button red 46 7
  *     gate red 50 6 50 8

@@ -109,10 +109,12 @@ function showMute() { $('waves').style.display = muted ? 'none' : ''; }
 
 // --------------------------------------------------------------- the runs
 
-let run = null, playing = false, paused = false, last = 0, files = null, best = +(store.get('journey-lamp') ?? -1), logs = [];
+let run = null, playing = false, paused = false, last = 0, files = null, best = +(store.get('journey-lamp') ?? -1);
+const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
+const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
 function fresh(lamp) {
-  if (run && run.played) logs.push(run.log());
+  if (run && run.played) { run.end('left'); logs.push(run.log()); }
   fit(shape());
   const seed = params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0;
   run = new game.Run(view, files.atlas, files.places, files.zones, url, seed, W / H, lamp, VERSION, new Date().toISOString().slice(0, 19), false);
@@ -131,6 +133,7 @@ async function go(lamp) {
 function menu(pause) {
   playing = false; paused = pause;
   run.cancel(performance.now());
+  store.set('journey-log', allLogs().slice(-2e6));
   $('menu').hidden = false; $('bar').hidden = true;
   $('title').textContent = paused ? 'Paused' : "David's escape";
   $('how').hidden = paused;
@@ -141,7 +144,7 @@ function menu(pause) {
   if (!paused && best >= 0) add('Continue', () => go(best));
   if (paused) add('Back to the start', () => go(-1));
   if (paused || logs.length) add('Copy the test log', async () => {
-    try { await navigator.clipboard.writeText([...logs, ...(run.played ? [run.log()] : [])].join('\n')); say('Copied. Paste it to Claude.'); } catch { say('Copying is not allowed here.'); }
+    try { await navigator.clipboard.writeText(allLogs()); say('Copied. Paste it to Claude.'); } catch { say('Copying is not allowed here.'); }
   });
   const t = document.createElement('small'); t.textContent = 'For testing, jump to:'; more.append(t);
   for (const [lamp, , title] of run.chapters()) add(title, () => go(lamp));
@@ -214,7 +217,7 @@ addEventListener('resize', () => {
   const atlas = new Image(); atlas.src = url('atlas');
   const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), atlas.decode()]);
   files = { atlas, places, zones: zones.slice(0, list.length) };
-  window.show = log => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, url, log); };
+  window.show = (log, nth = 0) => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, url, log, nth); };
   const lamp = params.has('at') ? +params.get('at') : -1;
   fresh(lamp);
   if (params.has('go')) go(null); else menu(false);

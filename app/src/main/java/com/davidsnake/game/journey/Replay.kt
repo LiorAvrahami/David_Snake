@@ -1,7 +1,8 @@
 package com.davidsnake.game.journey
 
-/** Plays a run's log ([JourneySession]) again, tick by tick. */
-class Replay(files: List<String>, log: List<String>) {
+/** Plays a run's log ([JourneySession]) again, tick by tick: the [nth] of
+ *  the runs in [text], for an exported file holds many, one after another. */
+class Replay(files: List<String>, text: List<String>, nth: Int = 0) {
     val game: JourneyGame
     private val at = ArrayList<Int>()
     private val dir = ArrayList<Int>()
@@ -10,7 +11,9 @@ class Replay(files: List<String>, log: List<String>) {
     val end: Int
 
     init {
-        val run = log.first { "\"k\":\"run\"" in it }
+        val starts = text.indices.filter { "\"k\":\"run\"" in text[it] }
+        val log = text.subList(starts[nth], starts.getOrElse(nth + 1) { text.size })
+        val run = log.first()
         val view = Regex("\"view\":\\[([0-9.]+),([0-9.]+)\\]").find(run)!!.groupValues
         game = JourneyGame(JourneyMap.load(files), num(run, "seed"), view[1].toDouble(), view[2].toDouble())
         game.begin(num(run, "at"), if ("\"notes\":" in run) num(run, "notes") else -1)     // the checks' runs may start with other tails

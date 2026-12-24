@@ -141,6 +141,8 @@ class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
     var pos = 0.0           // along the track, from its first cell
     var saul: Saul? = null
     var wait = 0
+    /** ticks he has been ready to throw, but off the screen */
+    var unseen = 0
     val along: Int = if (dx(dir) != 0) y1 - y0 else x1 - x0
     val px: Double get() = if (dx(dir) != 0) x0.toDouble() else x0 + pos
     val py: Double get() = if (dx(dir) != 0) y0 + pos else y0.toDouble()

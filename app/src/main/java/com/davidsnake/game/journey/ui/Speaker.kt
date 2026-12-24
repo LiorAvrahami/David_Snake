@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import com.davidsnake.game.journey.Sounds
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.concurrent.thread
@@ -30,13 +31,17 @@ class Speaker(context: Context) {
     init {
         val dir = File(context.cacheDir, "journey_sounds_$VERSION")
         thread(name = "sounds", priority = Thread.MIN_PRIORITY) {
-            dir.mkdirs()
-            for (name in Sounds.NAMES) {
-                load(name, File(dir, "$name.wav")) { Sounds.samples(name) }
-                if (name in HIGH) load("$name^", File(dir, "${name}_high.wav")) {
-                    val a = Sounds.samples(name)
-                    FloatArray(a.size / 2) { (a[2 * it] + a[2 * it + 1]) / 2 }
+            try {
+                dir.mkdirs()
+                for (name in Sounds.NAMES) {
+                    load(name, File(dir, "$name.wav")) { Sounds.samples(name) }
+                    if (name in HIGH) load("$name^", File(dir, "${name}_high.wav")) {
+                        val a = Sounds.samples(name)
+                        FloatArray(a.size / 2) { (a[2 * it] + a[2 * it + 1]) / 2 }
+                    }
                 }
+            } catch (e: IOException) {
+                // no room for the files: a silent game
             }
         }
     }

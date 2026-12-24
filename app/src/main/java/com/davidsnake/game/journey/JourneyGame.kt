@@ -400,12 +400,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     }
 
     /** A turn from the player (a screen direction). It is made at once if
-     *  it can be, else kept a moment for the next chance. */
+     *  it can be, else kept a moment for the next chance (and a moment
+     *  longer when he asks for it again). */
     fun turn(d: Int) {
         if (state == State.WAIT) state = State.PLAY
         if (state != State.PLAY) return
+        if (want.isEmpty() || d == intendedDir) wantUntil = now + WANT
         if (d == intendedDir) return
-        if (want.isEmpty()) wantUntil = now + WANT
         if (want.size == 2) want.removeAt(1)
         want.add(d)
         steer()
@@ -993,6 +994,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (abs(want - t.pos) > step) { t.pos += if (want > t.pos) step else -step; return }
         t.pos = want
         if (t.wait > 0) return
+        // he is to be seen before he aims (but on a very narrow screen he may never be)
+        if (!camera.holds(t.px, t.py) && t.unseen < 240) { t.unseen++; return }
+        t.unseen = 0
         val sx = if (dx(t.dir) != 0) t.x0 else t.x0 + t.pos.toInt()
         val sy = if (dx(t.dir) != 0) t.y0 + t.pos.toInt() else t.y0
         t.saul = Saul(laneFrom(sx, sy, t.dir), now, AIM - 23, t).also { sauls.add(it) }
@@ -1052,7 +1056,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (harpRoom == null) revealAt = -100000
         } else {
             for (l in lamps) if (l.order <= at) { l.lit = true; l.litAt = -9999 }
-            val l = lamps.first { it.order == at }
+            val l = lamps.last { it.order <= at }        // a kept number may be from a version with more lamps
             putDavid(l.x, l.y, l.dir, if (withNotes >= 0) withNotes else 5)
             revealAt = -100000
             if (harpRoom != null) {

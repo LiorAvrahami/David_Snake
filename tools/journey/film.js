@@ -8,7 +8,8 @@
 // times counted from it; at most 40 pictures. WEB is a folder made by build_web.py; the zones and
 // pictures are taken from the app's assets as they are now, so after changing
 // a zone there is nothing to rebuild (ASSETS is another folder to take them
-// from). ZONES=a,b plays those zones only (as check.sh's zones=a,b).
+// from). ZONES=a,b plays those zones only (as check.sh's zones=a,b); RUN=2
+// is the second run of a file that holds several, as exported ones do.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const assets = process.env.ASSETS || path.join(__dirname, '../../app/src/main/assets/journey');
@@ -31,7 +32,7 @@ const srv = http.createServer((q, r) => {
   const zones = process.env.ZONES ? '?zones=' + process.env.ZONES : '';
   await p.goto(`http://localhost:${srv.address().port}/${zones}`);
   await p.waitForFunction(() => window.show, null, { timeout: 20000 });
-  await p.evaluate(l => { window.s = show(l); }, log);
+  await p.evaluate(([l, n]) => { window.s = show(l, n); }, [log, (+process.env.RUN || 1) - 1]);
   const end = await p.evaluate(() => s.end / 200) + 8;                 // and what comes after the last turn (the end card)
   const [kind, span] = range.includes('@') ? range.split('@') : [null, range];
   const [a, z, step] = span.split(':').map(Number);

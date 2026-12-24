@@ -22,6 +22,8 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     companion object {
         /** The classic's screen height (726 of 48 pixels). */
         const val VIEW_H = 15.125
+        /** This far is a swipe, not a tap. */
+        private const val SET_OFF_DP = 20f
         // a double tap marks the moment, as in the classic's test mode
         private const val TAP_MS = 300L
         private const val TAP_DP = 12f
@@ -67,6 +69,8 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         val dt = if (dtMs > 100) 100.0 else dtMs
         val swiped = recognizer.tick(info)
         if (game.state != JourneyGame.State.FALLEN) for (c in swiped) turn(c.dir, "swipe")
+        // a first swipe the way he faces already is no turn, but it sets him off
+        if (game.state == JourneyGame.State.WAIT && far > SET_OFF_DP) turn(game.dir, "swipe")
         recognizer.ticked(info)
         rest += dt
         while (rest >= JourneyGame.TICK_MS) {
@@ -83,7 +87,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         }
         game.events.clear()
         scene.step(dt / 1000)
-        if (game.state == JourneyGame.State.WON && !over) { over = true; end("won") }
+        if (game.state == JourneyGame.State.WON) end("won")
     }
 
     /** A turn from a key, or from a recognized swipe. */
@@ -92,8 +96,10 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         game.turn(d)
     }
 
-    /** The run is left or won: its last line. */
+    /** The run is won or left: its last line. */
     fun end(why: String) {
+        if (over) return
+        over = true
         lab("""{"k":"end","why":"$why","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"harps":${game.harpsTaken},"hits":${game.hits},"falls":${game.falls},"ms":${game.playTicks * JourneyGame.TICK_MS}}""")
     }
 
@@ -104,7 +110,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     private var n0 = 0
     private var x0 = 0f
     private var y0 = 0f
-    private var far = 0f
+    private var far = 0f                     // how far this finger, or the last one, got from where it landed
     private var lastT = 0L
     private var qx = 0
     private var qy = 0

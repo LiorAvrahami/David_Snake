@@ -111,11 +111,11 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
     }
 }
 
-/** Plays a log again (?replay=... in the checks): the picture at any tick. */
+/** Plays the [nth] run of a log again (film.js): the picture at any tick. */
 @JsExport
 class Show(private val canvas: dynamic, atlas: dynamic, places: String, private val zones: Array<String>, url: (String) -> String,
-           private val log: String) {
-    private val replay = Replay(zones.toList(), log.split('\n'))
+           private val log: String, private val nth: Int) {
+    private val replay = Replay(zones.toList(), log.split('\n'), nth)
     private val game = replay.game
     private val scene = Scene(game)
     private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also { it.sliceName = { i -> game.map.sliceName(i) } }
@@ -141,7 +141,7 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
     fun draw() = scene.draw(gfx, (canvas.width as Number).toFloat(), (canvas.height as Number).toFloat(), 1.0)
     /** When something happened (an [Event]'s kind), in seconds. */
     fun times(kind: String): Array<Double> {
-        val r = Replay(zones.toList(), log.split('\n'))
+        val r = Replay(zones.toList(), log.split('\n'), nth)
         val at = ArrayList<Double>()
         while (r.game.now < r.end) {
             r.tick()

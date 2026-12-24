@@ -72,6 +72,18 @@ private fun turns() {
     w.cells(1.0)
     expect("from the cell he is in", "2,3", w.at())
 
+    // a turn asked for too early waits, and longer when it is asked for again
+    fun early(vararg at: Double): Int {
+        val e = World("@...............\n          .\n          .", "")
+        var t = 0.0
+        for (a in at) { e.cells(a - t); t = a; e.turn('D') }
+        e.cells(12.0 - t)
+        return e.g.dir
+    }
+    expect("a turn a little early is made at the opening", DOWN, early(8.5))
+    expect("one much too early is not", RIGHT, early(7.0))
+    expect("unless he asks again on the way", DOWN, early(7.0, 8.0, 8.6))
+
     // two quick turns make a corner one cell wide
     val q = World(open.replaceFirst("............", "............").let { it.substring(0, 13 * 4) + "@" + it.substring(13 * 4 + 1) }, "", notes = 4)
     q.cells(3.0); q.turn('D'); q.run(4); q.turn('L')
@@ -186,6 +198,10 @@ private fun targets() {
     val m = World("@..........", "gong orange1 12 1\ngate orange1 3 5 3 5\ntower 0 1 0 1 R 1 1 11 1", notes = 6)
     m.ms(2600)
     expect("a throw along the gong's row rings it", true, m.g.channels["test/orange1"]!!.on)
+    // a king nobody sees yet does not aim
+    fun wall(x: Int) = World("@" + ".".repeat(x - 2), "tower $x 1 $x 1 L 1 1 ${x - 1} 1", notes = 6).also { it.ms(1000) }
+    expect("Saul on a wall aims at once when he is seen", 1, wall(19).saw("saul"))
+    expect("but not from beyond the screen", 0, wall(60).saw("saul"))
     // a rope over the gap, and one tied to the scenery behind it
     val r = World("@....~~~~....", "rope red1 8 1 v\nbridge red1 6 1 9 1 R", notes = 6)
     r.throwAt(-1, 0, 'R'); r.ms(1500)
@@ -262,6 +278,9 @@ private fun zones() {
     expect("a button opens its own world's gate", "true false", g.gates.joinToString(" ") { "${it.target}" })
     expect("nothing carries Saul over a chasm", "-", g.onGap(45.0, 9.0))
     expect("but a boat does where there is water", "boat", g.onGap(65.0, 9.0))
+    val old = JourneyGame(JourneyMap.load(listOf(zone("a", "start 1 8 R\nlamp 1 8 R\nlamp 20 8 R\ncrown 39 8"))), 1, VW, VH)
+    old.begin(7)
+    expect("a lamp from a version that had more is the last one", "20 1", "${old.ox} ${old.lamp?.order}")
 }
 
 private fun replays() {
@@ -273,4 +292,32 @@ private fun replays() {
         return "${w.at()} ${w.g.notes} ${w.g.hits} ${w.g.falls} ${w.seen.size} ${w.g.headX} ${w.g.camera.x}"
     }
     expect("the same turns give the same run", once(), once())
+
+    // whole runs, with a finger: a swipe the way he faces sets him off, and
+    // each of two runs in one file can be played again
+    val zone = "name: a\ntitle: a|a\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y in 4..14) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") +
+        "\nthings:\nstart 5 12 U\nlamp 5 12 U\nharp 5 9\nharp 9 8\nattack 0 0 39 17 every=1 max=1 burst=1 lead=1-3 along=0.3 first=0\ncrown 39 4\n"
+    val file = ArrayList<String>()
+    fun play(seed: Int, vararg swipes: Int): String {
+        val s = JourneySession(listOf(zone), seed, 2.2, -1, "test", "now") { file.add(it) }
+        var t = 1000L
+        fun frames(n: Int) = repeat(n) { t += 16; s.frame(16.0) {} }
+        frames(20)
+        expect("he waits for the first swipe", JourneyGame.State.WAIT, s.game.state)
+        for (d in swipes) {
+            s.down(t, 600f, 200f)
+            for (i in 1..8) { t += 8; s.move(t, 600f + dx(d) * 8f * i, 200f + dy(d) * 8f * i); if (i % 2 == 0) s.frame(16.0) {} }
+            s.up(t, 600f + dx(d) * 64f, 200f + dy(d) * 64f)
+            frames(30)
+        }
+        s.end("left")
+        return "${s.game.now} ${s.game.headX} ${s.game.headY} ${s.game.notes} ${s.game.harpsTaken} ${s.game.hits}"
+    }
+    val runs = listOf(play(5, UP, RIGHT, DOWN, RIGHT), play(6, RIGHT, UP, LEFT))
+    expect("a swipe the way he faces sets him off", 7, file.count { "\"k\":\"turn\"" in it })
+    for ((i, want) in runs.withIndex()) {
+        val r = Replay(listOf(zone), file, i)
+        while (r.game.now < r.end) r.tick()
+        expect("run ${i + 1} of a file, played again", want, "${r.game.now} ${r.game.headX} ${r.game.headY} ${r.game.notes} ${r.game.harpsTaken} ${r.game.hits}")
+    }
 }

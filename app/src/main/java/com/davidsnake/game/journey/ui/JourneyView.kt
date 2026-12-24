@@ -2,6 +2,7 @@ package com.davidsnake.game.journey.ui
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -16,6 +17,7 @@ import com.davidsnake.game.journey.Sounds
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.random.Random
 
@@ -61,7 +63,9 @@ class JourneyView(context: Context, private val version: String, private val spe
             return
         }
         val wall = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
-        run = JourneySession(zones, Random.nextInt(), width.toDouble() / height, at, version, wall, lab).also {
+        // a run keeps its shape; the limits are for windows that are no lying phone
+        val aspect = (width.toDouble() / height).coerceIn(1.5, 2.4)
+        run = JourneySession(zones, Random.nextInt(), aspect, at, version, wall, lab).also {
             it.scene.hebrew = hebrew
             it.onMark = { buzz() }
         }
@@ -123,8 +127,20 @@ class JourneyView(context: Context, private val version: String, private val spe
 
     override fun onDraw(canvas: Canvas) {
         val r = run ?: return canvas.drawColor(Scene.BLUE)
+        // no things on bare ground while the first pictures of the world are being read
+        if (r.game.now == 0 && !gfx.ready(maxOf(0, first(r)), last(r))) return canvas.drawColor(Scene.BLUE)
         gfx.c = canvas
-        r.scene.draw(gfx, width.toFloat(), height.toFloat(), r.part)
+        val shape = (r.game.viewW / r.game.viewH).toFloat()
+        if (abs(height * shape - width) < 1) return r.scene.draw(gfx, width.toFloat(), height.toFloat(), r.part)
+        // the window has another shape than the run: the whole picture, as large as it fits
+        val w = minOf(width.toFloat(), height * shape)
+        val h = w / shape
+        canvas.drawColor(Color.BLACK)
+        canvas.save()
+        canvas.translate((width - w) / 2, (height - h) / 2)
+        canvas.clipRect(0f, 0f, w, h)
+        r.scene.draw(gfx, w, h, r.part)
+        canvas.restore()
     }
 
     fun close() = gfx.close()
