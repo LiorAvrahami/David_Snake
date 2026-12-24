@@ -72,61 +72,6 @@ class Palace(Scenery):
         k = s[..., 3:4] / 255 * m[y0 + sy:y1, x0 + sx:x1, None]
         d[:] = d * (1 - k) + s[..., :3] * k
 
-    def save(self, colors=256):
-        """As Scenery.save, but every slice has its own palette, and one that
-        spares the small things: of the two colours told apart least (weighed
-        by how much there is of them) the rarer goes, until few enough are
-        left. Large areas keep their colour exactly, so no seam shows."""
-        os.makedirs(ASSETS, exist_ok=True)
-        for f in glob.glob(os.path.join(ASSETS, f"{self.z.name}_*.png")):
-            os.remove(f)
-        whole = np.asarray(self.image())
-        out = []
-        for i in range(self.z.w // SLICE):
-            im = fewer(whole[:, i * SLICE * C:(i + 1) * SLICE * C], colors)
-            im.save(os.path.join(ASSETS, f"{self.z.name}_{i}.png"), optimize=True)
-            out.append(np.asarray(im.convert("RGB")))
-        return Image.fromarray(np.concatenate(out, 1))
-
-
-def fewer(v, colors):
-    """A picture with a palette of its own."""
-    v = v.astype(np.uint32) & 0xFE          # neighbours in steps of 2 are one colour
-    key = (v[..., 0] << 16) | (v[..., 1] << 8) | v[..., 2]
-    u, n = np.unique(key, return_counts=True)
-    rgb = np.stack([u >> 16, (u >> 8) & 255, u & 255], 1).astype(np.float32)
-    top = np.argsort(-n)[:2400]
-    c = rgb[top].astype(np.float32)
-    w = n[top].astype(np.float32) ** 0.5
-    d = ((c[:, None] - c[None]) ** 2 * np.array((2, 4, 3), np.float32)).sum(2)
-    cost = np.minimum(w[:, None], w[None]) * d
-    np.fill_diagonal(cost, np.inf)
-    left = np.ones(len(c), bool)
-    best, near = cost.min(1), cost.argmin(1)
-    for _ in range(max(0, len(c) - colors)):
-        i = int(best.argmin())
-        j = int(near[i])
-        i, j = (i, j) if w[i] >= w[j] else (j, i)
-        left[j] = False
-        cost[j] = cost[:, j] = np.inf
-        best[j] = np.inf
-        w[i] = (w[i] ** 2 + w[j] ** 2) ** 0.5
-        row = np.where(left, np.minimum(w[i], w) * d[i], np.inf)
-        row[i] = np.inf
-        cost[i] = cost[:, i] = row
-        for q in np.nonzero(left & ((near == j) | (near == i)))[0]:
-            near[q] = cost[q].argmin()
-            best[q] = cost[q, near[q]]
-        near[i] = row.argmin()
-        best[i] = row[near[i]]
-    keep = c[left]
-    to = np.empty(len(rgb), np.uint8)
-    for a in range(0, len(rgb), 4096):
-        to[a:a + 4096] = ((rgb[a:a + 4096, None] - keep[None]) ** 2 * np.array((2, 4, 3), np.float32)).sum(2).argmin(1)
-    im = Image.fromarray(to[np.searchsorted(u, key)])
-    im.putpalette(keep.astype(np.uint8).tobytes())
-    return im
-
 
 def risen(m, h):
     """The mask and the [h] pixels above it."""

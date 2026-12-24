@@ -89,46 +89,46 @@ def shift(m, dx, dy):
     return out
 
 
-def fewer(im, colors=256):
-    """The picture in [colors] colours. Of the two colours told apart least
-    (weighed by how much there is of them) the rarer goes, until few enough
-    are left: what is there in plenty keeps its exact colour, and a small
-    thing its own."""
-    v = np.asarray(im.convert("RGB")).astype(np.uint32)
+def fewer(v, colors):
+    """The picture (an array) with a palette of its own. Of the two colours
+    told apart least (weighed by how much there is of them) the rarer goes,
+    until few enough are left: what is there in plenty keeps its exact
+    colour, and a small thing its own."""
+    v = v.astype(np.uint32) & 0xFE          # neighbours in steps of 2 are one colour
     key = (v[..., 0] << 16) | (v[..., 1] << 8) | v[..., 2]
     u, n = np.unique(key, return_counts=True)
-    rgb = np.stack([u >> 16, (u >> 8) & 255, u & 255], 1).astype(np.float64)
-    d = ((rgb[:, None] - rgb[None]) ** 2 * (2, 4, 3)).sum(2)
-    w = n.astype(np.float64) ** 0.5
+    rgb = np.stack([u >> 16, (u >> 8) & 255, u & 255], 1).astype(np.float32)
+    top = np.argsort(-n)[:2400]
+    c = rgb[top].astype(np.float32)
+    w = n[top].astype(np.float32) ** 0.5
+    d = ((c[:, None] - c[None]) ** 2 * np.array((2, 4, 3), np.float32)).sum(2)
     cost = np.minimum(w[:, None], w[None]) * d
     np.fill_diagonal(cost, np.inf)
-    left = np.ones(len(u), bool)
-    near = cost.argmin(1)                      # each colour's nearest, and how near
-    least = cost[np.arange(len(u)), near]
-    for _ in range(len(u) - colors):
-        i = int(least.argmin())
+    left = np.ones(len(c), bool)
+    best, near = cost.min(1), cost.argmin(1)
+    for _ in range(max(0, len(c) - colors)):
+        i = int(best.argmin())
         j = int(near[i])
-        if w[i] < w[j]:
-            i, j = j, i
+        i, j = (i, j) if w[i] >= w[j] else (j, i)
         left[j] = False
-        w[i] = (w[i] ** 2 + w[j] ** 2) ** 0.5
         cost[j] = cost[:, j] = np.inf
+        best[j] = np.inf
+        w[i] = (w[i] ** 2 + w[j] ** 2) ** 0.5
         row = np.where(left, np.minimum(w[i], w) * d[i], np.inf)
         row[i] = np.inf
         cost[i] = cost[:, i] = row
-        for k in np.nonzero(left & ((near == i) | (near == j)))[0]:
-            near[k] = cost[k].argmin()
-            least[k] = cost[k, near[k]]
-        better = row < least
-        near[better], least[better] = i, row[better]
+        for q in np.nonzero(left & ((near == j) | (near == i)))[0]:
+            near[q] = cost[q].argmin()
+            best[q] = cost[q, near[q]]
         near[i] = row.argmin()
-        least[i] = row[near[i]]
-        least[j] = np.inf
-    keep = np.nonzero(left)[0]
-    to = np.argmin(d[:, keep], axis=1).astype(np.uint8)
-    out = Image.fromarray(to[np.searchsorted(u, key)])
-    out.putpalette(rgb[keep].astype(np.uint8).tobytes())
-    return out
+        best[i] = row[near[i]]
+    keep = c[left]
+    to = np.empty(len(rgb), np.uint8)
+    for a in range(0, len(rgb), 4096):
+        to[a:a + 4096] = ((rgb[a:a + 4096, None] - keep[None]) ** 2 * np.array((2, 4, 3), np.float32)).sum(2).argmin(1)
+    im = Image.fromarray(to[np.searchsorted(u, key)])
+    im.putpalette(keep.astype(np.uint8).tobytes())
+    return im
 
 
 class Scenery:
@@ -295,13 +295,15 @@ class Scenery:
         return Image.fromarray(np.clip(self.a, 0, 255).astype(np.uint8))
 
     def save(self, colors=256):
-        """Writes the slices, all with one palette, and returns the whole picture."""
-        im = self.image()
-        q = fewer(im, colors)
+        """Writes the slices, each with a palette of its own (large areas keep
+        their colour exactly, so no seam shows), and returns the whole picture."""
         os.makedirs(ASSETS, exist_ok=True)
         for f in glob.glob(os.path.join(ASSETS, f"{self.z.name}_*.png")):
             os.remove(f)
+        whole = np.asarray(self.image())
+        out = []
         for i in range(self.z.w // SLICE):
-            q.crop((i * SLICE * C, 0, (i + 1) * SLICE * C, self.h)).save(
-                os.path.join(ASSETS, f"{self.z.name}_{i}.png"), optimize=True)
-        return im
+            im = fewer(whole[:, i * SLICE * C:(i + 1) * SLICE * C], colors)
+            im.save(os.path.join(ASSETS, f"{self.z.name}_{i}.png"), optimize=True)
+            out.append(np.asarray(im.convert("RGB")))
+        return Image.fromarray(np.concatenate(out, 1))

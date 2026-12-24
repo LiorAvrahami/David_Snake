@@ -92,40 +92,6 @@ class Sea(Scenery):
                     self.a[y:y + 9, x:x + 19][m] = color
                 x += 48 + int(rng.integers(-5, 6))
 
-    def save(self, colors=256):
-        """As Scenery.save, with a palette that spares the small things: of
-        the two colours told apart least (weighed by how much there is of
-        them) the rarer goes, until few enough are left."""
-        v = np.asarray(self.image()).astype(np.uint32)
-        key = (v[..., 0] << 16) | (v[..., 1] << 8) | v[..., 2]
-        u, n = np.unique(key, return_counts=True)
-        rgb = np.stack([u >> 16, (u >> 8) & 255, u & 255], 1).astype(np.float64)
-        d = ((rgb[:, None] - rgb[None]) ** 2 * (2, 4, 3)).sum(2)
-        w = n.astype(np.float64) ** 0.5
-        cost = np.minimum(w[:, None], w[None]) * d
-        np.fill_diagonal(cost, np.inf)
-        left = np.ones(len(u), bool)
-        for _ in range(len(u) - colors):
-            i, j = np.unravel_index(np.argmin(cost), cost.shape)
-            i, j = (i, j) if w[i] >= w[j] else (j, i)
-            left[j] = False
-            cost[j] = cost[:, j] = np.inf
-            w[i] = (w[i] ** 2 + w[j] ** 2) ** 0.5
-            row = np.where(left, np.minimum(w[i], w) * d[i], np.inf)
-            row[i] = np.inf
-            cost[i] = cost[:, i] = row
-        keep = np.nonzero(left)[0]
-        to = np.argmin(d[:, keep], axis=1).astype(np.uint8)
-        im = Image.fromarray(to[np.searchsorted(u, key)])
-        im.putpalette(rgb[keep].astype(np.uint8).tobytes())
-        os.makedirs(ASSETS, exist_ok=True)
-        for f in glob.glob(os.path.join(ASSETS, f"{self.z.name}_*.png")):
-            os.remove(f)
-        for i in range(self.z.w // SLICE):
-            im.crop((i * SLICE * C, 0, (i + 1) * SLICE * C, self.h)).save(os.path.join(ASSETS, f"{self.z.name}_{i}.png"), optimize=True)
-        print(len(u), "colours")
-        return self.image()
-
 
 def kinds(z, *names):
     return np.isin(z.kind, names) & (z.g == FLOOR)

@@ -992,7 +992,7 @@ def paint():
 
     # ----------------------------------------------------------- the way
     way = (s.soft(floor, 17) + 0.16 * n40) > 0.5
-    way = np.where(up(fort | pier), s.soft(floor, 8) > 0.5, way)
+    way = np.where(up(fort | pier) | (x > 115.9) | (x > 113.6) & (yy / C < 15), s.soft(floor, 8) > 0.5, way)
     way = np.where(up(cells(z, 80, 0, 101, 11)), (s.soft(floor, 9) + 0.10 * n40) > 0.5, way)     # (the cave's shade lies on whole cells)
     # the cave: the mountain cut open, as far as the light he carries reaches
     inner = region(z, [(79.4, -9), (79.4, 12.6), (82, 13.4), (89, 13.4), (92, 13.8), (98, 13.8), (101.4, 12.6), (102, 8), (102.4, 6.4), (102.4, 1.6), (101.4, -1), (101.4, -9)])

@@ -110,7 +110,8 @@ together, and how it should look.
 * Props stand only on scenery (`s.free`), never where they look walkable, and
   not so thick that Saul's place at the path's edge is lost.
 * `smooth(cells, r)` rounds the corners of a mask; `wobble` makes natural edges.
-* The picture is saved with 256 colours in all, so keep to a palette.
+* Each slice of 20 columns is saved with 256 colours of its own (large areas
+  keep theirs exactly), so keep to a palette.
 * Zones join without a seam: a zone starts with its own ground, and over its
   last 8 columns or so its ground turns into the next one's, with nothing
   standing across the edge. `GRASS`, `SAND`, `SEA`, `SKY`, `NIGHT` in paint.py.
