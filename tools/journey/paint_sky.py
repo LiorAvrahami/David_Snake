@@ -533,26 +533,26 @@ def spears():
 
 
 def cabin():
-    """What one sees under the big dome: he has taken his throne along."""
-    p = Pic(380, 380)
-    m = 190
-    p.disc(m, m, 184, (92, 74, 128), None)
-    for i in range(-5, 6):
-        for j in range(-5, 6):
+    """What one sees under the dome: he has taken his throne along."""
+    p = Pic(276, 276)
+    m = 138
+    p.disc(m, m, 132, (92, 74, 128), None)
+    for i in range(-4, 5):
+        for j in range(-4, 5):
             if (i + j) % 2 == 0:
-                p.box(m + i * 40 - 20, m + j * 40 - 20, m + i * 40 + 19, m + j * 40 + 19, (106, 88, 144), None)
-    p.disc(m, m, 104, (134, 26, 42)).disc(m, m, 98, GOLD, None).disc(m, m, 92, (178, 40, 54), None)
+                p.box(m + i * 36 - 18, m + j * 36 - 18, m + i * 36 + 17, m + j * 36 + 17, (106, 88, 144), None)
+    p.disc(m, m, 88, (134, 26, 42)).disc(m, m, 83, GOLD, None).disc(m, m, 78, (178, 40, 54), None)
     for i in range(16):
         a = i * math.pi / 8
-        p.poly(star_points(m + 80 * math.cos(a), m + 80 * math.sin(a), 7, 3, 4), GOLD, None)
+        p.poly(star_points(m + 68 * math.cos(a), m + 68 * math.sin(a), 6, 2.6, 4), GOLD, None)
     # the throne from above, turned to the window; nobody sits on it
     p.box(m - 30, m - 46, m + 40, m + 46, GOLD).box(m + 24, m - 46, m + 40, m + 46, shade(GOLD, 0.82))
     p.box(m - 24, m - 32, m + 22, m + 32, (206, 60, 72)).line([(m - 1, m - 31), (m - 1, m + 31)], (178, 40, 54), 2)
     for y in (m - 42, m + 42):
         p.disc(m - 28, y, 9, shade(GOLD, 1.12)).disc(m - 28, y, 4, (224, 60, 49))
     p.disc(m + 33, m, 7, (60, 110, 230))
+    p = clip(p, m, 132)
     # his cat has it now
-    p = clip(p, m, 184)
     p.d.arc([m - 14, m - 26, m + 26, m + 14], 300, 60, fill=BLACK, width=9)
     p.d.arc([m - 13, m - 25, m + 25, m + 13], 302, 58, fill=(236, 150, 62), width=6)
     p.oval(m - 16, m - 14, m + 14, m + 18, (236, 150, 62))
@@ -561,61 +561,66 @@ def cabin():
     p.disc(m - 14, m + 8, 10, (236, 150, 62)).poly([(m - 23, m + 3), (m - 24, m - 6), (m - 16, m)], (236, 150, 62)).poly([(m - 6, m + 1), (m - 5, m - 8), (m - 13, m)], (236, 150, 62))
     p.line([(m - 19, m + 9), (m - 16, m + 10)], BLACK, 2).line([(m - 12, m + 10), (m - 9, m + 9)], BLACK, 2)
     # a chart with his plans, and the fruit
-    p.poly([(m - 150, m - 60), (m - 104, m - 84), (m - 82, m - 40), (m - 128, m - 16)], (246, 232, 196))
-    p.line([(m - 138, m - 52), (m - 122, m - 48), (m - 112, m - 60), (m - 98, m - 44)], (224, 60, 49), 3).disc(m - 98, m - 44, 4, (224, 60, 49), None)
-    p.disc(m - 118, m + 62, 24, (166, 108, 58)).disc(m - 118, m + 62, 17, (232, 236, 246))
-    for x, y, c in ((-124, 58, (224, 60, 49)), (-113, 57, (120, 190, 80)), (-119, 68, (250, 206, 60))):
-        p.disc(m + x, m + y, 6, c)
+    p.poly([(m - 104, m - 62), (m - 64, m - 98), (m - 38, m - 68), (m - 78, m - 32)], (246, 232, 196))
+    p.line([(m - 92, m - 59), (m - 78, m - 60), (m - 74, m - 74), (m - 56, m - 70)], (224, 60, 49), 3).disc(m - 56, m - 70, 4, (224, 60, 49), None)
+    p.disc(m - 72, m + 78, 21, (166, 108, 58)).disc(m - 72, m + 78, 15, (232, 236, 246))
+    for x, y, c in ((-77, 74, (224, 60, 49)), (-67, 74, (120, 190, 80)), (-72, 84, (250, 206, 60))):
+        p.disc(m + x, m + y, 5.5, c)
     return p
 
 
 def ship(s):
     """Saul's own: mother of all the small saucers. Along her near side lies
     the deck he walks up and down on."""
-    cx, cy, size = zone_sky.SHIP
-    mx, my, R = (cx + 0.5) * C, (cy + 0.5) * C, size * C
-    x0, y0, y1 = int(mx - R - 20), int(my - R - 20), int(my + R + 44)
+    cx, cy, rx, ry = zone_sky.SHIP
+    mx, my, rx, ry = (cx + 0.5) * C, (cy + 0.5) * C, rx * C, ry * C
+    x0, y0, y1 = int((zone_sky.DECK + 0.5) * C) - 70, int(my - ry - 20), int(my + ry + 44)
     yy, xx = np.mgrid[y0:y1, x0:s.w].astype(np.float32)
     a = s.a[y0:y1, x0:s.w]
-    e, w = np.hypot(xx - mx, yy - my), np.arctan2(yy - my, xx - mx) / (2 * math.pi) + 0.5
-    turn = lambda n: np.abs(w * n - np.round(w * n)) / n * 2 * math.pi * e                        # pixels to the nearest of n spokes
-    under = np.hypot(xx - mx, yy - my - 20)
-    a[(under < R + 3) | (e < R + 3)] = 0
-    a[(under < R) & (e >= R)] = (74, 78, 104)
-    r1, r2, r3 = 6.5 * C, 4.3 * C, 3.86 * C
-    rim, deck = (e < R) & (e >= r1), (e < r1) & (e >= r2)
-    a[rim] = (152, 160, 184)
-    a[rim & (e > R - 9)] = (186, 193, 214)
-    a[rim & (turn(24) < 1.2)] = (112, 120, 146)
+    dx, dy = xx - mx, yy - my
+    oval = lambda t, down=0: (dx / (rx - t)) ** 2 + ((dy - down) / (ry - t)) ** 2 <= 1            # [t] pixels inside her edge
+    line = lambda k: k & dilate(~k, 2)
+    w = np.arctan2(dy / ry, dx / rx) / (2 * math.pi) + 0.5
+    e = np.hypot(dx, dy)
+    turn = lambda n: np.abs(w * n - np.round(w * n)) / n * 2 * math.pi * np.hypot(dx / rx, dy / ry) * (rx + ry) / 2       # pixels to the nearest of n spokes
+    hull, deck = oval(0), oval(50)
+    front = oval(0, 20) & ~hull
+    a[oval(-3) | oval(-3, 20)] = 0
+    a[front] = (74, 78, 104)
+    a[hull] = (152, 160, 184)
+    a[hull & ~oval(9)] = (186, 193, 214)
+    a[hull & (turn(28) < 1.1)] = (112, 120, 146)
+    a[line(hull)] = 0
     a[deck] = (104, 112, 138)
-    a[deck & (np.floor(w * 48).astype(int) % 2 == 0)] = (97, 105, 131)
-    a[deck & (turn(48) < 1)] = (80, 87, 112)
-    a[deck & (e < r2 + 11)] = (52, 54, 74)
-    a[deck & (e < r2 + 11) & (np.floor(w * 72).astype(int) % 2 == 0)] = GOLD
-    a[(e < r2) & (e >= r3)] = (186, 193, 214)
-    a[(e < r2) & (e >= r3) & (turn(32) < 1.1)] = (124, 132, 160)
-    for q in (r1, r2 + 11, r2, r3):
-        a[np.abs(e - q) < 1.4] = 0
-    at = lambda deg, q: (mx + q * C * math.cos(math.radians(deg)), my + q * C * math.sin(math.radians(deg)))
-    # under the glass
-    p = cabin()
-    s.paste(p, mx, my)
-    glass = e < r3 - 1
+    a[deck & (np.floor(dy / 40).astype(int) % 2 == 0)] = (97, 105, 131)
+    a[deck & (dy % 40 < 2)] = (80, 87, 112)
+    a[line(deck)] = 0
+    # under the glass, in the middle
+    r1, r2, r3 = 158, 145, 130
+    ring = lambda q: np.abs(e - q) < 1.4
+    a[(e < r1) & deck] = (52, 54, 74)
+    a[(e < r1) & deck & (np.floor(np.arctan2(dy, dx) / (2 * math.pi) * 56).astype(int) % 2 == 0)] = GOLD
+    a[(e < r2)] = (186, 193, 214)
+    for q in (r1, r2):
+        a[ring(q) & deck] = 0
+    s.paste(cabin(), mx, my)
+    glass = e < r3
     a[glass] = a[glass] * 0.80 + np.array((132, 168, 238), np.float32) * 0.20
-    for q0, q1, w0, w1 in ((3.2, 3.5, 200, 236), (3.2, 3.5, 242, 249), (0, 0, 0, 0)):
-        deg = (w * 360 + 180) % 360
-        a[(e > q0 * C) & (e < q1 * C) & (deg > w0) & (deg < w1)] = (226, 236, 255)
-    # parked, and gone out to look for David
-    for deg in (226, 134, 109, 64):
-        s.paste(saucer(), *at(deg, 5.46))
-    for deg in (275, 296, 86):
-        x, y = at(deg, 5.46)
-        q = np.hypot(xx - x, yy - y)
-        t = np.floor(np.arctan2(yy - y, xx - x) / (2 * math.pi) * 16).astype(int) % 2 == 0
-        a[(q < 38) & (q > 33) & t & deck] = (226, 230, 242)
-        a[((np.abs(xx - x) < 2.5) | (np.abs(yy - y) < 2.5)) & (q < 12)] = (226, 230, 242)
-    for deg in (114.5, 245.5, 290.5, 69.5):
-        s.paste(no_harps(), *at(deg, 7.03))
+    deg = (np.degrees(np.arctan2(dy, dx)) + 360) % 360
+    for w0, w1 in ((198, 236), (242, 250)):
+        a[(e > r3 - 21) & (e < r3 - 9) & (deg > w0) & (deg < w1)] = (226, 236, 255)
+    a[ring(r3)] = 0
+    # the small ones: parked here, or gone out to look for David (upper left the radar turns)
+    for x, y, home in ((46, -214, True), (46, 214, False), (-46, 214, True)):
+        if home:
+            s.paste(saucer(), mx + x, my + y)
+            continue
+        q = np.hypot(dx - x, dy - y)
+        dash = np.floor(np.arctan2(dy - y, dx - x) / (2 * math.pi) * 16).astype(int) % 2 == 0
+        a[(q < 38) & (q > 33) & dash] = (226, 230, 242)
+        a[((np.abs(dx - x) < 2.5) | (np.abs(dy - y) < 2.5)) & (q < 12)] = (226, 230, 242)
+    for t in (56, 124, 236, 304):
+        s.paste(no_harps(), mx + (rx - 25) * math.cos(math.radians(t)), my + (ry - 25) * math.sin(math.radians(t)))
     for x, y in zone_sky.BULBS:
         p = Pic(34, 34)
         p.disc(16, 16, 13, (60, 64, 86))

@@ -13,8 +13,9 @@ THRONE = (97, 9, 3.7, 2.4)
 PLAZA = (57, 27, 4.8, 3.3)      # a round place to gather notes before the plate
 DECK = 110                      # Saul's own ship: the column he walks up and down in
 CHOIR = [(81.6, 19.65), (86.4, 19.65), (89.6, 32.2), (86.3, 33.35), (81.7, 33.35)]     # holes in the moon's rim
-SHIP = (116.6, 25.4, 7.6)       # the ship is round: its middle, and how big it is
-BULBS = [(round(SHIP[0] + 7.05 * math.cos(math.radians(a)), 2), round(SHIP[1] + 7.05 * math.sin(math.radians(a)), 2)) for a in (62, 77, 92, 107, 122, 238, 253, 268, 283, 298)]
+SHIP = (114.5, 25.4, 4.4, 6.9)  # the ship behind it: an ellipse; and the lamps around its rim
+BULBS = [(round(SHIP[0] + (SHIP[2] - 0.52) * math.cos(math.radians(a)), 2), round(SHIP[1] + (SHIP[3] - 0.52) * math.sin(math.radians(a)), 2))
+         for a in (0, 20, 38, 72, 90, 108, 252, 270, 288, 322, 340)]
 RING = [(84, 22), (88, 24), (88, 29), (84, 31), (80, 29), (80, 24)]     # the moon's stars, clockwise
 
 
@@ -145,10 +146,10 @@ def build():
     portals(z, "orange", (53, 30), (71, 23))
     portals(z, "green", (62, 23), (65, 23))
     isle(z, "lane", (65, 23, 71, 23))
-    z.put("plate", "blue1", 68, 23)
+    z.put("plate", "blue1", 67, 23)
     z.rect(62, 26, 62, 28)
     z.put("gate", "blue1", 62, 26, 62, 28)
-    z.wire("blue1", (68, 23), (68, 24.6), (62, 24.6))
+    z.wire("blue1", (67, 23), (67, 24.6), (62, 24.6))
     z.harps((74, 6), (81, 10))
     z.harps((66, 18), (60, 19), (53, 19), (50, 23), (54, 26), (55, 28), (55, 30), regrow=True)
     z.way((53, 30), (65, 23))
@@ -158,7 +159,6 @@ def build():
     z.put("frame", 77, 5, 83, 14, 79, 10.5)                 # from the bend he sees the crown, and the void before it
     z.put("frame", 49, 22, 62, 31, 60.5, 24.4)              # the whole riddle at once: portals, plate and gate
     z.put("frame", 65, 23, 71, 23, 60.5, 24.4)
-    pan(z, 25, 29, (63, 61.5, 24.5), (79, 81, 26.5))
 
     # ------------------------------------------------- 4. the moon and the six stars
     road(z, "moonway", [(61.4, 27, 3), (66, 27.2, 3.4), (70.4, 28, 4), (74.6, 27.7, 4), (77.4, 27, 4), (80, 26.5, 4)])
@@ -175,6 +175,7 @@ def build():
     z.put("stay", *RING[-1], "white1")
     z.put("attack", 77, 19, 92, 34, every=2, max=1, burst=2, lead="1-5", along=0.3, first=3)
     z.put("frame", 78, 20, 89, 33, 81, 26.5)                # all six stars, and the gate
+    pan(z, 25, 29, (63, 62, 24.5), (80, 81, 26.5))          # and up to there it slides
 
     # ------------------------------------------------- 5. Saul's ship, and the crown
     road(z, "galaxy", [(91.4, 26, 5), (95, 26.3, 4.4), (99.4, 27.4, 4.2), (103.4, 27.1, 4.2), (105.6, 24.6, 4.2), (105.6, 21.4, 4.2), (104.4, 19, 4.2),
@@ -232,11 +233,11 @@ def build():
     # Saul's ship: its lights, a radar, and what a spear in the wrong place does to it
     for i, (x, y) in enumerate(BULBS):
         decor("bulb", x, y, frames=4, ms=300 + i % 3 * 40)
-    decor("radar", 114.75, 20.3, spin=70)
-    for i, (x, y) in enumerate(((112.6, 23.7), (112.9, 27.7), (115.0, 21.4))):
+    decor("radar", 113.5, 20.95, spin=70)
+    for i, (x, y) in enumerate(((112.35, 22.7), (112.35, 28.1), (116.65, 22.7))):
         decor("siren", x, y, frames=2, ms=170 + 30 * i, on="red1")
         decor("smoke", x + 0.5, y - 0.9, frames=4, ms=150 + 20 * i, on="red1")
-    decor("zzz", 117.5, 24.3, frames=3, ms=820, drift=0.08, off="red1")        # the cat, until the alarm
+    decor("zzz", 115.3, 24.3, frames=3, ms=820, drift=0.08, off="red1")        # the cat, until the alarm
     decor("chariot", 95.4, 21.8, "flip", frames=3, ms=110, drift=0.4)
     decor("comet", 94.6, 32.0, frames=3, ms=120, drift=0.4)
     decor("rock2", 104.6, 31.6, spin=9, drift=0.2)

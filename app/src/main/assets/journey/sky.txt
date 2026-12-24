@@ -123,9 +123,9 @@ portal orange 53 30
 portal orange 71 23
 portal green 62 23
 portal green 65 23
-plate blue1 68 23
+plate blue1 67 23
 gate blue1 62 26 62 28
-wire blue1 68,23 68,24.6 62,24.6
+wire blue1 67,23 67,24.6 62,24.6
 harp 74 6
 harp 81 10
 harp 66 18 regrow
@@ -143,23 +143,6 @@ attack 62 21 72 24 every=0
 frame 77 5 83 14 79 10.5
 frame 49 22 62 31 60.5 24.4
 frame 65 23 71 23 60.5 24.4
-frame 63 25 63 29 61.5 24.5
-frame 64 25 64 29 62.7 24.6
-frame 65 25 65 29 63.9 24.8
-frame 66 25 66 29 65.2 24.9
-frame 67 25 67 29 66.4 25.0
-frame 68 25 68 29 67.6 25.1
-frame 69 25 69 29 68.8 25.2
-frame 70 25 70 29 70.0 25.4
-frame 71 25 71 29 71.2 25.5
-frame 72 25 72 29 72.5 25.6
-frame 73 25 73 29 73.7 25.8
-frame 74 25 74 29 74.9 25.9
-frame 75 25 75 29 76.1 26.0
-frame 76 25 76 29 77.3 26.1
-frame 77 25 77 29 78.6 26.2
-frame 78 25 78 29 79.8 26.4
-frame 79 25 79 29 81.0 26.5
 gaps - 83 26 85 27
 lamp 66 27 R
 star white1 84 22
@@ -180,6 +163,24 @@ way 80 24
 stay 80 24 white1
 attack 77 19 92 34 every=2 max=1 burst=2 lead=1-5 along=0.3 first=3
 frame 78 20 89 33 81 26.5
+frame 63 25 63 29 62.0 24.5
+frame 64 25 64 29 63.1 24.6
+frame 65 25 65 29 64.2 24.7
+frame 66 25 66 29 65.4 24.9
+frame 67 25 67 29 66.5 25.0
+frame 68 25 68 29 67.6 25.1
+frame 69 25 69 29 68.7 25.2
+frame 70 25 70 29 69.8 25.3
+frame 71 25 71 29 70.9 25.4
+frame 72 25 72 29 72.1 25.6
+frame 73 25 73 29 73.2 25.7
+frame 74 25 74 29 74.3 25.8
+frame 75 25 75 29 75.4 25.9
+frame 76 25 76 29 76.5 26.0
+frame 77 25 77 29 77.6 26.1
+frame 78 25 78 29 78.8 26.3
+frame 79 25 79 29 79.9 26.4
+frame 80 25 80 29 81.0 26.5
 lamp 95 26 R
 tower 110 20 110 31 L 98 22 108 30
 gong red1 103 23
@@ -258,24 +259,25 @@ decor sky_hail 86.4 19.65 frames=2 ms=230 on=white1
 decor sky_hail 89.6 32.2 frames=2 ms=250 on=white1
 decor sky_hail 86.3 33.35 frames=2 ms=270 on=white1
 decor sky_hail 81.7 33.35 frames=2 ms=290 on=white1
-decor sky_bulb 119.91 31.62 frames=4 ms=300
-decor sky_bulb 118.19 32.27 frames=4 ms=340
-decor sky_bulb 116.35 32.45 frames=4 ms=380
-decor sky_bulb 114.54 32.14 frames=4 ms=300
-decor sky_bulb 112.86 31.38 frames=4 ms=340
-decor sky_bulb 112.86 19.42 frames=4 ms=380
-decor sky_bulb 114.54 18.66 frames=4 ms=300
-decor sky_bulb 116.35 18.35 frames=4 ms=340
-decor sky_bulb 118.19 18.53 frames=4 ms=380
-decor sky_bulb 119.91 19.18 frames=4 ms=300
-decor sky_radar 114.75 20.3 spin=70
-decor sky_siren 112.6 23.7 frames=2 ms=170 on=red1
-decor sky_smoke 113.1 22.8 frames=4 ms=150 on=red1
-decor sky_siren 112.9 27.7 frames=2 ms=200 on=red1
-decor sky_smoke 113.4 26.8 frames=4 ms=170 on=red1
-decor sky_siren 115.0 21.4 frames=2 ms=230 on=red1
-decor sky_smoke 115.5 20.5 frames=4 ms=190 on=red1
-decor sky_zzz 117.5 24.3 frames=3 ms=820 drift=0.08 off=red1
+decor sky_bulb 118.38 25.4 frames=4 ms=300
+decor sky_bulb 118.15 27.58 frames=4 ms=340
+decor sky_bulb 117.56 29.33 frames=4 ms=380
+decor sky_bulb 115.7 31.47 frames=4 ms=300
+decor sky_bulb 114.5 31.78 frames=4 ms=340
+decor sky_bulb 113.3 31.47 frames=4 ms=380
+decor sky_bulb 113.3 19.33 frames=4 ms=300
+decor sky_bulb 114.5 19.02 frames=4 ms=340
+decor sky_bulb 115.7 19.33 frames=4 ms=380
+decor sky_bulb 117.56 21.47 frames=4 ms=300
+decor sky_bulb 118.15 23.22 frames=4 ms=340
+decor sky_radar 113.5 20.95 spin=70
+decor sky_siren 112.35 22.7 frames=2 ms=170 on=red1
+decor sky_smoke 112.85 21.8 frames=4 ms=150 on=red1
+decor sky_siren 112.35 28.1 frames=2 ms=200 on=red1
+decor sky_smoke 112.85 27.200000000000003 frames=4 ms=170 on=red1
+decor sky_siren 116.65 22.7 frames=2 ms=230 on=red1
+decor sky_smoke 117.15 21.8 frames=4 ms=190 on=red1
+decor sky_zzz 115.3 24.3 frames=3 ms=820 drift=0.08 off=red1
 decor sky_chariot 95.4 21.8 flip frames=3 ms=110 drift=0.4
 decor sky_comet 94.6 32.0 frames=3 ms=120 drift=0.4
 decor sky_rock2 104.6 31.6 spin=9 drift=0.2

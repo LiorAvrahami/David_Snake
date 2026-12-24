@@ -1,6 +1,7 @@
 """The sea's scenery: islands in the shallows, a ship at the pier, the bottom
-of the sea with its walls of water, the lighthouse, the raft, the whale, and
-the edge of the world, where the water pours down and the rainbow begins."""
+of the sea with its walls of water, the lighthouse, Saul's galley, the raft,
+the whale, and the edge of the world, where the water pours down and the
+rainbow begins."""
 import glob
 import math
 import os
@@ -27,6 +28,7 @@ GREEN = (122, 184, 92)
 BED = (232, 206, 150)           # the bottom of the sea
 WOOD = (196, 148, 92)           # the pier, as the desert's end of it
 SKIN = (62, 84, 134)            # the whale
+TONGUE = art.TONGUE
 BACK = (178, 203, 228)          # and where one walks on it
 RAINBOW = [(228, 48, 48), (244, 140, 36), (250, 222, 60), (76, 184, 80), (84, 190, 240), (52, 92, 214), (140, 70, 190)]
 
@@ -286,7 +288,7 @@ def pier(s, way):
 
 def ship(s, way, z):
     """The ship at the pier: hull, shields and oars; its deck is the way."""
-    side = [(14.9, 6.1), (16.5, 8.2), (17.42, 10.6), (17.5, 13), (17.5, 17), (17.3, 20), (16.4, 22.3), (15.3, 23.12)]
+    side = [(14.9, 6.1), (16.5, 8.2), (17.42, 10.6), (17.5, 13), (17.5, 17), (17.3, 19.2), (16.4, 21.3), (15.3, 22.12)]
     pts = [(13.5, 4.5)] + side
     right = [tuple(p) for p in spline(pts, 0.25)]
     line = right + [(27 - x, y) for x, y in right[::-1]]
@@ -298,7 +300,7 @@ def ship(s, way, z):
     p = Pic(o.w + 200, o.h)
     im = p.im
     x0, y0 = w[1].start, w[0].start
-    for i in range(9):
+    for i in range(8):
         y = (10.9 + 1.05 * i) * C
         for k in (1, -1):
             if k < 0 and 12.8 < y / C < 19.2 or k > 0 and y / C < 12.5:     # (the pier, the isle)
@@ -320,15 +322,15 @@ def ship(s, way, z):
     m = way.copy()
     m[:, :10 * C] = False
     m[:, 17 * C + 1:] = False
-    m[23 * C + 4:] = False
+    m[22 * C + 4:] = False
     m[:7 * C] = False
-    dw = s.win(9.8, 7, 17.2, 23.2)
+    dw = s.win(9.8, 7, 17.2, 22.2)
     s.ring_in(m, dw, 3)
     boards(s, m, dw, (226, 186, 130), (188, 144, 92), seed=8, spread=0.10)
     rng = np.random.default_rng(4)
     for x in range(10 * C, 17 * C, 24):                     # butts and nails
         y = int(rng.integers(7 * C, 10 * C))
-        while y < 23 * C:
+        while y < 22 * C:
             if m[y, x + 1] and m[y, min(s.w - 1, x + 22)]:
                 s.a[y, x:x + 24] = (188, 144, 92)
                 s.a[y - 4:y - 2, x + 11:x + 13] = (150, 108, 66)
@@ -346,22 +348,70 @@ def ship(s, way, z):
             p.poly([(63, 63), q, (63 + 14 * math.sin(u), 63 - 14 * math.cos(u))], c, b)
     s.cell(p, 13, 17.2)
     # shields along the sides
-    for i in range(10):
+    for i in range(9):
         y = 10.9 + 1.0 * i
         for k in (1, -1):
             if k < 0 and 13.4 < y < 18.7:
                 continue
-            x = 13.5 + k * (3.86 if y < 20 else 3.76)
+            x = 13.5 + k * 3.86
             s.paste(art.shield(i + (k < 0)), x * C, y * C)
     s.paste(art.horsehead(), 13.5 * C - 6, 4.3 * C)
     # what lies in the bow and at the stern
-    s.paste(art.coil(17), 13.5 * C, 7.0 * C)
-    s.paste(art.barrel(), 10.95 * C, 9.35 * C)
-    s.paste(art.barrel(), 16.05 * C, 9.35 * C)
-    s.paste(art.coil(12), 15.75 * C, 22.2 * C)
-    s.paste(art.crate(), 11.3 * C, 22.2 * C)
+    s.paste(art.coil(15), 13.5 * C, 6.75 * C)
+    s.paste(art.capstan(), 13.5 * C + 5, 9.05 * C + 5)
+    s.paste(art.barrel(), 11.15 * C, 10.25 * C)
+    s.paste(art.barrel(), 15.85 * C, 10.25 * C)
+    s.paste(art.coil(12), 15.75 * C, 21.2 * C)
+    s.paste(art.crate(), 11.3 * C, 21.2 * C)
     # the mast's top
     s.paste(art.crowsnest(), 13.5 * C + 6, 13.5 * C + 7)
+
+
+def galley(s):
+    """Saul's own ship, alongside the round island: red and gold, a carpet to
+    run up and down on, and enough spears for a long day."""
+    mid = 30.33                                             # (his back is there, his arms reach over it)
+    side = [(31.18, 26.0), (31.81, 27.6), (32.03, 29.4), (32.05, 32.5), (31.88, 34.6), (31.53, 35.75)]
+    right = [tuple(p) for p in spline([(mid, 24.75)] + side, 0.25)]
+    line = right + [(2 * mid - x, y) for x, y in right[::-1]]
+    hull, w = s.shape(line)
+    o = s.on(w)
+    y0, x0 = w[0].start, w[1].start
+    o.a[shift(hull, 10, 16) & ~hull] *= 0.78
+    o.ring(hull, 2)
+    o.fill(hull, (112, 26, 34))
+    for d, c in ((4, (190, 48, 48)), (11, (120, 28, 36)), (12, art.GOLD), (16, (150, 104, 30)), (17, (170, 122, 74))):
+        o.fill(~dilate(~hull, d), c)
+    inside = ~dilate(~hull, 17)
+    yy, xx = np.mgrid[y0:y0 + o.h, x0:x0 + o.w]
+    o.fill(inside & (xx % 24 == 12), (138, 94, 56))
+    # the carpet
+    a, b = int((mid - 0.6) * C), int((mid + 0.6) * C)
+    m = (xx >= a) & (xx < b) & (yy >= 28.6 * C) & (yy < 35.3 * C)
+    o.ring(m, 1)
+    o.fill(m, art.GOLD)
+    m = m & (xx >= a + 4) & (xx < b - 4)
+    o.fill(m, (186, 40, 50))
+    o.fill(m & (yy % 48 < 2) & (abs(xx - mid * C) < 9), (214, 72, 72))
+    # the rolled up sail on its yard, the mast's top
+    p = Pic(220, 60)
+    p.d.rounded_rectangle([18, 26, 214, 50], 9, fill=(0, 0, 0, 56))
+    p.d.rounded_rectangle([3, 20, 212, 27], 3, fill=(150, 104, 62), outline=BLACK)
+    p.d.rounded_rectangle([14, 13, 201, 34], 9, fill=(250, 244, 230), outline=BLACK)
+    for x in range(28, 190, 32):
+        p.poly([(x, 14), (x + 15, 14), (x + 11, 33), (x - 4, 33)], (206, 52, 48), None)
+    for x in (50, 78, 138, 166):
+        p.line([(x, 12), (x, 35)], (120, 82, 50), 3)
+    s.paste(p, mid * C + 2, 27.05 * C)
+    s.paste(art.crowsnest(), mid * C + 6, 27.0 * C + 7)
+    s.paste(art.throne(), mid * C + 2, 28.75 * C)
+    s.paste(art.spear_barrel(), (mid - 1.04) * C, 30.2 * C)
+    s.paste(art.spear_barrel(), (mid - 1.02) * C, 34.35 * C)
+    s.paste(art.coil(11), (mid + 1.0) * C, 34.75 * C)
+    for i in range(6):
+        for k in (1, -1):
+            s.paste(art.crowned_shield(), (mid + k * 1.62) * C, (28.9 + 1.05 * i) * C)
+    s.paste(art.golden_saul(), mid * C, 24.75 * C)
 
 
 def raft(s, way, z):
@@ -401,6 +451,7 @@ def raft(s, way, z):
     m[:] = False
     m[w] = way[w]
     s.drop(m, ~way, 4, 12, 0.25)
+    s.ring_in(m, s.win(51, 29, 54, 34), 3, way)
     boards(s, m, w, (222, 178, 118), (150, 104, 62), seed=11)
 
 
@@ -521,17 +572,21 @@ def whale(s, way, z):
     p.d.rectangle([0, 0, 65 * C - x0 - 1, o.h], fill=(0, 0, 0, 0))          # there the sea's way is
     s.paste(p, x0 + o.w / 2, y0 + o.h / 2)
     # the tongue and the back
-    m = np.zeros_like(way)
-    m[:, 65 * C:72 * C] = way[:, 65 * C:72 * C]
     for y in range(int(18.2 * C), int(22.8 * C)):           # her lips' edge
         if not way[y, 65 * C + 2]:
             s.a[y, 65 * C:65 * C + 3] = BLACK[:3]
-    w = s.win(65, 18, 70, 23)
-    s.ring_in(m, w, 3, way)
+    m = s.soft(kinds(z, "tongue") | (z.xx < 61) & (z.xx > 57) & (z.yy >= 9) & (z.yy <= 10), 20) > 0.5
+    m[:, :61 * C] = False                                   # (there its tip goes on: decor)
+    w = s.win(61, 8, 70, 23)
     o = s.on(w)
-    o.fill(m[w], (244, 146, 158))
-    o.fill(m[w] & ~dilate(~m[w], 7), (250, 168, 176))
-    s.on(np.s_[20 * C + 22:20 * C + 26, 65 * C + 10:68 * C]).a[:] = (228, 122, 138)
+    o.a[shift(m, 5, 9)[w] & ~m[w]] *= 0.82
+    s.ring_in(m, w, 3)
+    o.fill(m[w], TONGUE)
+    o.fill(m[w] & ~dilate(~m[w], 7), shade(TONGUE, 1.07))
+    p = Pic(o.w, o.h)
+    y0, x0 = w[0].start, w[1].start
+    p.line([(x * C - x0, y * C - y0) for x, y in spline([(68.0, 20.5), (66.2, 20.45), (64.6, 20.1), (63.4, 19.0), (63.0, 17.2), (63.0, 12.6), (62.75, 10.9), (62.0, 10.1), (60.9, 10.0)], 0.2)], shade(TONGUE, 0.90), 4)
+    s.paste(p, x0 + o.w / 2, y0 + o.h / 2)
     m = np.zeros_like(way)
     m[:, 76 * C:92 * C] = way[:, 76 * C:92 * C]
     w = s.win(76.5, 16, 92.4, 24)
@@ -602,36 +657,39 @@ def on_the_bed(s):
     put(art.starfish(), 33.8, 6.8)
     put(art.shell(), 36.9, 8.05)
     put(art.starfish(11, (236, 96, 110), 0.9), 41.6, 6.9)
+    put(art.crab(), 36.9, 6.9)
     # the long one
-    put(turned(art.anchor(), 25), 49.7, 18.5)
-    put(art.starfish(14, (236, 96, 110)), 47.2, 17.9)
-    put(art.shell((246, 222, 150)), 52.2, 17.95)
-    put(art.jar(), 54.6, 21.1)
-    put(art.starfish(), 53.0, 20.9)
-    put(art.shell(), 51.0, 22.9)
-    put(art.fishbone(), 48.2, 23.1)
-    put(turned(art.jar((150, 170, 120)), -30), 44.6, 23.1)
-    put(art.starfish(12, (250, 190, 80), 0.1), 42.2, 23.4)
-    put(art.wheel(20), 38.4, 21.9)
-    put(art.shell((246, 222, 150)), 40.3, 22.8)
-    put(art.starfish(13, (236, 96, 110), 0.5), 35.0, 24.1)
-    put(art.fishbone(), 33.4, 24.6)
-    put(turned(art.chest_flat(), 0), 56.2, 18.35)
-    put(art.shell(), 40.6, 20.2)
+    put(turned(art.anchor(), 25), 50.2, 18.4)
+    put(art.starfish(14, (236, 96, 110)), 47.4, 18.2)
+    put(art.shell((246, 222, 150)), 52.4, 18.9)
+    put(turned(art.chest_flat(), 0), 54.6, 18.35)
+    put(art.jar(), 54.7, 21.0)
+    put(art.starfish(), 52.6, 22.3)
+    put(art.shell(), 50.4, 23.7)
+    put(art.fishbone(), 47.8, 23.3)
+    put(turned(art.jar((150, 170, 120)), -30), 44.6, 22.9)
+    put(art.starfish(12, (250, 190, 80), 0.1), 42.0, 23.5)
+    put(art.crab(1), 49.2, 22.9)
+    put(art.shell((246, 222, 150)), 39.6, 21.6)
+    put(art.wheel(20), 40.5, 20.0)
+    put(art.starfish(13, (236, 96, 110), 0.5), 41.9, 18.3)
+    put(art.shell(), 38.2, 17.8)
+    put(art.jar((120, 150, 170)), 36.0, 18.7)
+    put(art.starfish(12, (250, 190, 80), 0.6), 33.6, 19.4)
+    put(art.fishbone(), 34.4, 22.6)
+    put(art.shell((250, 214, 206)), 33.7, 24.4)
     # the third
-    put(art.starfish(), 59.6, 23.6)
-    put(turned(art.fishbone(), 70), 60.8, 21.2)
-    put(art.shell((246, 222, 150)), 59.4, 18.9)
-    put(turned(art.jar((120, 150, 170)), 20), 60.5, 15.4)
-    put(art.starfish(12, (250, 190, 80), 0.6), 62.2, 9.7)
-    put(art.shell((250, 214, 206)), 59.5, 11.4)
-    put(art.shell(), 63.9, 14.6)
-    put(art.starfish(11, (236, 96, 110), 0.2), 63.2, 18.6)
+    put(art.starfish(), 58.5, 23.6)
+    put(turned(art.fishbone(), 70), 59.9, 21.2)
+    put(art.shell((246, 222, 150)), 58.4, 18.9)
+    put(turned(art.jar((206, 122, 76)), 20), 59.6, 15.4)
+    put(art.shell((250, 214, 206)), 58.4, 12.6)
+    put(art.starfish(12, (250, 190, 80), 0.6), 58.3, 10.4)
     # corals at the foot of the walls, fish in them
-    for i, (x, y) in enumerate(((33.7, 5.95), (39.7, 5.95), (42.2, 5.95), (45.4, 17), (53.7, 17), (57.1, 17), (42.6, 21.9), (39.2, 18), (46.2, 21), (36.6, 21), (59.6, 8), (62.4, 8))):
+    for i, (x, y) in enumerate(((33.7, 5.95), (39.7, 5.95), (42.2, 5.95), (45.4, 17), (53.1, 17), (56.1, 17), (45.6, 22), (50.2, 22), (40.8, 17), (35.9, 17))):
         im = art.coral([(240, 110, 120), (250, 170, 80), (190, 120, 210), (250, 206, 110)][i % 4], i + 1, 26 + i % 3 * 4)
         s.paste(im, (x + 0.5) * C, y * C + 30 - im.im.size[1] / 2 + 9)
-    for i, (x, y) in enumerate(((35.5, 6), (40.9, 6), (47.0, 17), (51.0, 17), (55.6, 17), (56.4, 17), (44.4, 22), (48.6, 21), (38.2, 21), (61.6, 8), (64.0, 8))):
+    for i, (x, y) in enumerate(((35.5, 6), (40.9, 6), (48.4, 17), (51.0, 17), (54.0, 17), (43.6, 22), (48.8, 22), (41.95, 17), (39.0, 17))):
         s.paste(art.face(i * 2 + i // 5), (x + 0.5) * C, y * C + 16)
 
 
@@ -677,6 +735,11 @@ def props(s):
     put(art.shrub(8, 20), 16.7, 34.6)
     put(art.boulder(44, 36, 7), 10.7, 35.2)
 
+    # the sandbank
+    s.cell(turned(art.rowing_boat(46, 142, (240, 190, 60)), 90), 26.05, 26.0)
+    s.cell(art.boulder(80, 46, 5), 22.5, 23.0)
+    s.cell(art.boulder(64, 42, 9), 23.75, 23.06)
+
     # Moses' rock, the isle in front of it
     put(art.tablets(), 32.55, 3.55)
     put(art.hammock(), 23.45, 1.85)
@@ -689,7 +752,7 @@ def props(s):
     for y, i in ((5.5, 4), (8.5, 8)):
         s.cell(art.boulder(46, 88, i), 28.05, y)
 
-    s.cell(art.wreck(), 31.6, 15.0)
+    s.cell(art.wreck(), 29.3, 16.6)
 
     # the lighthouse
     s.paste(art.lighthouse(), 49 * C, 8 * C - 96)
@@ -705,23 +768,26 @@ def props(s):
     put(art.boulder(44, 36, 14), 54.6, 4.4)
     for x, i in ((44.5, 3), (47.5, 10)):
         s.cell(art.boulder(88, 44, i), x, 12.0)
+    s.cell(art.boulder(46, 88, 4), 44.95, 10.5)
 
-    # the island before the raft, and the fisherman's
-    put(art.shrub(31, 20), 28.9, 31.0)
-    put(art.boulder(40, 34, 15), 28.6, 26.9)
-    put(art.shrub(32, 18, flower=(250, 206, 60)), 29.5, 34.6)
-    put(art.shrub(33, 19), 38.2, 32.2)
-    put(art.boulder(36, 30, 5), 39.6, 34.7)
+    # the fisherman's island
     put(art.hut(), 65.05, 29.0)
     put(art.fishline(), 57.0, 33.9)
     put(art.pot(), 60.6, 34.0)
     put(art.pot(), 61.9, 34.3)
     put(art.shrub(35, 18), 63.6, 32.4)
-    put(art.shrub(36, 19), 53.9, 24.9)
-    put(art.crate(36, 32), 56.35, 24.7)
-    put(art.barrel(17), 57.05, 25.0)
+    put(art.shrub(36, 19), 53.7, 26.9)
+    put(art.crate(36, 32), 56.3, 25.7)
+    put(art.barrel(17), 57.0, 25.9)
+    s.cell(art.boulder(42, 40, 9), 58.0, 26.0)
+    s.cell(art.boulder(46, 44, 8), 60.05, 26.0)
+    s.cell(art.boulder(44, 88, 3), 60.1, 27.6)
     put(turned(art.rowing_boat(44, 104, (240, 190, 60)), 74), 54.4, 34.3)
-    put(art.boulder(40, 34, 16), 63.4, 26.2)
+    put(art.boulder(40, 34, 16), 63.6, 26.4)
+
+    # on the whale's back
+    s.cell(art.barnacles(58, 146, 3), 82.05, 19.05)
+    s.cell(art.barnacles(58, 146, 8), 86.05, 21.05)
 
     # Noah's ark (its passengers' heads are decor)
     x, y = zone_sea.ARK
@@ -774,9 +840,12 @@ def paint():
     f = s.soft(bed, 9) + 0.22 * n40                         # wet where the sea ends
     s.fill(open_ & (f > 0.10), (236, 214, 172))
     s.fill(open_ & (f > 0.22), (214, 184, 130))
+    sea = dilate(lanes, 9)
+    s.fill(open_ & sea & (blur(up(bed), 5) + 0.30 * n40 > 0.16), (236, 226, 200))
+    s.fill(open_ & sea & (blur(up(bed), 5) + 0.30 * n40 > 0.27), FOAM)
     marks(s, open_ & (f < 0.02), rng, 240)
 
-    for ch, where in (("yellow", (32, 5, 44, 10)), ("green", (31, 16, 59, 27)), ("purple", (58, 7, 66, 27))):
+    for ch, where in (("yellow", (32, 5, 44, 10)), ("green", (31, 16, 58, 27)), ("purple", (57, 8, 65, 27))):
         m = np.zeros_like(bed)
         a, b, c, d = where
         m[b:d, a:c] = bed[b:d, a:c]
@@ -786,11 +855,13 @@ def paint():
     whole = s.a.copy()                                      # nothing of it may stick out where the closed sea doesn't cover it
     on_the_bed(s)
     s.a = np.where(lanes[..., None], s.a, whole)
-    posts(s, 12, 23, 14, 25, "red", False)
+    posts(s, 12, 22, 14, 25, "red", False)
     posts(s, 20, 29, 22, 31, "blue", True)
     posts(s, 23, 16, 23, 17, "purple", False)
-    posts(s, 39, 29, 41, 29, "orange", True)
+    posts(s, 40, 29, 41, 29, "orange", True)
+    s.cell(art.bell_buoy(), 40.02, 32.27)
     ship(s, way, z)
+    galley(s)
     pier(s, way)
     raft(s, way, z)
     whale(s, way, z)

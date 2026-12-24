@@ -8,6 +8,7 @@ import sprites as base
 from sprites import BLACK, Pic, shade
 
 CLEAR = (0, 0, 0, 0)
+TONGUE = (240, 146, 158)        # the whale's
 
 
 def turned(pic, deg):
@@ -95,6 +96,23 @@ def crate(w=30, h=28, c=(196, 150, 92)):
     p.box(4, 4, w - 4, h - 4, shade(c, 0.86))
     p.line([(4, 4), (w - 4, h - 4)], shade(c, 0.6), 3)
     p.box(0, 0, w, h, None)
+    return p
+
+
+def capstan():
+    """What the anchor's rope is wound on: from above, its bars and all."""
+    p = Pic(112, 112)
+    m = 51
+    q = lambda r, a: (m + r * math.cos(a), m + r * math.sin(a))
+    p.d.ellipse([m - 22, m - 14, m + 34, m + 42], fill=(0, 0, 0, 56))
+    for i in range(6):
+        a = i * math.pi / 3 + 0.3
+        p.line([q(0, a), q(47, a)], BLACK, 8).line([q(0, a), q(46, a)], (206, 164, 108), 6)
+        p.disc(*q(46, a), 4, (226, 190, 136))
+    p.disc(m, m, 25, (120, 80, 48)).disc(m, m, 21, (206, 170, 112))
+    for r in (17, 13):
+        p.disc(m, m, r, None, (150, 112, 66))
+    p.disc(m, m, 10, (150, 100, 60)).disc(m, m, 4, (90, 60, 40))
     return p
 
 
@@ -873,21 +891,149 @@ def serpent(f=0):
 
 # ------------------------------------------------------------- on dry ground
 
-def flag(f=0):
-    """The ship's pennant: a harp's worth of blue and gold."""
+def barnacles(w=52, h=140, seed=1):
+    """A thicket of them, as high as a man: nobody walks over that, and no
+    spear flies through."""
+    rng = np.random.default_rng(seed)
+    p = Pic(w + 16, h + 18)
+    spots = []
+    for _ in range(900):
+        r = int(rng.integers(9, 17)) if len(spots) < 9 else int(rng.integers(6, 10))
+        x, y = rng.uniform(r + 2, w - r - 2), rng.uniform(r + 2, h - r - 2)
+        if all(math.hypot(x - a, y - b) > (r + c) * 0.80 for a, b, c in spots):
+            spots.append((x, y, r))
+    for x, y, r in spots:
+        p.d.ellipse([x - r + 5, y - r + 8, x + r + 5, y + r + 9], fill=(20, 30, 60, 255))
+    for x, y, r in sorted(spots, key=lambda s: s[1]):
+        c = [(236, 224, 200), (222, 208, 182), (244, 234, 214)][int(rng.integers(0, 3))]
+        p.disc(x, y, r, c)
+        for k in range(8):
+            a = k * math.pi / 4 + x
+            p.line([(x + r * 0.5 * math.cos(a), y + r * 0.5 * math.sin(a)), (x + (r - 1) * math.cos(a), y + (r - 1) * math.sin(a))], shade(c, 0.76))
+        p.disc(x, y, max(2, r * 0.46), (104, 84, 92))
+        if r > 10:
+            p.disc(x + 1, y + 1, max(1, r * 0.2), (150, 124, 128), None)
+    return p
+
+
+def _bend(pts):
+    from worldlib import spline
+    return [tuple(v) for v in spline(pts, 5.0)]
+
+
+def flag(f=0, king=False):
+    """The ship's pennant: a harp's worth of blue and gold. The king's own is
+    red, with a crown."""
     p = Pic(92, 40)
     s = [0, 5, 0, -5][f % 4]
     top = [(6, 6), (28, 6 + s), (54, 9 - s), (88, 18 + s)]
     low = [(6, 32), (28, 30 + s), (54, 27 - s), (88, 18 + s)]
-    p.poly([tuple(v) for v in _bend(top)] + [tuple(v) for v in _bend(low)][::-1], (52, 98, 190))
-    p.line([((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(_bend(top), _bend(low))][:-3], (250, 214, 90), 5)
+    p.poly([tuple(v) for v in _bend(top)] + [tuple(v) for v in _bend(low)][::-1], (206, 48, 48) if king else (52, 98, 190))
+    if king:
+        y = 18 + s // 2
+        p.poly([(18, y + 7), (16, y - 6), (22, y), (26, y - 8), (30, y), (36, y - 6), (34, y + 7)], (252, 216, 70))
+    else:
+        p.line([((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(_bend(top), _bend(low))][:-3], (250, 214, 90), 5)
     p.disc(5, 19, 4, (214, 164, 104))
     return p
 
 
-def _bend(pts, n=6):
-    from worldlib import spline
-    return [tuple(v) for v in spline(pts, 5.0)]
+# ------------------------------------------------- Saul's galley (painted)
+
+GOLD = (244, 198, 66)
+
+
+def golden_saul():
+    """The figurehead: who else."""
+    p = Pic(62, 74)
+    g, d = GOLD, shade(GOLD, 0.72)
+    p.poly([(12, 72), (14, 58), (24, 50), (38, 50), (48, 58), (50, 72)], g)
+    p.line([(20, 72), (24, 58)], d, 2).line([(42, 72), (38, 58)], d, 2)
+    p.poly([(16, 34), (18, 46), (24, 56), (31, 62), (38, 56), (44, 46), (46, 34)], d)           # the beard
+    p.oval(17, 18, 45, 48, g)
+    p.poly([(19, 38), (24, 40), (31, 37), (38, 40), (43, 38), (40, 50), (31, 56), (22, 50)], d)
+    p.d.arc([25, 38, 37, 46], 200, 340, fill=BLACK, width=1)
+    for k in (-1, 1):                                       # looking down on everybody
+        p.line([(31 + 4 * k, 27 - 1), (31 + 11 * k, 25 - 1)], shade(GOLD, 0.5), 2)
+        p.d.arc([31 + 7 * k - 4, 28, 31 + 7 * k + 4, 34], 20, 160, fill=BLACK, width=1)
+    p.line([(31, 29), (33, 35), (30, 36)], shade(GOLD, 0.55), 1)
+    p.poly([(14, 22), (11, 5), (21, 13), (31, 1), (41, 13), (51, 5), (48, 22)], (255, 222, 96))
+    for x, c in ((21, (214, 52, 52)), (31, (60, 110, 220)), (41, (214, 52, 52))):
+        p.disc(x, 18, 2, c)
+    return p
+
+
+def throne():
+    """From above: the back, the arms, a cushion."""
+    p = Pic(64, 62)
+    p.d.rounded_rectangle([10, 14, 60, 60], 6, fill=(0, 0, 0, 60))
+    p.d.rounded_rectangle([6, 8, 54, 52], 5, fill=shade(GOLD, 0.8), outline=BLACK)
+    p.d.rounded_rectangle([14, 16, 46, 50], 7, fill=(196, 44, 52), outline=BLACK)
+    p.d.arc([18, 20, 42, 46], 180, 300, fill=(232, 100, 100), width=2)
+    p.disc(30, 33, 2, shade(GOLD, 0.8))
+    p.d.rounded_rectangle([3, 2, 57, 13], 4, fill=GOLD, outline=BLACK)
+    for x in (8, 19, 30, 41, 52):
+        p.disc(x, 5, 3, (255, 226, 110))
+    return p
+
+
+def spear_barrel(r=15):
+    """What he throws all day must come from somewhere."""
+    p = Pic(64, 66)
+    m = 32
+    p.d.ellipse([m - r + 3, m - r + 6, m + r + 5, m + r + 8], fill=(0, 0, 0, 60))
+    p.disc(m, m, r, (118, 74, 44)).disc(m, m, r - 3, (70, 44, 30))
+    for a, l in ((-2.5, 25), (-1.9, 28), (-1.45, 26), (-0.9, 29), (-0.35, 24), (0.4, 22), (2.8, 22)):
+        c, s = math.cos(a), math.sin(a)
+        q = lambda u, v: (m + c * u - s * v, m + s * u + c * v)
+        p.line([q(3, 0), q(l - 7, 0)], BLACK, 5).line([q(3, 0), q(l - 7, 0)], (190, 122, 66), 3)
+        p.poly([q(l, 0), q(l - 8, 4), q(l - 6, 0), q(l - 8, -4)], (206, 210, 216))
+    return p
+
+
+def crowned_shield():
+    p = Pic(26, 26)
+    p.disc(12, 12, 11, GOLD).disc(12, 12, 9, (176, 40, 52))
+    p.poly([(7, 16), (6, 8), (10, 12), (12, 7), (14, 12), (18, 8), (17, 16)], GOLD, None)
+    return p
+
+
+def bell_buoy():
+    """What the gong stands on, out in the water: a ring of floats and a deck of boards."""
+    p = Pic(104, 100)
+    p.d.ellipse([6, 14, 96, 92], fill=(44, 118, 184), outline=(214, 238, 250))
+    p.d.ellipse([14, 20, 88, 82], fill=(44, 118, 184), outline=None)
+    m, n = 51, 48
+    for i in range(12):
+        a, b = i * 30 - 90, i * 30 - 60
+        p.d.pieslice([m - 34, n - 30, m + 34, n + 30], a, b, fill=(232, 74, 60) if i % 2 == 0 else (250, 248, 240))
+    p.d.ellipse([m - 34, n - 30, m + 34, n + 30], fill=None, outline=BLACK)
+    p.d.ellipse([m - 25, n - 21, m + 25, n + 21], fill=(196, 148, 92), outline=BLACK)
+    for x in range(-18, 25, 9):
+        h = 20 * math.sqrt(max(0, 1 - (x / 25) ** 2))
+        p.line([(m + x, n - h), (m + x, n + h)], (150, 104, 62))
+    return p
+
+
+# ------------------------------------------------------------- the whale's tongue
+
+def tongue_tip(f=0):
+    """Its end lies on the bottom of the sea, or floats when the water is
+    back; now and then it licks. To the left; the painted part goes on at the
+    right edge."""
+    h = [44, 50, 44, 38][f % 4]
+    p = Pic(122, 106)
+    x1, m = 61 + 30, 53                                     # (four pixels over it, for no seam to show)
+    q = lambda g, k=1.0: [(x1 - 26 - (h + g) * k * math.sin(a), m + (48 + g) * k * math.cos(a)) for a in [math.pi * i / 28 for i in range(29)]]
+    p.d.polygon([(x + 5, y + 9) for x, y in q(0)] + [(x1, m - 39), (x1, m + 57)], fill=(0, 0, 0, 46))
+    p.d.polygon(q(2) + [(x1, m - 50), (x1, m + 50)], fill=BLACK)
+    p.d.polygon(q(0) + [(x1, m - 48), (x1, m + 47)], fill=TONGUE)
+    p.d.polygon(q(0, 0.86) + [(x1, m - 41), (x1, m + 41)], fill=shade(TONGUE, 1.07))
+    p.line([(x1, m), (x1 - 26 - h * 0.45, m)], shade(TONGUE, 0.90), 4)
+    for x, y in ((-30, -24), (-44, -12), (-40, 14), (-26, 27), (-12, -30), (-10, 20)):
+        x, y = x1 - 14 + x * h / 50, m + y
+        p.dot(x, y, shade(TONGUE, 0.86)).dot(x + 1, y, shade(TONGUE, 0.86))
+    return p
 
 
 def jonah(f=0):
@@ -1685,6 +1831,8 @@ def sprites():
         s[f"sea_sit{f}"] = gull_sitting(f)
         s[f"sea_rower{f}"] = rower(f)
         s[f"sea_flag{f}"] = flag(f)
+        s[f"sea_royal{f}"] = flag(f, True)
+        s[f"sea_tip{f}"] = tongue_tip(f)
         s[f"sea_jonah{f}"] = jonah(f)
         s[f"sea_seal{f}"] = seal(f)
         s[f"sea_parrot{f}"] = parrot(f)
