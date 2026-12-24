@@ -108,11 +108,12 @@ harp 96 30
 harp 102 28
 attack 91 24 105 34 every=2.6 max=1 lead=2-6 along=0.2 first=1
 frame 89 25 105 33 99.5 26
-harp 102 12 regrow
-harp 98 17 regrow
-harp 107 17 regrow
+harp 102 13 regrow
+harp 99 17 regrow
+harp 103 20 regrow
+harp 106 17 regrow
 attack 97 10 109 24 every=0
-sockets 12 111 16 111 18
+sockets 8 111 16 111 18
 frame 97 11 109 23 102.5 17
 decor palace_flame 11.188 10.542 ms=190 frames=3
 decor palace_flame 11.688 10.542 ms=210 frames=3

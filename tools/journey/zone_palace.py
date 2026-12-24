@@ -20,7 +20,7 @@ STAIRS = [(33.8, 18), (36.2, 18), (39.6, 17.1), (42.3, 14.6), (43.4, 11.0), (45.
 TERRACE = [(89, 26), (92.4, 26.6), (95.4, 29.4), (99.4, 30.6), (102.6, 28.2), (102.5, 23)]
 WIDE = 4.5
 HALL = (102.5, 17, 6.49)        # the round hall: its middle and radius
-DOOR = 12                       # sockets of the great door
+DOOR = 8                        # sockets of the great door (12 were a chore since a wall costs all notes)
 
 
 def shape(z):
@@ -272,7 +272,7 @@ def build():
     z.harps((96, 30), (102, 28))
     z.put("attack", 91, 24, 105, 34, every=2.6, max=1, lead="2-6", along=0.2, first=1)
     z.put("frame", 89, 25, 105, 33, 99.5, 26)
-    z.harps((102, 12), (98, 17), (107, 17), regrow=True)
+    z.harps((102, 13), (99, 17), (103, 20), (106, 17), regrow=True)      # on one easy round about the wheel
     z.put("attack", 97, 10, 109, 24, every=0)
     z.put("sockets", DOOR, 111, 16, 111, 18)
     z.put("frame", 97, 11, 109, 23, 102.5, 17)

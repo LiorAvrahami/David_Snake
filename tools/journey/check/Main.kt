@@ -202,7 +202,8 @@ fun walk(files: List<String>, opt: Map<String, String>): Boolean {
     val by = HashMap<Int, ArrayList<Int>>()
     for (r in rs) for (i in 1 until r.lamps.size) if (r.lamps[i].first == r.lamps[i - 1].first + 1)
         by.getOrPut(r.lamps[i].first) { ArrayList() }.add(r.lamps[i].second - r.lamps[i - 1].second)
-    if (by.isNotEmpty()) println("  seconds from lamp to lamp: " + by.keys.sorted().joinToString { "$it: ${by[it]!!.sorted()[by[it]!!.size / 2] / 200}" })
+    if (by.isNotEmpty()) println("  seconds from the lamp or post before (and what the slowest tenth takes): " +
+        by.keys.sorted().joinToString { k -> by[k]!!.sorted().let { "$k: ${it[it.size / 2] / 200} (${it[it.size * 9 / 10] / 200})" } })
     return ok == n
 }
 
