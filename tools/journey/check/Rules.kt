@@ -171,6 +171,7 @@ private fun walls() {
     expect("one that only stops him does no more", "5 0", into(Settings.STOP, 5, 2500).let { "${it.notes} ${it.bumps}" })
     expect("a sheep is soft", 4, into(Settings.DEAD, 4, 900, "@......", "sheep 5 1").notes)
     expect("a shut gate is a wall", 0, into(Settings.ALL, 3, 500, "@.....", "gate red1 5 1 5 1\nbutton red1 0 1").notes)
+    expect("nor does the shut sea hurt him", 4, into(Settings.DEAD, 4, 900, "@.........", "button teal1 0 1\nsea teal1 6 1 9 1 6 1").notes)
     val t = World("@.....\n......\n......\n......\n......", "", notes = 4, how = "wall=0")
     t.cells(5.0); t.ms(150); t.turn('D'); t.cells(3.0)
     expect("who turns away in time keeps them", 4, t.g.notes)
@@ -189,6 +190,10 @@ private fun countdowns() {
     p.cells(8.0); p.ms(3000); expect("what he has passed stays open for good", "true true true", "${p.g.open(5, 1)} ${p.g.buttons[0].on} ${p.g.channels["test/red1"]!!.done}")
     fun two(hold: Double) = World("@...........", "button red1 2 1 hold=$hold\nbutton red1 7 1 hold=1\ngate red1 11 1 11 1").also { it.cells(7.0); it.ms(300) }.g.open(11, 1)
     expect("two buttons have to be down at the same time", "false true", "${two(0.8)} ${two(2.0)}")
+    val gong = World("...............\n@..............\n...............", "gong red1 0 2 hold=1.5\ngate red1 12 1 12 3", notes = 2)
+    gong.cells(3.0); gong.throwAt(10, 1, 'L'); gong.turn('D'); gong.ms(500)
+    expect("a gong can run down as well", true, gong.g.gates[0].target)
+    gong.ms(1600); expect("... and be rung again", "false false", "${gong.g.gates[0].target} ${gong.g.targets[0].on}")
     val b = World("@...~~~~......", "button blue1 2 1 hold=0.8\nbridge blue1 5 1 8 1 R")
     b.cells(6.0); b.ms(500); b.cells(9.0); expect("a bridge he has set foot on stays", "13,0 4.0", "${b.at()} ${b.g.bridges[0].out}")
 }

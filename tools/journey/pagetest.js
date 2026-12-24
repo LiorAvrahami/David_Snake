@@ -220,7 +220,7 @@ async function odd(b) {
   await d.p.keyboard.press('Space');
   await d.p.click('#more button:has-text("Over the rainbow")');
   await d.p.waitForTimeout(900);
-  expect('a jump is no progress', null, await d.p.evaluate(() => localStorage.getItem('journey-lamp')));
+  expect('a jump is no progress', null, await d.p.evaluate(() => localStorage.getItem('journey-lamp-2')));
   await d.p.reload();
   await d.p.waitForFunction(() => window.run && !document.getElementById('play').disabled);
   expect('what was changed is remembered', 'camera=2 wide=0 wall=2', await d.p.evaluate(() => localStorage.getItem('journey-set')));

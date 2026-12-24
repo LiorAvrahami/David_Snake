@@ -340,6 +340,15 @@ def foam(i):
 
 # ------------------------------------------------------- Saul's disguises
 
+def rug():
+    """A piece of the king's own carpet, to stand on."""
+    p = Pic(56, 72)
+    for x in range(8, 48, 4):
+        p.line([(x, 8), (x, 67)], (250, 236, 190))
+    p.box(5, 12, 50, 63, (250, 206, 60)).box(10, 17, 45, 58, (178, 34, 46), (120, 20, 30))
+    return p.im
+
+
 def bush():
     """The bush Saul hides behind, in front of him (he faces up)."""
     p = Pic(72, 72)
@@ -438,6 +447,7 @@ def everything():
     s["note_small"] = tiny_note((32, 128, 128)).im
     s["note_count"] = lit(s["note1"])
     # Saul's costumes: what is drawn under him and over him ("plain" has neither)
+    s["under_rug"] = rug()
     s["over_bush"] = bush()
     s["under_camel"] = camel()
     s["under_boat"] = boat()

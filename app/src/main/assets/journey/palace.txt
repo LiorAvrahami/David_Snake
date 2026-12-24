@@ -1,7 +1,7 @@
 name: palace
 title: The palace|הארמון
 size: 120 36
-saul: plain -
+saul: rug -
 wear: 
 grid:
                                                                                                                         
@@ -81,7 +81,7 @@ harp 82 13
 harp 83 21
 attack 72 13 88 24 every=3.4 max=1 lead=2-6 along=0.2 first=2
 frame 72 15 88 21 80 17.5
-post 73 23 D
+post 73 24 D
 way 68 26
 way 67 32
 way 86 32

@@ -399,6 +399,7 @@ class Scene(private val g: JourneyGame) {
         } else {
             val shake = if (since < 1.2) sin(since * 60) * 0.09 * (1.2 - since) else 0.0
             c.sprite("gong_${a.ch.color}_${if (a.on) 1 else 0}", px(x + shake), px(y))
+            if (a.runs) bow(c, px(x), px(y), 27f, 5f, g.left(a), colorOf(a.ch.color))
             if (since < 0.8) c.ring(px(x), px(y), (30 + since * 190).toFloat(), 4f, withAlpha(0xFFD800, 0.7 - since * 0.85))
         }
     }
@@ -464,7 +465,7 @@ class Scene(private val g: JourneyGame) {
 
     /** How far (cells) the fuse from a button has burnt, or -1 if none burns there. */
     private fun burnt(w: Wire): Double {
-        val b = sourceOf(w) as? Button ?: return -1.0
+        val b = sourceOf(w) as? Timed ?: return -1.0
         return if (b.runs) (1 - g.left(b)) * lengthOf(w) else -1.0
     }
 
@@ -520,7 +521,7 @@ class Scene(private val g: JourneyGame) {
 
     /** The countdown of what [ch] holds open: a clock hangs in the middle of it, with the seconds that are left. */
     private fun drawClock(c: Gfx, ch: Channel, x: Double, y: Double) {
-        val b = g.buttons.filter { it.ch === ch && it.runs }.minByOrNull { g.left(it) * g.holdOf(it) } ?: return
+        val b = g.timed.filter { it.ch === ch && it.runs }.minByOrNull { g.left(it) * g.holdOf(it) } ?: return
         if (!seen(x, y, 2.0)) return
         val left = g.left(b)
         val s = left * g.holdOf(b) * JourneyGame.TICK_MS / 1000.0
@@ -619,7 +620,7 @@ class Scene(private val g: JourneyGame) {
                 val u = (i - (a.ch.sources.size - 1) / 2.0) * 0.8
                 val x = px(if (a.vertical) mx else mx + u); val y = px(if (a.vertical) my + u else my)
                 c.sprite("gem_${a.ch.color}_${if (src.on) 1 else 0}", x, y)
-                if (src is Button && src.runs) bow(c, x, y, 19f, 5f, g.left(src), colorOf(a.ch.color))
+                if (src is Timed && src.runs) bow(c, x, y, 19f, 5f, g.left(src), colorOf(a.ch.color))
             }
         } else if (a.open < 0.05) c.sprite("gem_${a.ch.color}_0", px(mx), px(my))
     }

@@ -17,13 +17,23 @@ class Channel(val name: String) {
 /** Something that drives a channel. [onAt]: when it last went on, or -1. */
 interface Source { val on: Boolean; val onAt: Int }
 
-/** A floor button. Stepped on, it stays down for [hold] ticks (0: for good);
- *  if David has not passed what it opens by then, it comes up again. */
-class Button(val x: Int, val y: Int, val ch: Channel, val hold: Int) : Source {
-    override var on = false
-    override var onAt = -1
+/** Something that goes off again after [hold] ticks (0: never), if David has
+ *  not passed what it opens by then. */
+interface Timed : Source {
+    override var on: Boolean
+    override var onAt: Int
+    val x: Int
+    val y: Int
+    val ch: Channel
+    val hold: Int
     /** Its countdown is running. */
     val runs: Boolean get() = on && hold > 0 && !ch.done
+}
+
+/** A floor button: stepped on, it goes down, and comes up again when its time is over. */
+class Button(override val x: Int, override val y: Int, override val ch: Channel, override val hold: Int) : Timed {
+    override var on = false
+    override var onAt = -1
 }
 
 /** A pressure plate: down only while something lies on it (David, a note
@@ -33,9 +43,9 @@ class Plate(val x: Int, val y: Int, val ch: Channel) : Source {
     override var onAt = -1
 }
 
-/** What a spear can hit: a gong (stays on), or a rope (cut for good), which
- *  hangs across, or up and down ([upright]). */
-class Target(val x: Int, val y: Int, val ch: Channel, val rope: Boolean, val upright: Boolean) : Source {
+/** What a spear can hit: a gong, or a rope (cut for good), which hangs
+ *  across, or up and down ([upright]). */
+class Target(override val x: Int, override val y: Int, override val ch: Channel, val rope: Boolean, val upright: Boolean, override val hold: Int) : Timed {
     override var on = false
     override var onAt = -1
 }

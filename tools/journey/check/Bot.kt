@@ -102,7 +102,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             if (kotlin.math.abs(g.ox - lineEnd!!.first) + kotlin.math.abs(g.oy - lineEnd!!.second) <= 1) lineEnd = if (lineEnd == near) far else near
             return lineEnd!!
         }
-        if (greedy > 0 && here.kind == "way" && g.buttons.none { it.runs }) {
+        if (greedy > 0 && here.kind == "way" && g.timed.none { it.runs }) {
             val f = fieldTo(here.x, here.y).let { it[g.oy * w + g.ox] }
             val near = g.harps.filter { !it.taken && kotlin.math.abs(it.x - g.ox) + kotlin.math.abs(it.y - g.oy) <= greedy }
                 .minByOrNull { kotlin.math.abs(it.x - g.ox) + kotlin.math.abs(it.y - g.oy) }
@@ -246,7 +246,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             if (step > far) { far = step; again = 0 }
         }
         // shut out: back to what opens it
-        if (g.now % 100 == 0 && step < way.size && way[step].kind != "push" && g.buttons.none { it.runs }) {
+        if (g.now % 100 == 0 && step < way.size && way[step].kind != "push" && g.timed.none { it.runs }) {
             val i = shutOut(way[step].x, way[step].y)
             if (i >= 0) { step = i; stepSince = g.now; pushed = 0; back++ }
         }

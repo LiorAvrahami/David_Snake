@@ -24,19 +24,37 @@ the zones of the game in order.
 
 ## How the game plays
 
-* The view is 33.6 x 15.1 cells. It glides after David, looking ahead along
-  the way, and keeps him around 36% from the left, because the right thumb
-  covers the lower right of the screen. **Anything the player must see has to
-  be seen before he needs it.**
-* David walks 5.5 cells a second and never stops by himself: only walls, gates
-  and edges stop him (they don't hurt). He turns at once, from the cell he is
-  in; a turn made up to 1.6 cells before an opening waits for it.
+* The view is 33.6 x 15.1 cells. It **stands still, slides on in one move, and
+  stands still again** ("slide and stick"; the player can choose three other
+  ways, see `Settings.kt` and `Camera.kt`). It slides when less than 5 cells of
+  the way ahead are left in it, to where the longest piece of the coming way
+  fits in, and a place with a `frame` is shown exactly as the frame says. The
+  right thumb covers the lower right of the screen, so nothing that matters
+  should lie there. **Anything the player must see has to be seen before he
+  needs it**: a riddle with all its parts on one screen.
+* David walks 5.5 cells a second and never stops by himself. He turns at once,
+  from the cell he is in; a turn made up to 1.6 cells before an opening waits
+  for it.
+* **A wall hurts.** Whoever runs into a wall, an edge or a shut gate and does
+  not turn away within a quarter of a second loses all his notes; without
+  notes he falls. (The player can soften or harden this.) A sheep that can't
+  move and the water of a shut sea only stop him. So nobody can stand and
+  wait: whatever needs time needs room to walk in circles, and a dead end one
+  cell wide is a trap.
 * Harps make his tail longer. The tail is his health (a spear takes 3 notes;
-  a hit with none left throws him back to the last lamp, with 3 notes) and his
+  a hit with none left throws him back to the lamp, with 3 notes) and his
   tool: it holds down plates and fills sockets.
-* Lamps are the checkpoints. Walking within one cell lights them.
-* The world is never reset when he falls: what is open stays open. **There
-  must be no way to get stuck for good.**
+* Each world has one lamp, at its beginning: the checkpoint. After a fall the
+  harps are there again.
+* **What David has passed stays open for good**: a gate he walked through, a
+  bridge he set foot on. Until then it is open only while its channel is on.
+* **Buttons run down.** The wire burns like a fuse from the button to the
+  gate, a clock with the seconds hangs in the gate, it ticks; when the time is
+  over the gate shuts and the button comes up again. So a button is a dash:
+  what is the short way, what costs time, what should be done *before* the
+  clock starts?
+* The world is never reset when he falls. **There must be no way to get stuck
+  for good.**
 * Saul pops up at the edge of the path, on the scenery (or on a gap, if the
   zone gives him something to stand on), aims for 0.3 s, shows the throw pose
   for 0.45 s, while dashes show the way the spear will take, and throws. The
@@ -67,22 +85,23 @@ teal, white.
 
 | line | meaning |
 |---|---|
-| `button ch x y` | a floor button; stays down |
+| `button ch x y hold=S` | a floor button: on for S seconds, or until he has passed all that its channel opens. Stepping on it again starts the time anew. Give the way it asks for 1.3 to 2 times as long as the shortest way takes (`check.sh map v=1` tells); 5 s for something that can't be missed. Without `hold` it stays down |
 | `plate ch x y` | on only while David, a note of his tail or a sheep is on it |
-| `gong ch x y` | rung by a spear (the spear stops at it); stays on. Stands on scenery, in the line of flight |
+| `gong ch x y hold=S` | rung by a spear (the spear stops at it). Stands on scenery, in the line of flight: David has to walk along its row or column until Saul throws, then step aside. With `hold` it runs down as a button does, else it stays on |
 | `rope ch x y [v]` | cut by a spear that flies through its cell (scenery at the path's edge, or a gap). Drawn as a horizontal piece of rope, with `v` a vertical one; the painter paints what it is tied to |
 | `star ch x y` | lit when David passes, for 13 s; when all of a group are lit they stay on. Six stars put clockwise around a hexagon join into a Star of David |
-| `gate ch x0 y0 x1 y1` | a gate over these path cells, one cell thick, wall to wall. Shows a gem for each source |
+| `gate ch x0 y0 x1 y1` | a gate over these path cells, one cell thick, wall to wall. Shows a gem for each source, each with its own countdown around it |
 | `sockets n x0 y0 x1 y1` | a great door that opens for good when he brings n notes near it |
 | `bridge ch x0 y0 x1 y1 D` | over gap cells; grows in direction D (U R D L) |
 | `sea ch x0 y0 x1 y1 sx sy hold=S close=S` | the path cells in the rectangle connected to (sx, sy) lie under water until the channel (a button) goes on. Then the water parts from (sx, sy) onwards, 12 ticks a cell, waits `hold` seconds, and closes from the start at `close` seconds a cell (David walks one in 0.18 s). Who is caught is washed back to the lamp. Afterwards the button comes up again |
 | `sheep x y plate=x,y` | pushed one cell at a time; walks home when David keeps four cells away from it for 4.5 s, unless it stands on a plate. Never through gates or bridges. `plate`: the one it is there for; a run that begins at a later lamp finds it there |
 | `harp x y [regrow]` | `z.harps((x, y), …, regrow=True)`: `regrow` ones come back after 6 s |
-| `lamp x y D` | checkpoint; he gets up facing D. In the middle of the path, at least 3 free cells ahead |
+| `lamp x y D` | the checkpoint, one in every world, near its beginning; he gets up facing D. In the middle of the path, at least 3 free cells ahead |
+| `post x y D` | what is seen of it: nothing (unless the player wants many checkpoints: then it is one). The sea washes him ashore at the last post before it, the checks can begin at it (`at=N` counts lamps and posts together), and the bot goes back to it. Put one before every riddle |
 | `portal colour x y` | two with the same colour are joined; he keeps his direction, so the cell behind each, in that direction, must be free |
 | `tower x0 y0 x1 y1 D ax0 ay0 ax1 ay1` | Saul on a track of scenery cells one cell wide: he follows David along it and throws in direction D whenever David is in the rectangle ax0…ay1 (once the track is on the screen) |
 | `attack x0 y0 x1 y1 every=S max=N burst=N lead=a-b along=P first=S` | how he attacks while David is in this rectangle; the last one that holds him counts, `every=0` is peace. `max` Sauls at once, `burst` thrown together, aimed `lead` cells ahead of David, `along` = share of throws along his way instead of across it. A throw already begun still comes when he walks into a peaceful place: begin it a few cells early |
-| `frame x0 y0 x1 y1 fx fy` | while David is in here the view stays centred on this point (fx sits 36% from the left): for rooms and arenas to be seen as a whole |
+| `frame x0 y0 x1 y1 fx fy` | while David is in here the view rests with this point at 36% of its width and in the middle of its height: for rooms, arenas and riddles to be seen as a whole. When he comes in, the view slides there at once. (Rows of narrow frames with creeping points were made for the old gliding view; the sliding one goes straight to the last of them that shows him) |
 | `dark x0 y0 x1 y1` | night, but for a circle around David (4 cells); harps and lit lamps shine through. From outside its path is dark but for the first cells. Saul never stands there |
 | `gaps costume x0 y0 x1 y1` | what Saul stands on over the gaps there, if not the zone's own costume: `gaps boat` where a dry zone comes to the water (spears splash there), `gaps cloud` for the sky. `gaps -`: he never comes there, on scenery neither |
 | `crown x y` | the end |
@@ -92,8 +111,9 @@ teal, white.
 
 Saul's costume and what David wears: `Zone(..., saul="bush boat", wear="")` –
 on scenery he stands in `under_bush`/`over_bush`, on gaps in `under_boat`/
-`over_boat` (`-`: never on gaps; `plain`: as he is). Existing costumes: bush,
-camel, boat, cloud, ufo. Sprites that don't exist are simply not drawn.
+`over_boat` (`-`: never on gaps; `plain`: as he is). Existing costumes: rug
+(a piece of the king's carpet, for places where he would be lost in the
+scenery), bush, camel, boat, cloud, ufo. Sprites that don't exist are simply not drawn.
 
 ## The scenery
 
@@ -119,11 +139,12 @@ together, and how it should look.
 ## Checks
 
     tools/journey/check.sh rules                      # the game's rules
-    tools/journey/check.sh map    zones=X             # things stand where they can, gates have no way around
+    tools/journey/check.sh map    zones=X v=1         # things stand where they can, gates have no way around, countdowns can be made
     tools/journey/check.sh walk   zones=X seeds=16    # a bot with a person's reactions plays it
     tools/journey/check.sh walk   zones=X seeds=16 fuzz=40    # after 40 s of wild running: any dead ends?
     tools/journey/check.sh walk   zones=X at=2 until=4 log=run.log
-    tools/journey/check.sh camera zones=X             # where David is on the screen, how fast the view moves
+    tools/journey/check.sh walk   zones=X seed=3 trace=1      # what the bot is after, step by step
+    tools/journey/check.sh camera zones=X             # where David is on the screen, how long the view rests, whether what a button opens is in view
     WEB=… node tools/journey/film.js run.log sheet.png 0:30:2 4 0.5    (ZONES=X as with zones=X)
     WEB=… node tools/journey/film.js run.log sheet.png hurt@-0.4:1.2:0.2    (around everything of a kind: hurt, fall, gong, button, aim, …)
     WEB=… node tools/journey/pagetest.js              # the browser page, with real touches and keys
@@ -137,9 +158,14 @@ A log is a seed and the turns that were made, so it can only be filmed on the
 zones it was played on; `film.js` warns when they are others (`ASSETS=` takes
 them from another folder).
 
+`walk` counts hits (spears), bumps (walls) and falls, and the countdowns that
+ran out before the bot had passed. `set=camera=3,wall=1` plays with other
+settings than the usual ones (`Settings.kt` has them all).
+
 Three things to know about the bot. It walks from one point of `z.way` to the
 next, so give it only what must be touched, next to a wall where possible: at
-a point in the open it turns round and bites its own tail. After `fuzz` it
-goes on from the last lamp's first point, even when a gate has shut before it
-since. And it pushes a sheep as written, wherever the sheep is by then. A run
-that hangs for one of these reasons is no fault of the zone.
+a point in the open it turns round and bites its own tail. When something it
+wants to pass has shut again, it goes back to the button (or for a plate to
+the last post, to pick up harps first). And it pushes a sheep as written,
+wherever the sheep is by then. A run that hangs for one of these reasons is
+no fault of the zone.

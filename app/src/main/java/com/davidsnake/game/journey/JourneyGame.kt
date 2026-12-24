@@ -72,6 +72,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     val lamps = ArrayList<Lamp>()
     val portals = ArrayList<Portal>()
     val targets = ArrayList<Target>()
+    /** Everything that may have a countdown. */
+    val timed: List<Timed> get() = buttons + targets
     val stars = ArrayList<Star>()
     val towers = ArrayList<Tower>()
     val seas = ArrayList<SeaPath>()
@@ -139,7 +141,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             "sheep" -> sheep.add(s.opts["plate"]?.split(',').let { p ->
                 if (p == null) Sheep(s.cx(0), s.cy(1)) else Sheep(s.cx(0), s.cy(1), p[0].toInt() + s.zone.x0, p[1].toInt())
             })
-            "gong", "rope" -> Target(s.cx(1), s.cy(2), channel(s), s.kind == "rope", s.has("v")).also {
+            "gong", "rope" -> Target(s.cx(1), s.cy(2), channel(s), s.kind == "rope", s.has("v"), (s.num("hold", 0.0) * 200).toInt()).also {
                 targets.add(it); it.ch.sources.add(it); targetAt[id(it.x, it.y)] = it
             }
             "star" -> Star(s.cx(1), s.cy(2), channel(s), stars.size).also {
@@ -518,8 +520,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (prog == 0) {
             if (!canEnter(nx, ny, dir)) {
                 if (still++ == 0) emit("stop", headX, headY)
-                // a sheep is soft; anything else hurts when he does not turn away at once
-                if (sheepOn(nx, ny) == null && still > how["grace"] * 200) bump()
+                // a sheep is soft, and so is the water he waits at; anything else hurts when he does not turn away at once
+                if (sheepOn(nx, ny) == null && seaAt[id(nx, ny)] == null && still > how["grace"] * 200) bump()
                 return
             }
             sheepOn(nx, ny)?.let { shove(it, dir) }
@@ -602,14 +604,14 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun settle(ch: Channel) {
         if (ch.done || gates.any { it.ch === ch && !it.latched } || bridges.any { it.ch === ch && !it.latched } || seas.any { it.ch === ch }) return
         ch.done = true
-        for (b in buttons) if (b.ch === ch) b.on = true
-        if (buttons.any { it.ch === ch && it.hold > 0 } && state == State.PLAY) emit("passed", headX, headY, ch.name)
+        for (b in timed) if (b.ch === ch) b.on = true
+        if (timed.any { it.ch === ch && it.hold > 0 } && state == State.PLAY) emit("passed", headX, headY, ch.name)
     }
 
     /** How long a countdown is, in ticks: as the zone has it, or as the player wants it. */
-    fun holdOf(b: Button): Int = (b.hold * how["clock"] / 100).toInt()
-    /** What is left of a button's countdown, 1..0. */
-    fun left(b: Button): Double = if (!b.runs) 1.0 else max(0.0, 1 - (now - b.onAt) / holdOf(b).toDouble())
+    fun holdOf(b: Timed): Int = (b.hold * how["clock"] / 100).toInt()
+    /** What is left of a countdown, 1..0. */
+    fun left(b: Timed): Double = if (!b.runs) 1.0 else max(0.0, 1 - (now - b.onAt) / holdOf(b).toDouble())
 
     /** This checkpoint is there: one in every world, or all of them. */
     fun burns(l: Lamp): Boolean = !l.post || how.yes("lamps")
@@ -732,7 +734,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             s.on = false
             emit("starOff", s.x.toDouble(), s.y.toDouble())
         }
-        for (b in buttons) if (b.runs) {
+        for (b in timed) if (b.runs) {
             val left = holdOf(b) - (now - b.onAt)
             if (left <= 0) { b.on = false; emit("buttonUp", b.x.toDouble(), b.y.toDouble(), b.ch.name) }
             // the clock ticks, and faster towards the end

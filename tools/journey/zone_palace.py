@@ -214,7 +214,7 @@ def decorate(z):
 
 
 def build():
-    z = Zone("palace", "The palace", "הארמון", 120)
+    z = Zone("palace", "The palace", "הארמון", 120, saul="rug -")
     shape(z)
 
     # ---- the music room
@@ -255,7 +255,7 @@ def build():
     z.put("frame", 72, 15, 88, 21, 80, 17.5)
 
     # ---- the king's table: two buttons, one gate with two gems
-    z.put("post", 73, 23, "D")
+    z.put("post", 73, 24, "D")
     z.way((68, 26), (67, 32), (86, 32), (86, 26), (91, 26))
     z.put("button", "green1", 67, 32, hold=8)
     z.put("button", "green1", 86, 32, hold=3.5)

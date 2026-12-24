@@ -126,7 +126,7 @@ function showMute() { $('waves').style.display = muted ? 'none' : ''; }
 
 // --------------------------------------------------------------- the runs
 
-let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null, best = +(store.get('journey-lamp') ?? -1);
+let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null, best = +(store.get('journey-lamp-2') ?? -1);
 let trying = false;                                       // begun with "jump to": the checkpoints of such a run are not remembered
 
 // ------------------------------------------- what the player can change
@@ -241,8 +241,8 @@ function frame(now) {
     waited = 0;
     play(run.frame(now - last));
     if (run.marks > (run.said || 0)) { run.said = run.marks; say('Marked'); }
-    if (!trying && run.lamp > best) { best = run.lamp; store.set('journey-lamp', best); }
-    if (run.won > 9) { if (!trying) { best = -1; store.set('journey-lamp', best); } trying = false; fresh(-1); menu(false); }
+    if (!trying && run.lamp > best) { best = run.lamp; store.set('journey-lamp-2', best); }
+    if (run.won > 9) { if (!trying) { best = -1; store.set('journey-lamp-2', best); } trying = false; fresh(-1); menu(false); }
   }
   last = now;
   run.draw();

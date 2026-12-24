@@ -76,11 +76,13 @@ fun mapCheck(files: List<String>, verbose: Boolean = false): Boolean {
     for (y in 0 until m.h) for (x in 0 until m.w) if (g.isPath(x, y) && g.goalAt(x, y) < 0) { if (lost++ < 5) bad.add("cut off: ${where(m, x, y)}") }
     for (w in m.specs.filter { it.kind in Bot.KINDS && it.kind != "push" }) floor(w.cx(0), w.cy(1), "way point")
     // the countdowns: how long, and what the shortest way from the button through what it opens takes
-    for (b in g.buttons) if (b.hold > 0) {
+    for (b in g.timed) if (b.hold > 0) {
         val dist = HashMap<Int, Int>()
         val q = ArrayDeque<Int>()
-        val from = b.y * m.w + b.x
-        q.addLast(from); dist[from] = 0
+        // a gong's from where he makes Saul hit it
+        val from = if (b is Button) listOf(b.y * m.w + b.x)
+            else m.specs.filter { it.kind == "stay" && it.zone === m.zoneAt(b.x) && it.args[2] == b.ch.name }.map { it.cy(1) * m.w + it.cx(0) }
+        for (i in from) { q.addLast(i); dist[i] = 0 }
         var far = -1
         while (q.isNotEmpty()) {
             val c = q.removeFirst(); val x = c % m.w; val y = c / m.w

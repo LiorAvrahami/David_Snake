@@ -1221,7 +1221,7 @@ def surface(s, way, rose, isle, planks, deck, n40, n150, rng):
     s.fill(green & (n150 > 0.55), shade(MEAD, 0.955))
     s.a[dilate(green, 2) & farm & ~green] = shade(EARTH, 0.88)
     # sand: none yet on the way up from the sheep
-    lane = np.clip((y - 11) / 5, 0, 1) * (x < 114)
+    lane = np.clip((y - 11) / 5, 0, 1) * np.clip((115.2 - x) / 2.2 + 0.6 * n40, 0, 1)
     sand = way & (((x - 108) / 7 + 0.8 * n40 - lane > 0.5) | (x > 117))
     s.fill(sand, TRACK)
     s.fill(sand & (n150 - 0.3 * np.clip((x - 117.2) / 2.2, 0, 1) > 0.57), (247, 234, 204))      # plain where the desert begins
@@ -1547,7 +1547,7 @@ def meadow(s, way, rng):
     s.fence([(98.7, 30.62), (103.8, 30.62)])
     s.fence([(98.7, 30.62), (98.7, 20.74), (109.6, 20.74), (109.6, 26.5)])
     s.fence([(109.6, 20.74), (109.6, 15.52), (100.62, 15.52), (100.62, 9.6)])
-    s.fence([(106.4, 30.62), (113.4, 30.62), (113.4, 13.5), (114.62, 13.5), (114.62, 16.5)])
+    s.fence([(106.4, 30.62), (113.4, 30.62), (113.4, 16.5), (114.62, 16.5)])
     s.fence([(118.4, 16.5), (118.4, 9.5), (116.3, 7.35), (112.9, 5.5), (112.5, 3.0), (113.6, 0.2)])
     s.put(trough(), 107.3, 31.7)
     s.put(trough(), 100.1, 19.9)

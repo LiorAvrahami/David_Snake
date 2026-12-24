@@ -48,7 +48,7 @@ class JourneyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("journey", Context.MODE_PRIVATE)
-        best = prefs.getInt("lamp", -1)
+        best = prefs.getInt("lamp2", -1)
         version = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
         volumeControlStream = AudioManager.STREAM_MUSIC
         Panels.fullScreen(this)
@@ -61,7 +61,7 @@ class JourneyActivity : Activity() {
         view.onLamp = { n ->
             if (!trying) {
                 best = n
-                prefs.edit().putInt("lamp", n).apply()
+                prefs.edit().putInt("lamp2", n).apply()
             }
             lab.flush()
         }
@@ -69,7 +69,7 @@ class JourneyActivity : Activity() {
             running = false
             if (!trying) best = -1                  // the next journey is a new one
             trying = false
-            prefs.edit().putInt("lamp", best).apply()
+            prefs.edit().putInt("lamp2", best).apply()
             lab.flush()
             menu()
         }
