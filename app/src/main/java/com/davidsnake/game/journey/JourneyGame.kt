@@ -139,7 +139,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 for (y in it.y0..it.y1) for (x in it.x0..it.x1) bridgeAt[id(x, y)] = it
             }
             "sheep" -> sheep.add(s.opts["plate"]?.split(',').let { p ->
-                if (p == null) Sheep(s.cx(0), s.cy(1)) else Sheep(s.cx(0), s.cy(1), p[0].toInt() + s.zone.x0, p[1].toInt())
+                if (p == null || p[0] == "-") Sheep(s.cx(0), s.cy(1)) else Sheep(s.cx(0), s.cy(1), p[0].toInt() + s.zone.x0, p[1].toInt())
             })
             "gong", "rope" -> Target(s.cx(1), s.cy(2), channel(s), s.kind == "rope", s.has("v"), (s.num("hold", 0.0) * 200).toInt()).also {
                 targets.add(it); it.ch.sources.add(it); targetAt[id(it.x, it.y)] = it
@@ -426,7 +426,10 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
      *  it can be, else kept a moment for the next chance (and a moment
      *  longer when he asks for it again). */
     fun turn(d: Int) {
-        if (state == State.WAIT) state = State.PLAY
+        if (state == State.WAIT) {
+            state = State.PLAY
+            if (upAt >= 0) safeUntil = now + SAFE
+        }
         if (state != State.PLAY) return
         if (d == intendedDir) {
             if (want.size == 1) wantUntil = now + WANT
@@ -682,6 +685,16 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         want.clear()
     }
 
+    /** A lamp's name, to keep a place by: its number changes whenever a world gets another one. */
+    fun nameOf(l: Lamp): String = map.zoneAt(l.x).let { z -> "${z.name}:${lamps.filter { it.x in z.x0 until z.x0 + z.w }.indexOf(l)}" }
+
+    /** The number of the lamp with this name (or of the world's first one), or -1. */
+    fun lampNamed(name: String): Int {
+        val z = map.zones.firstOrNull { it.name == name.substringBefore(':') } ?: return -1
+        val there = lamps.filter { it.x in z.x0 until z.x0 + z.w }
+        return (there.getOrNull(name.substringAfter(':', "0").toIntOrNull() ?: 0) ?: there.firstOrNull())?.order ?: -1
+    }
+
     /** The lamp he gets up at: the furthest one lit. */
     val lamp: Lamp? get() = lamps.lastOrNull { it.lit && burns(it) }
     /** ... but the sea washes him back to where he set out. */
@@ -702,8 +715,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         for (t in towers) { t.saul = null; t.wait = 200 }
         for (s in seas) if (s.t >= 0) resetSea(s)
         attackWait = 300
-        safeUntil = now + SAFE
-        state = State.PLAY
+        safeUntil = 0
+        state = State.WAIT             // until the player is ready again
         emit("up", headX, headY)
     }
 
@@ -811,6 +824,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val near = abs(ox - s.x) + abs(oy - s.y) < 4
         if (onPlate || near || (s.x == s.homeX && s.y == s.homeY)) { s.alone = 0; return }
         s.alone++
+        if (s.alone == Sheep.RESTLESS) emit("bleat", s.x.toDouble(), s.y.toDouble())
         if (s.alone < 900 || s.alone % 90 != 0) return
         // one hop on the shortest way home
         val d = homeStep(s)
@@ -874,9 +888,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             } else for (b in s.ch.sources) if (b is Button && b.on && !busy(b.x, b.y)) b.on = false     // it was not enough: once more, please
             return
         }
-        s.t++
         val i = id(ox, oy)
         val here = s.k[i]
+        s.t += if (here == null && s.t > s.holdTicks) 3 else 1             // once he is out, it falls together
         if (here != null && state == State.PLAY && here < s.closedTo() - 0.4) {
             // the wave carries him back to the shore, and takes some notes
             emit("swept", headX, headY)
@@ -888,7 +902,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             ashore = lamps.filter { goalAt(it.x, it.y) > from }.minByOrNull { goalAt(it.x, it.y) }
             return
         }
-        if (s.closedTo() > s.len + 2) resetSea(s)
+        if (s.closedTo() > s.len + 0.5) resetSea(s)
     }
 
     private fun resetSea(s: SeaPath) {
@@ -1103,7 +1117,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun towerTick(t: Tower) {
         val s = t.saul
         if (s != null) {
-            if (s.thrown && now - s.born > s.aim + THROW + 60) { t.saul = null; t.wait = 90 }
+            // (an even rhythm could miss somebody who walks even rounds for minutes)
+            if (s.thrown && now - s.born > s.aim + THROW + 60) { t.saul = null; t.wait = 60 + rng.nextInt(60) }
             return
         }
         if (t.wait > 0) { t.wait--; }

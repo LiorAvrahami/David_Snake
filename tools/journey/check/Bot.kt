@@ -231,7 +231,10 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
     }
 
     fun act() {
-        if (g.state == JourneyGame.State.WAIT) { if (g.now > 60) turn(if (g.startDir == UP) RIGHT else UP); return }
+        if (g.state == JourneyGame.State.WAIT) {
+            if (g.upAt < 0) { if (g.now > 60) turn(if (g.startDir == UP) RIGHT else UP) } else if (g.now - g.upAt > 60) turn(g.dir)
+            return
+        }
         if (g.state != JourneyGame.State.PLAY) { turnCell = -1; lastCell = -1; return }
         // where it is on its way
         while (step < way.size) {
@@ -298,11 +301,17 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
         var lamps = -1
         var n = 0
         for (s in g.map.specs) {
-            if (s.kind == "lamp") lamps++
+            if (s.kind == "lamp" || s.kind == "post") lamps++
             if (s.kind in KINDS) { if (lamps >= l.order && step == way.size) step = n; n++ }
         }
         pushed = 0
         stepSince = g.now
+    }
+
+    /** Goes on from where he is: from the last lamp or post on the way to this cell. */
+    fun fromHere() {
+        val at = g.goalAt(g.ox, g.oy)
+        from(g.lamps.filter { g.goalAt(it.x, it.y) >= at }.minByOrNull { g.goalAt(it.x, it.y) } ?: return)
     }
 
     fun press(d: Int) = turn(d)

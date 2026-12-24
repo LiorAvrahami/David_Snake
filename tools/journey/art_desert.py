@@ -312,6 +312,32 @@ def duck(s=1.0, c=(250, 214, 70), beak=(240, 128, 40)):
     return p
 
 
+def bathduck():
+    """The king's own: made of rubber, or whatever they had, with a crown."""
+    p = Pic(50, 62)
+    y, w = (255, 220, 50), (246, 190, 30)
+    p.poly([(18, 52), (32, 52), (25, 61)], y)
+    p.oval(8, 24, 42, 57, y)
+    p.oval(7, 31, 17, 51, w).oval(33, 31, 43, 51, w)
+    p.poly([(19, 13), (31, 13), (25, 5)], (240, 120, 36))                   # its beak
+    p.disc(25, 21, 11, y)
+    p.dot(17, 15, BLACK).dot(18, 15, BLACK).dot(17, 16, BLACK).dot(33, 15, BLACK).dot(32, 15, BLACK).dot(33, 16, BLACK)
+    p.poly([(16, 31), (13, 18), (20, 24), (25, 15), (30, 24), (37, 18), (34, 31)], (250, 170, 20))
+    p.disc(25, 27, 2, (214, 48, 60), None)
+    return p
+
+
+def toyboat():
+    """A little ship with a purple sail, from above."""
+    p = Pic(60, 46)
+    p.poly([(3, 18), (12, 10), (40, 10), (56, 23), (40, 36), (12, 36), (3, 28)], (176, 116, 62))
+    p.poly([(9, 20), (15, 15), (38, 15), (48, 23), (38, 31), (15, 31), (9, 26)], (214, 160, 98))
+    p.poly([(22, 3), (30, 8), (33, 23), (30, 38), (22, 43), (25, 23)], CLOAK)
+    p.line([(24, 13), (31, 14)], HEM, 2).line([(24, 33), (31, 32)], HEM, 2)
+    p.disc(27, 23, 3, (120, 76, 42))
+    return p
+
+
 def crab(step=0):
     p = Pic(52, 40)
     c = (228, 92, 60)
@@ -735,4 +761,6 @@ def sprites():
     s["desert_duck"] = duck()
     s["desert_duckling"] = duck(0.6)
     s["desert_floater"] = floater()
+    s["desert_bathduck"] = bathduck()
+    s["desert_toyboat"] = toyboat()
     return {k: v if isinstance(v, Image.Image) else v.im for k, v in s.items()}

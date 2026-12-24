@@ -271,6 +271,7 @@ def build():
     z.way((98, 17), (102, 12), (107, 13), (107, 21), (118, 17))
     z.harps((96, 30), (102, 28))
     z.put("attack", 91, 24, 105, 34, every=2.6, max=1, lead="2-6", along=0.2, first=1)
+    z.put("frame", 89, 25, 105, 33, 99.5, 26)
     z.harps((102, 12), (98, 17), (107, 17), regrow=True)
     z.put("attack", 97, 10, 109, 24, every=0)
     z.put("sockets", DOOR, 111, 16, 111, 18)

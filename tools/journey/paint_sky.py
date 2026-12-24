@@ -921,32 +921,77 @@ def rainbow(way, c, s, torn=()):
     way.add(part, inside, paint)
 
 
-def star_road(way, c, s):
-    """Slabs of starlight between golden kerbs."""
-    part, inside, d, hw, q = field(c, s.w, s.h)
+def grow(m, r):
+    """The mask grown by [r] pixels, round at its corners."""
+    out = m.copy()
+    for i in range(48):
+        out |= shift(m, round(r * math.cos(i * math.pi / 24)), round(r * math.sin(i * math.pi / 24)))
+    return out
 
-    def paint(a, m):
-        lane = np.clip(((d / hw + 1) * 2).astype(int), 0, 3)
-        t = q + 26 * (lane % 2)
-        n = (t // 52).astype(int)
-        two = (n * 7 + lane * 5) % 3 == 0
-        a[m] = SLABS[0]
-        a[m & two] = SLABS[1]
-        joint = (t % 52 < 2) | (np.abs(d / hw * 2 - np.round(d / hw * 2)) * hw / 2 < 1.1)
-        a[m & joint] = SLABS[2]
-        # a star let into it every few steps
-        v = q % 208 - 104
-        r, w = np.hypot(v, d), np.arctan2(d, v)
-        k = np.abs(((w / (math.pi / 2)) % 1) - 0.5) * 2                     # 1 on a point, 0 between two
-        edge = 7 / (1 - 0.78 * k)
-        a[m & (r < edge + 2)] = SLABS[2]
-        a[m & (r < edge)] = (197, 205, 243)
-        kerb = m & (np.abs(d) > hw - 11)
-        a[kerb] = GOLD
-        a[kerb & (np.abs(d) < hw - 8)] = (150, 116, 60)
-        a[kerb & (q % 24 < 2)] = (206, 158, 40)
 
-    way.add(part, inside, paint, (104, 110, 180))
+def notches(m, r, x0, y0, discs=()):
+    """What a disc of [r] pixels can't get into around a mask whose corner is
+    pixel (x0, y0). A portal's own round place ([discs]) stays round: the cells
+    beside it must not look like more of the road."""
+    out = (blur(~grow(~grow(m, r), r), 4) > 0.5) & ~m
+    yy, xx = np.ogrid[y0:y0 + m.shape[0], x0:x0 + m.shape[1]]
+    for x, y, q in discs:
+        out &= (xx - x) ** 2 + (yy - y) ** 2 > (q + 30) ** 2
+    return out
+
+
+def star_road(way, curves, s, discs=()):
+    """Slabs of starlight, laid along each of the [curves] (the later ones lie
+    on the earlier), and one golden kerb around them all and the [discs]
+    (x, y, r)."""
+    whole, along = np.zeros((s.h, s.w), bool), np.zeros((s.h, s.w), np.float32)
+    for x, y, r in discs:
+        w = np.s_[int(y - r) - 1:int(y + r) + 2, int(x - r) - 1:int(x + r) + 2]
+        yy, xx = np.mgrid[w]
+        m = (xx - x) ** 2 + (yy - y) ** 2 <= r * r
+        whole[w] |= m
+        along[w][m] = (np.arctan2(yy - y, xx - x)[m] / (2 * math.pi) + 0.5) * 14 * 24
+        way.add(w, m, lambda a, m: a.__setitem__(m, SLABS[0]), (104, 110, 180))
+    for c in curves:
+        part, inside, d, hw, q = field(c, s.w, s.h)
+        if np.hypot(*(c[0][:2] - c[-1][:2])) < 0.1:              # it comes back to its beginning, and so do its slabs
+            q = q * max(1, round(q.max() / 208)) * 208 / q.max()
+        whole[part] |= inside
+        along[part][inside] = q[inside]
+
+        def paint(a, m, d=d, hw=hw, q=q):
+            lane = np.clip(((d / hw + 1) * 2).astype(int), 0, 3)
+            t = q + 26 * (lane % 2)
+            n = (t // 52).astype(int)
+            two = (n * 7 + lane * 5) % 3 == 0
+            a[m] = SLABS[0]
+            a[m & two] = SLABS[1]
+            joint = (t % 52 < 2) | (np.abs(d / hw * 2 - np.round(d / hw * 2)) * hw / 2 < 1.1)
+            a[m & joint] = SLABS[2]
+            # a star let into it every few steps
+            v = q % 208 - 104
+            r, w = np.hypot(v, d), np.arctan2(d, v)
+            k = np.abs(((w / (math.pi / 2)) % 1) - 0.5) * 2                     # 1 on a point, 0 between two
+            edge = np.minimum(7 / (1 - 0.78 * k), hw - 14)
+            a[m & (r < edge + 2)] = SLABS[2]
+            a[m & (r < edge)] = (197, 205, 243)
+
+        way.add(part, inside, paint, (104, 110, 180))
+    x0, y0, x1, y1 = (v * k for v, k in zip(cells_window(whole[::C, ::C] | whole[C // 2::C, C // 2::C], 4), (C, C, C, C)))
+    w = np.s_[y0:y1, x0:x1]
+    fill = notches(whole[w], 24, x0, y0, discs)                 # where one part joins another
+    way.add(w, fill, lambda a, m: a.__setitem__(m, SLABS[0]), (104, 110, 180))
+    whole[w] |= fill
+    along[w][fill] = np.add(*np.nonzero(fill))
+
+    def kerb(a, m):
+        out = ~way.all[w]
+        rim = m & grow(out, 11)
+        a[rim] = GOLD
+        a[rim & ~grow(out, 8)] = (150, 116, 60)
+        a[rim & (along[w] % 24 < 2)] = (206, 158, 40)
+
+    way.add(w, whole[w], kerb)
 
 
 def plaza(way, m, s, where, discs=()):
@@ -954,9 +999,17 @@ def plaza(way, m, s, where, discs=()):
     cx, cy, rx, ry = where
     x0, y0, x1, y1 = cells_window(m)
     w = np.s_[y0 * C:y1 * C, x0 * C:x1 * C]
-    k = round_mask(x0, y0, x1, y1, cx, cy, rx, ry) | smooth(m[y0:y1, x0:x1], 14)
+    k = round_mask(x0, y0, x1, y1, cx, cy, rx, ry) | smooth(m[y0:y1, x0:x1], 22)
     for px, py, q in discs:
         k |= np.add.outer((np.arange(y0 * C, y1 * C) - py) ** 2, (np.arange(x0 * C, x1 * C) - px) ** 2) <= q * q
+    # one smooth line around the place and the road that comes in: small notches filled above, flat ones below
+    y, x = max(0, y0 - 5), max(0, x0 - 5)
+    big = np.s_[y * C:(y1 + 5) * C, x * C:(x1 + 5) * C]
+    here = np.s_[(y0 - y) * C:(y1 - y) * C, (x0 - x) * C:(x1 - x) * C]
+    q = way.all[big].copy()
+    q[here] |= k
+    low = np.arange(q.shape[0])[:, None] > (cy + 0.5 - y) * C
+    k |= np.where(low, notches(q, 170, x * C, y * C, discs), notches(q, 40, x * C, y * C, discs))[here]
     yy, xx = np.mgrid[w].astype(np.float32)
     g = zone_sky.EDGE + 0.06
     u, v = (xx / C - 0.5 - cx) / (rx + g), (yy / C - 0.5 - cy) / (ry + g)
@@ -982,9 +1035,9 @@ def plaza(way, m, s, where, discs=()):
             p[hub & (r < lim) & (t > 0)] = c1
         # a golden kerb, but not where the road comes in and the way to the moon leaves
         out = ~way.all[w]
-        rim = k & dilate(out, 11)
+        rim = k & grow(out, 11)
         p[rim] = GOLD
-        p[k & dilate(out, 14) & ~rim] = (150, 116, 60)
+        p[rim & ~grow(out, 8)] = (150, 116, 60)
         p[rim & ((a * 96) % 1 < 0.09)] = (206, 158, 40)
 
     way.add(w, k, paint, (104, 110, 180))
@@ -1213,45 +1266,57 @@ def milky_way(s):
     stars(s, 900, 40, 86, lambda x, y: max(0, 1 - abs(x - 74 + y * 0.86) / 4), 11)
 
 
-LION = dict(body=[(2.2, 2.4), (3.6, 1.3), (5.6, 1.5), (7.8, 1.4), (8.9, 2.3), (9.0, 4.2), (9.3, 6.3), (8.3, 6.3), (7.9, 4.5), (6.2, 4.2), (4.7, 4.5), (4.6, 6.3), (3.6, 6.3), (3.3, 4.4)],
-            discs=[(10.4, 0.2, 0.5)], mane=(2.4, 1.95, 1.95), face=[(2.2, 2.1, 1.12), (1.15, 2.55, 0.66)], tail=[(8.7, 1.9), (9.7, 2.0), (10.1, 1.1), (10.4, 0.3)],
-            stars=[(0.4, 2.6), (1.5, 0.5), (3.2, 0.4), (4.0, 2.2), (3.4, 4.1), (4.1, 6.1), (6.3, 1.6), (8.5, 1.7), (8.4, 4.2), (8.8, 6.1), (10.4, 0.2)],
-            lines=[(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (4, 5), (3, 6), (6, 7), (7, 8), (8, 9), (7, 10), (4, 8)])
-HARP = dict(body=[(0.2, 0.0), (0.9, 0.1), (1.8, 1.0), (2.8, 0.5), (3.9, 0.9), (4.0, 1.6), (0.9, 5.3), (0.0, 5.3)], discs=[], tail=[],
+HARP = dict(body=[(0.2, 0.0), (0.9, 0.1), (1.8, 1.0), (2.8, 0.5), (3.9, 0.9), (4.0, 1.6), (0.9, 5.3), (0.0, 5.3)],
             stars=[(0.4, 0.2), (1.8, 1.1), (3.8, 1.1), (0.4, 5.1)], lines=[(0, 1), (1, 2), (2, 3), (3, 0)],
             strings=[((1.0, 0.9), (1.0, 4.4)), ((1.6, 1.4), (1.6, 3.7)), ((2.2, 1.3), (2.2, 3.0)), ((2.8, 1.1), (2.8, 2.3))])
 
 
-def constellation(s, fig, x, y, k=1.0, flip=False):
+LION_LINE = (150, 158, 230)
+
+
+def great_lion(s):
+    """He crouches, he lies down as a lion: who dares rouse him? His mouth is
+    wide open, for he snores: it is one of the portals, and the other one is
+    at his other end. (His eyes and his tail are sprites, they come to life.)"""
+    (mx, my), (tx, _) = zone_sky.LION
+    x0, y0 = (mx - 4) * C, (my - 4) * C
+    P = lambda x, y: ((mx + x + 0.5) * C - x0, (my + y + 0.5) * C - y0)
+    p = Pic((tx - mx + 8) * C, 8 * C)
+    far, body, near, back, mane, face, line = (52, 53, 128), (66, 68, 154), (76, 78, 168), (82, 72, 170), (108, 94, 196), (88, 90, 184), LION_LINE
+
+    def shape(pts, c):
+        p.poly(pts, c, None).line([*pts, pts[0], pts[1]], line, 3)
+
+    curve = lambda *pts: [P(*v[:2]) for v in spline([(*q, 0) for q in (*pts, pts[0])], 0.06)]
+    round_ = lambda x, y, rx, ry: [P(x + rx * math.cos(i * math.pi / 24), y + ry * math.sin(i * math.pi / 24)) for i in range(48)]
+    rays = lambda y, r, k, n, turn: [P((r if i % 2 else k) * math.sin(math.pi * i / n + turn), y - (r if i % 2 else k) * math.cos(math.pi * i / n + turn)) for i in range(2 * n)]
+    shape(curve((1.0, -0.6), (2.6, -1.35), (4.4, -1.45), (6.0, -1.5), (6.9, -0.6), (7.1, 0.9), (6.9, 2.3), (6.0, 2.9), (3.0, 2.9), (1.0, 2.6)), body)
+    shape(round_(5.75, 1.35, 1.35, 1.5), near)                                       # his haunch, and his feet
+    for x, y, rx, c in ((2.75, 2.66, 0.95, far), (4.75, 2.66, 1.05, near)):
+        shape(round_(x, y, rx, 0.30), c)
+        shape(round_(x - rx + 0.12, y - 0.05, 0.50, 0.40), c)
+        for k in (-0.17, 0.09):                                                      # toes
+            p.line([P(x - rx - 0.36, y + k), P(x - rx - 0.04, y + k)], line, 3)
+    for d in (-1, 1):
+        shape(round_(1.95 * d, -2.1, 0.55, 0.55), mane)
+    shape(rays(0.0, 2.95, 2.45, 19, 0.0), back)
+    shape(rays(-0.05, 2.5, 2.1, 17, 0.1), mane)
+    p.poly(round_(0, -0.1, 1.85, 1.95), face, None)
+    s.paste(p, x0 + p.w / 2, y0 + p.h / 2)
+
+
+def constellation(s, fig, x, y, k=1.0):
     """A figure hardly brighter than the night, and the stars that made
     somebody think of it."""
-    P = lambda q: ((x + (-q[0] if flip else q[0]) * k + 0.5) * C, (y + q[1] * k + 0.5) * C)
-    round_ = fig["discs"] + ([fig["mane"]] if "mane" in fig else [])
-    pts = [P(q) for q in fig["body"]] + [P((a + r, b + r)) for a, b, r in round_] + [P((a - r, b - r)) for a, b, r in round_]
+    P = lambda q: ((x + q[0] * k + 0.5) * C, (y + q[1] * k + 0.5) * C)
+    pts = [P(q) for q in fig["body"]]
     x0, y0 = int(min(q[0] for q in pts)) - 30, int(min(q[1] for q in pts)) - 30
     x1, y1 = int(max(q[0] for q in pts)) + 30, int(max(q[1] for q in pts)) + 30
     Q = lambda q: (P(q)[0] - x0, P(q)[1] - y0)
     p = Pic(x1 - x0, y1 - y0)
-    ink = (42, 42, 104)
-    p.poly([Q(q) for q in fig["body"]], ink, None)
-    for a, b, r in fig["discs"]:
-        u, v = Q((a, b))
-        p.disc(u, v, r * k * C, ink, None)
-    if fig["tail"]:
-        p.line([Q(q) for q in fig["tail"]], ink, 12)
-    if "mane" in fig:
-        a, b, r = fig["mane"]
-        u, v = Q((a, b))
-        p.poly(star_points(u, v, r * k * C, r * k * C * 0.80, 15), (58, 56, 130), None)
-        for a, b, r in fig["face"]:
-            u, v = Q((a, b))
-            p.disc(u, v, r * k * C, ink, None)
-        u, v = Q((2.0, 1.75))
-        p.d.arc([u - 9, v - 6, u + 9, v + 8], 200, 340, fill=(112, 122, 190), width=3)
-    for a, b in fig.get("strings", ()):
+    p.poly([Q(q) for q in fig["body"]], (42, 42, 104), None)
+    for a, b in fig["strings"]:
         p.line([Q(a), Q(b)], (66, 68, 138), 2)
-    s.paste(p, (x0 + x1) / 2, (y0 + y1) / 2)
-    p = Pic(x1 - x0, y1 - y0)
     for a, b in fig["lines"]:
         p.line([Q(fig["stars"][a]), Q(fig["stars"][b])], (112, 122, 190), 2)
     for i, q in enumerate(fig["stars"]):
@@ -1371,8 +1436,8 @@ def paint():
     # ---- the night's side
     s.cell(planet(50, (240, 150, 96), [(-0.45, 0.24, (250, 184, 124)), (0.12, 0.3, (214, 112, 82))], ring=[(250, 214, 150), (214, 160, 130)], tilt=-16), 39.4, 13.0)
     constellation(s, HARP, 65.0, 0.8, 0.95)
-    constellation(s, LION, 69.6, 9.35, 0.66)
-    s.cell(prince(), 46.0, 30.0)
+    great_lion(s)
+    s.cell(prince(), 47.4, 28.7)
     for x, y, w, h in ((52.6, 33.0, 90, 60), (66.6, 33.4, 120, 70), (74.6, 33.4, 70, 48), (113.0, 5.0, 270, 92), (108.9, 9.6, 210, 84)):
         s.cell(rock(rng, w, h), x, y)
     mx, my = 84.5 * C, 27.0 * C
@@ -1382,13 +1447,13 @@ def paint():
     s.cell(mouse(), 78.2, 32.3)
     s.cell(hub(), 73.7, 23.0)
     s.cell(earth(72), 99.4, 22.3)
-    s.cell(planet(60, (222, 110, 84), spots=[(-0.4, -0.3, 0.2, (198, 88, 70)), (0.2, 0.1, 0.28, (198, 88, 70)), (-0.1, 0.6, 0.14, (198, 88, 70)), (0.45, -0.5, 0.12, (198, 88, 70))]), 84.9, 14.2)
+    s.cell(planet(60, (222, 110, 84), spots=[(-0.4, -0.3, 0.2, (198, 88, 70)), (0.2, 0.1, 0.28, (198, 88, 70)), (-0.1, 0.6, 0.14, (198, 88, 70)), (0.45, -0.5, 0.12, (198, 88, 70))]), 86.9, 15.2)
     sand, light, dark = (236, 196, 130), (246, 218, 160), (214, 160, 100)
     for size, x, y in ((84, 100.2, 33.6), (46, 115.2, 11.4)):
         s.cell(planet(size, sand, [(-0.55, 0.22, light), (-0.1, 0.26, dark), (0.4, 0.2, light)], ring=[(230, 206, 170), (190, 160, 140), (240, 224, 196)]), x, y)
     s.cell(planet(34, (96, 200, 190), [(-0.3, 0.3, (140, 224, 206)), (0.35, 0.26, (64, 164, 170))], ring=[(250, 214, 120)]), 106.2, 32.4)
     ship(s)
-    s.cell(rock(rng, 66, 50), 103.0, 23.45)                  # the gong stands on it
+    s.cell(rock(rng, 66, 50), 103.0, 22.45)                  # the gong stands on it
 
     # ---- the way
     pads = {(x, y): ((x + 0.5) * C, (y + 0.5) * C, 54) for x, y in z.notes["pads"]}
@@ -1412,7 +1477,8 @@ def paint():
             q = 6 - 1.6 * k
             p.box(12 - q, 12 - q, 12 + q, 12 + q, col)
             s.cell(p, 37.5 + (i * 5 % 7) * 0.12 + k * 1.05, 4.75 + i * 4 / 7 + 0.14 * k * (i - 3))
-    star_road(way, roads["stars"][0], s)
+    away = [q for q in pads.values() if not any(q in near(m) for _, m, _ in isles)]       # portals that belong to no island: the roads'
+    star_road(way, [*roads["stars"], *(c for _, c in z.notes["rings"])], s, [q for q in away if q != pads[37, 8]])
     for name, m, i in isles:
         if name == "cloud":
             cloud(way, m, DAY if np.nonzero(m)[1].min() < 18 else DUSK, i)
@@ -1422,6 +1488,8 @@ def paint():
             plaza(way, m, s, zone_sky.PLAZA, near(m))
         elif name == "lane":
             station(way, m, s, near(m))
+        elif name == "lion":
+            star_road(way, [np.array(spline([(*zone_sky.LION[0], 1.3), (*zone_sky.LION[1], 1.3)], 0.05))], s, near(m))
         elif name == "moon":
             ground(way, roads["moonway"][0], m, s, (mx, my))
     carpet_road(way, roads["galaxy"][0], s)
@@ -1459,12 +1527,18 @@ def paint():
         d = np.hypot(xx - px, yy - py)
         a = s.a[int(py - 60):int(py + 60), int(px - 60):int(px + 60)]
         a[(d < 50) & (d > 40)] = shade(COLORS[c], 0.62)
+    # the lion's mouth, and the nose over it
+    px, py = ((v + 0.5) * C for v in zone_sky.LION[0])
+    p = Pic(120, 126)
+    p.disc(60, 66, 55, None, LION_LINE).disc(60, 66, 54, (150, 38, 62), None).disc(60, 66, 47, (96, 22, 48), None).disc(60, 66, 40, (52, 14, 36), None)
+    p.poly([(44, 4), (76, 4), (72, 14), (60, 22), (48, 14)], (52, 40, 104), LION_LINE).line([(50, 7), (62, 7)], (120, 112, 190), 3)
+    s.paste(p, px, py - 3)
     p = Pic(170, 120)
     p.oval(6, 8, 163, 112, (190, 190, 200)).oval(16, 18, 153, 104, (120, 120, 142)).oval(26, 28, 143, 100, (52, 50, 76))
     s.paste(p, mx, my)
-    for x, y, c in ((61, 9.9, "green"), (61, 14.1, "green"), (62, 24.95, "blue"), (62, 29.1, "blue"), (92, 22.9, "white"), (92, 29.1, "white"), (102.9, 21, "red"), (108.1, 21, "red")):
+    for x, y, c in ((61, 9.9, "green"), (61, 14.1, "green"), (62, 24.95, "blue"), (62, 29.1, "blue"), (92, 22.9, "white"), (92, 29.1, "white"), (65, 14.95, "purple"), (65, 19.05, "purple"), (102.9, 21, "red"), (108.1, 21, "red")):
         post(s, x, y, COLORS[c])
-    s.cell(viewer(), 84.0, 8.7)
+    s.cell(viewer(), 85.2, 5.9)
     s.cell(throne(), cx, cy - 2.34)
     s.cell(lion(), cx - 3.05, cy - 2.2)
     s.cell(lion(True), cx + 3.05, cy - 2.2)

@@ -64,7 +64,7 @@ class Settings private constructor(private val values: Map<String, Double>) {
                 wordsHe = listOf("כל התווים אובדים", "חצי מהם", "קטלני", "רק עוצר")),
             Knob("grace", "rules", "Time to turn away from a wall", "זמן לפנות מהקיר", 0.25, 0.0, 0.8, 0.05, "s"),
             Knob("lamps", "rules", "Checkpoints", "נקודות שמירה", 0.0, words = listOf("One a world", "Many"), wordsHe = listOf("אחת לעולם", "הרבה")),
-            Knob("clock", "rules", "Countdowns", "ספירות לאחור", 100.0, 50.0, 300.0, 10.0, "%"),
+            Knob("clock", "rules", "Countdowns", "ספירות לאחור", 100.0, 70.0, 300.0, 10.0, "%"),
             Knob("spears", "rules", "Spears", "חניתות", 100.0, 0.0, 300.0, 10.0, "%"),
         )
         private val BY = KNOBS.associateBy { it.id }

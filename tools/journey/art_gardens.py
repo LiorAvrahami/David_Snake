@@ -620,6 +620,48 @@ def hen(i, c=WHITE):
     return p
 
 
+def donkey(i):
+    """The miller's, from above, with a sack on either side. It chews, and waves its ears."""
+    p = Pic(60, 100)
+    c, d = (172, 168, 174), (92, 84, 92)
+    x = 30
+    p.oval(x - 13, 34, x + 25, 92, (0, 0, 0, 46), None)
+    # the tail with its tuft
+    e = (0, -7, 0, 7, 0, 0)[i]
+    t = curve((x, 76), (x + e * 0.3, 86), (x + e, 92))
+    p.line(t, BLACK, 5).line(t, c, 3)
+    p.oval(x + e - 3, 89, x + e + 3, 98, d)
+    for k in (-1, 1):                                                         # hooves
+        for y in (34, 70):
+            p.oval(x + k * 10 - 4, y, x + k * 10 + 4, y + 9, (70, 62, 62))
+    p.oval(x - 13, 28, x + 13, 82, c)
+    p.d.arc([x - 11, 30, x + 11, 80], 130, 230, fill=shade(c, 1.35), width=2)
+    p.line([(x, 34), (x, 80)], d, 3).line([(x - 9, 43), (x + 9, 43)], d, 3)       # the cross every donkey wears
+    # the load
+    for k in (-1, 1):
+        p.oval(x + k * 15 - 8, 46, x + k * 15 + 8, 72, (236, 222, 186))
+        p.line([(x + k * 15 - 4, 52), (x + k * 15 - 4, 66)], (252, 246, 226), 2)
+    p.box(x - 12, 56, x + 12, 61, (178, 82, 62))
+    # neck, head, muzzle
+    n = (0, 0, -2, -2, 2, 0)[i]
+    p.poly([(x - 8, 38), (x - 6 + n, 20), (x + 6 + n, 20), (x + 8, 38)], c)
+    p.line([(x, 38), (x + n, 20)], d, 3)
+    up = ((0, 0), (1, 0), (0, 0), (0, 1), (0, 0), (0, 0))[i]
+    for k, u in ((-1, up[0]), (1, up[1])):
+        ear = [(x + n + k * 4, 17), (x + n + k * (13 if u else 9), 13 if u else 22), (x + n + k * (21 if u else 15), 15 if u else 33), (x + n + k * (12 if u else 7), 20 if u else 27)]
+        p.poly(ear, c).line([ear[0], ear[2]], (236, 190, 190), 2)
+    p.oval(x + n - 8, 5, x + n + 8, 25, c)
+    p.oval(x + n - 7, 1, x + n + 7, 12, (226, 220, 214))
+    p.dot(x + n - 3, 4, BLACK).dot(x + n + 3, 4, BLACK)
+    for k in (-1, 1):
+        p.disc(x + n + k * 6, 14, 1, BLACK)
+    if i % 2 == 0:                                                            # something green sticks out
+        p.line([(x + n + 5, 7), (x + n + 12, 5)], (70, 140, 60), 2)
+    else:
+        p.line([(x + n - 5, 7), (x + n - 11, 4)], (70, 140, 60), 2)
+    return p
+
+
 def sprites():
     s = {}
     for i in range(3):
@@ -639,6 +681,7 @@ def sprites():
     for i in range(6):
         s[f"gardens_frog{i}"] = frog(i)
         s[f"gardens_peacock{i}"] = peacock(i)
+        s[f"gardens_donkey{i}"] = donkey(i)
     for i in range(8):
         s[f"gardens_mole{i}"] = mole(i)
     for i in range(10):

@@ -1,10 +1,11 @@
 """The king's gardens: hedges and a brook, the pond with its islet, the walled
-rose garden, the sheep, and the meadow where the grass gives way to the sand.
+rose garden, the sheep, the mill pond, and the meadow where the grass gives
+way to the sand.
 
 What it teaches: a button may let a bridge grow; a plate stays down only
 while something lies on it (the tail, if it is long enough: one note for each
 step from the plate to the gate, less one); a sheep can be pushed, and can
-hold a plate down too.
+hold a plate down too; and before a clock is started, all the rest has to be ready.
 
 Channels are numbered from 21 on, to tell them from those of the other zones."""
 from worldlib import Zone, FLOOR, GAP, SOLID
@@ -76,43 +77,51 @@ def shape(z):
     z.rect(77, 9, 85, 13, SOLID)
     z.rect(80, 7, 82, 15, SOLID)
     z.rect(79, 8, 83, 14, SOLID)
-    z.path([(91, 3), (94, 4.6), (95, 9), (93.6, 13), (94, 17), (95, 21), (94, 25.4), (94.5, 29)], 4.4)
+    z.path([(91, 3), (94, 4.6), (95, 9), (93.6, 13), (94, 17), (94, 21), (94, 25.4), (94.5, 29)], 4.4)
     z.rect(73, 0, 91, 5, SOLID)
     z.rect(74, 5, 74, 5)
     z.rect(74, 2, 91, 4)
 
-    # the sheep: a lane one cell wide, and a lawn with a way out on its right
-    z.rect(92, 28, 96, 31)
-    z.rect(90, 32, 98, 34, SOLID)
-    z.rect(97, 31, 105, 31)
-    z.rect(104, 30, 104, 30)
-    z.rect(99, 21, 108, 29)
-    z.rect(109, 27, 112, 29)
-    z.rect(110, 15, 112, 26)
+    # the sheep: a lane one cell wide, and a lawn with a way out on its left
+    z.rect(92, 28, 96, 33)
+    z.rect(90, 34, 98, 35, SOLID)
+    z.rect(97, 33, 105, 33)
+    z.rect(104, 32, 104, 32)
+    z.rect(99, 26, 112, 31)
+    z.rect(102, 26, 102, 28, SOLID)
 
     # the meadow, and the sand
     z.ellipse(106, 9.5, 7.4, 6.4)
     z.rect(102, 10, 107, 12, SOLID)
     z.rect(99, 10, 100, 14, SOLID)
-    z.rect(100, 15, 109, 19, SOLID)
     z.path([(110, 8), (113, 8.6), (115.4, 11)], 4.4)
     z.rect(108, 11, 117, 12)
     z.rect(101, 13, 112, 14)
     z.rect(113, 13, 114, 15)
-    z.rect(113, 16, 114, 19, SOLID)
     z.rect(118, 9, 119, 19, SOLID)
     z.rect(115, 13, 117, 20)
     z.rect(115, 20, 119, 23)
 
-    # the mill pond between the two, and its brook, which goes under the planks and the wall
-    z.ellipse(104.1, 17.6, 4.4, 1.95, GAP)
-    z.path([(91, 17), (96, 17), (101, 17)], 2.3, GAP, over=SOLID)
+    # between the two the miller's yard, with room to walk in circles, and his pond: a
+    # footbridge one cell wide is the short way over it, the long way goes all around it.
+    # Both come to the last cell before the gate, and below it is a place for a sheep
+    z.rect(99, 15, 110, 24, SOLID)
+    z.rect(99, 16, 104, 25)
+    z.rect(102, 25, 104, 25, SOLID)
+    z.rect(105, 16, 109, 17)
+    z.rect(105, 18, 108, 24, GAP)
+    z.rect(109, 18, 109, 23)
+    z.rect(105, 22, 110, 22)
+    z.rect(111, 15, 113, 23)
+    # the mill's brook goes under the yard, the planks and the garden's wall
+    z.path([(91, 17), (98, 17)], 2.3, GAP, over=SOLID)
 
 
-def glide(z, *frames):
-    """Where the view stands, for one part of the way after the other: it moves on in small steps."""
-    for f in frames:
-        z.put("frame", *f)
+def still(z, x0, y0, x1, y1, fx, fy):
+    """While he is in there the view rests at (fx, fy): all of a riddle in one picture.
+    On the roads between them such pictures make few slides out of many, and let them
+    begin where he goes straight on, so that none of them hides a turn."""
+    z.put("frame", x0, y0, x1, y1, fx, fy)
 
 
 def build():
@@ -129,26 +138,27 @@ def build():
     z.harps((10, 26), (13, 25))
     z.put("attack", 7, 1, 17, 20, every=2.6, max=1, lead="2-6", along=0.15, first=1.5)
     z.put("attack", 18, 1, 28, 25, every=2.3, max=1, lead="2-6", along=0.2, first=1)
+    still(z, 9, 1, 27, 14, 16, 10)
 
     # the first bridge: its button cannot be missed
     z.put("button", "red21", 25, 30, hold=4)
     z.put("bridge", "red21", 28, 29, 30, 31, "R")
     z.wire("red21", (25, 30), (27.45, 30))
     z.put("attack", 9, 26, 31, 32, every=0)
+    still(z, 19, 27, 27, 31, 27, 27.9)
 
     # the pond: an island, and an islet with the button of the bridge that leads on
     z.put("post", 33, 27, "U")
     z.way((45, 10))
-    z.harps((40, 24), (46, 21))
-    z.put("button", "yellow22", 45, 10, hold=5)
+    z.harps((40, 24), (48, 21))                   # the second a little off the way of who has pressed the button
+    z.put("button", "yellow22", 45, 10, hold=4)
     z.put("bridge", "yellow22", 52, 17, 55, 19, "R")
     z.wire("yellow22", (45, 10), (48.5, 10), (48.5, 18), (51.4, 18))
     z.put("attack", 32, 16, 39, 32, every=2.3, max=1, lead="2-6", along=0.2, first=1)
     z.put("attack", 40, 8, 51, 22, every=3.2, max=1, lead="2-6", along=0.2, first=3)
-    glide(z, (19, 27, 21, 30, 22.6, 27.4), (22, 27, 24, 30, 24.6, 27.9), (25, 29, 27, 31, 27, 27.9), (32, 20, 36, 21, 36.6, 19.6), (34, 17, 36, 19, 38.4, 18.4), (37, 17, 39, 19, 40.8, 17.4),
-          (40, 14, 41, 22, 42.8, 16.6), (42, 9, 43, 22, 44.6, 15.9), (44, 9, 47, 22, 46.2, 15.5), (48, 9, 51, 14, 47.5, 15.5), (48, 15, 51, 22, 49.5, 15.7),
-          (52, 17, 55, 19, 53.8, 15.8), (56, 17, 59, 19, 57, 15.2),
-          (60, 17, 61, 19, 58.2, 14.6), (61, 15, 61, 16, 59.2, 13.5), (61, 14, 61, 14, 60, 12.4), (60, 11, 62, 13, 60.8, 11), (60, 8, 62, 10, 61.8, 9.2))
+    still(z, 31, 16, 40, 28, 38, 21.7)
+    still(z, 37, 9, 52, 21, 43, 15.3)
+    still(z, 41, 22, 50, 22, 43, 16)              # (no move: it is the same place, nearly)
 
     # ---- the gatehouse: a plate under the tail. The way goes on in sight of it,
     # so that he sees the gate shut behind him
@@ -160,10 +170,15 @@ def build():
     z.wire("purple23", (61, 14), (63, 14), (63, 10), (62, 10))
     z.put("attack", 57, 1, 71, 8, every=2.2, max=1, lead="2-6", along=0.2, first=1)
     z.put("attack", 52, 9, 64, 20, every=0)
+    still(z, 53, 8, 63, 19, 60, 12.7)
+    still(z, 59, 3, 71, 7, 66, 9.9)
+    still(z, 67, 8, 71, 15, 66, 9.9)
 
     # ---- the rose garden
     z.harps((75, 29), (84, 23))
     z.put("attack", 65, 9, 87, 34, every=1.9, max=2, lead="2-6", along=0.25, first=1.2)
+    still(z, 66, 18, 88, 31, 76.5, 24.1)
+    still(z, 74, 17, 87, 21, 80, 14.7)            # up to the walk: he sees where its neck leads
 
     # the walk around the sundial: harps that grow back, and the plate far from its gate
     z.put("post", 77, 17, "U")
@@ -175,40 +190,62 @@ def build():
     z.put("attack", 74, 9, 88, 17, every=4.6, max=1, lead="2-6", along=0.2, first=4)      # up there he has enough to look at
     z.put("attack", 74, 1, 90, 8, every=0)
     # plate and gate and all, a little lower for who is down there
-    glide(z, (74, 5, 88, 8, 80, 9), (74, 9, 88, 13, 80, 9.7), (74, 14, 88, 16, 80, 10.6),
-          (74, 2, 79, 4, 80, 9), (80, 2, 83, 4, 81.5, 8.8), (84, 2, 87, 4, 84.5, 8.4), (88, 2, 91, 4, 88.6, 8))
+    still(z, 74, 5, 88, 16, 80, 9.7)
+    still(z, 74, 2, 86, 4, 80, 8.3)
 
     # ---- the sheep: one in the way
     z.put("post", 92, 3, "R")
-    z.way((98, 31))
+    z.way((98, 33))
     z.put("push", "R", 7)
     z.harps((93, 16))
-    z.put("sheep", 99, 31, plate="105,31")
-    z.put("plate", "blue25", 105, 31)
-    z.put("gate", "blue25", 104, 30, 104, 30, "h")
-    z.wire("blue25", (105, 31), (105, 30), (104, 30))
-    z.put("attack", 91, 1, 99, 25, every=2.1, max=2, burst=2, lead="2-6", along=0.3, first=1)
-    z.put("attack", 90, 26, 108, 32, every=0)
+    z.put("sheep", 99, 33, plate="105,33")
+    z.put("plate", "blue25", 105, 33)
+    z.put("gate", "blue25", 104, 32, 104, 32, "h")
+    z.wire("blue25", (105, 33), (105, 32), (104, 32))
+    z.put("attack", 91, 1, 97, 27, every=2.1, max=2, burst=2, lead="2-6", along=0.3, first=1)
+    z.put("attack", 91, 28, 112, 35, every=0)
+    still(z, 87, 1, 98, 13, 93, 8.3)
+    still(z, 91, 14, 98, 23, 93.5, 19.8)
 
-    # and one to be led to its place: the gate is 24 steps from the plate, far for a tail
-    z.put("sheep", 104, 25, plate="99,21")
-    z.put("plate", "red26", 99, 21)
-    z.put("gate", "red26", 110, 20, 112, 20)
-    z.wire("red26", (99, 21), (99, 20), (110, 20))
-    z.way((104, 28), (104, 26))
-    z.put("push", "U", 5)
-    z.way((106, 22), (106, 21), (105, 21))
-    z.put("push", "L", 6)
-    z.put("attack", 99, 20, 109, 29, every=0)
-    z.put("attack", 110, 20, 112, 29, every=2.6, max=1, lead="2-6", along=0.5, first=0.6)
-    glide(z, (99, 21, 108, 29, 104, 25.5), (109, 26, 112, 29, 105, 24.6), (110, 22, 112, 25, 106, 21.8), (110, 18, 112, 21, 107, 18.2))
+    # and one to be led to its place: the gate is 17 steps from the plate, far for a tail
+    z.put("sheep", 104, 28, plate="112,26")
+    z.put("plate", "red26", 112, 26)
+    z.put("gate", "red26", 99, 26, 101, 26)
+    z.wire("red26", (112, 26), (112, 25), (102, 25), (102, 26), (101.46, 26))
+    z.way((104, 29))
+    z.put("push", "U", 3)
+    z.way((103, 27), (103, 26))
+    z.put("push", "R", 8)
+
+    # ---- the mill pond: the button's gate is just over the footbridge, but before it stands a
+    # sheep, on the wrong side of its plate. Who presses the button and runs comes up against it,
+    # and the clock runs out. The long way around the pond leads to the other side of the sheep,
+    # but takes longer than the clock runs. So first the sheep, and then the button. (On its plate
+    # it stays for good, and there is no other place it could be pushed to: nothing to spoil)
+    z.put("post", 100, 24, "U")
+    z.way((109, 19))
+    z.put("push", "D", 3)
+    z.way((99, 17), (101, 22), (112, 20))         # (a wide turn, so that his tail is off the bridge)
+    z.harps((100, 19), regrow=True)               # for who has lost all; not on the long way, or it would lead him there
+    z.put("button", "purple28", 101, 22, hold=2.8)
+    z.put("sheep", 109, 22, plate="109,23")
+    z.put("plate", "purple28", 109, 23)
+    z.put("gate", "purple28", 110, 22, 110, 22)
+    z.wire("purple28", (101, 22), (110, 22))
+    z.wire("purple28", (109, 23), (110, 23), (110, 22.46))
+    z.put("attack", 98, 15, 113, 25, every=0)
+    z.put("attack", 111, 17, 113, 23, every=2.4, max=1, lead="2-5", along=0.4, first=0.7)       # ... until he is through
+    still(z, 92, 24, 97, 33, 102, 27.9)
+    still(z, 98, 26, 112, 33, 102, 27.9)
+    still(z, 99, 16, 113, 25, 104, 20.3)
+    still(z, 99, 26, 101, 26, 104, 20.3)           # (from the gate on: he is through)
 
     # ---- the meadow: a gate with two gems, one for the sheep and one for the tail
-    z.put("post", 111, 17, "U")
+    z.put("post", 112, 18, "U")
     z.way((101, 12))
     z.put("push", "U", 7)
     z.way((117, 12), (117, 15))
-    z.harps((105, 6), (108, 6), regrow=True)
+    z.harps((105, 6), (108, 6), (111, 7), regrow=True)
     z.put("sheep", 101, 10, plate="101,5")
     z.put("plate", "green27", 101, 5)
     z.put("plate", "green27", 117, 12)
@@ -220,11 +257,12 @@ def build():
     z.put("attack", 102, 3, 110, 9, every=2.6, max=1, lead="2-6", first=0.6)
     z.put("attack", 111, 3, 117, 15, every=0)
     z.put("attack", 98, 3, 101, 14, every=0)
-    z.put("attack", 100, 13, 112, 19, every=0)
-    glide(z, (110, 15, 112, 17, 107.6, 14.6), (98, 3, 110, 14, 108, 10), (111, 3, 113, 14, 108.6, 10.4), (114, 3, 117, 11, 110.2, 11.1),
-          (115, 12, 117, 13, 111.8, 12), (115, 14, 117, 15, 113.4, 13.6), (115, 16, 117, 17, 115.2, 15.6), (115, 18, 117, 19, 116.8, 17.6),
-          (115, 20, 118, 21, 118, 19.2))
+    z.put("attack", 100, 13, 114, 15, every=0)
+    still(z, 98, 3, 117, 14, 108, 10)
+    still(z, 111, 15, 117, 16, 108, 10)
     z.put("attack", 113, 16, 119, 24, every=2.3, max=1, lead="1-4", along=0.2, first=1)
+    still(z, 115, 17, 119, 23, 116, 17.2)         # the way out, seen while he is still in the gate's neck
+    z.way((117, 18))
     alive(z)
     return z
 
@@ -259,11 +297,12 @@ def alive(z):
     d("arbour", 69.42, 8.0, "top")
     d("wheel", 97.38, 15.2, spin=-50)
     d("splash", 97.38, 16.05, frames=4, ms=170)
-    d("ducks", 104.3, 17.05, spin=26)
-    for i, (x, y) in enumerate(((97.45, 20.9), (97.5, 23.2), (97.3, 24.3), (97.6, 26.6), (97.4, 28.7))):
+    d("ducks", 106.5, 19.65, spin=26)
+    d("donkey", 97.4, 22.3, frames=6, ms=700)
+    for i, (x, y) in enumerate(((97.35, 24.4), (97.55, 25.6), (97.3, 26.9), (97.6, 28.4), (97.4, 30.6))):
         d("rust" if i % 3 == 1 else "hen", x, y, frames=4, ms=460 + 70 * i)
-    d("dog", 111.6, 32.0, frames=2, ms=950)
-    d("goat", 115.4, 29.4, frames=4, ms=600)
+    d("dog", 110.5, 34.0, frames=2, ms=950)
+    d("goat", 115.4, 29.7, frames=4, ms=600)
     d("tumble", 118.0, 25.4, drift=1.0, spin=50)
     for i, (x, y) in enumerate(((16.6, 7.6), (8.2, 32.0), (16.0, 33.0), (25.2, 12.6), (36.2, 12.0), (63.0, 16.4), (76.0, 22.2), (72.6, 19.4), (81.0, 9.4), (87.4, 28.4),
                                 (98.2, 8.6), (90.6, 23.4), (104.8, 10.4), (108.8, 19.6))):

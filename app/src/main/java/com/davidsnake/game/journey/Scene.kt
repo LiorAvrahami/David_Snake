@@ -334,6 +334,12 @@ class Scene(private val g: JourneyGame) {
             turned(c, "note${frame(110, i)}", p[0], p[1], sin(clock * 5 + i * 0.7) * 5, p[2] * wave)
         }
         val x = lerp(g.prevHeadX, g.headX, f); val y = lerp(g.prevHeadY, g.headY, f)
+        // he waits for a swipe
+        val waits = (g.now - max(0, g.upAt)) * JourneyGame.TICK_MS / 1000.0 - 0.9
+        if (g.state == JourneyGame.State.WAIT && waits > 0) (waits / 1.5 % 1.0).let { k ->
+            c.ring(px(x), px(y), (30 + 46 * k).toFloat(), (7 - 4 * k).toFloat(), withAlpha(INK, 0.45 * (1 - k)))
+            c.ring(px(x), px(y), (30 + 46 * k).toFloat(), (4 - 2.5 * k).toFloat(), withAlpha(0xFFFFFF, 0.95 * (1 - k)))
+        }
         when (g.state) {
             JourneyGame.State.FALLEN -> {
                 val a = (g.now - g.fellAt) * JourneyGame.TICK_MS / 1000.0
@@ -386,7 +392,7 @@ class Scene(private val g: JourneyGame) {
         val k = if (a.hop > 0) min(1.0, a.hop / JourneyGame.STEP.toDouble()) else 0.0
         val x = a.x + (a.px - a.x) * k; val y = a.y + (a.py - a.y) * k
         if (!seen(x, y)) return
-        turned(c, if (a.hop > 0 && (a.hop / 6 and 1) == 0) "sheep1" else "sheep0", x, y, a.face * 90.0,
+        turned(c, if (a.hop > 0 && (a.hop / 6 and 1) == 0) "sheep1" else "sheep0", x, y, a.face * 90.0 + (if (a.restless && a.hop == 0) sin(clock * 16) * 9 else 0.0),
             1 + 0.08 * sin(k * PI))
     }
 

@@ -1825,6 +1825,26 @@ def unicorns(f=0):
     return p
 
 
+def snail(f=0):
+    """Two of them are still on their way to the ark. To the left."""
+    p = Pic(40, 34)
+    c, h = (232, 196, 130), (214, 118, 74)
+    s = [0, 1, 2, 1][f % 4]                                 # it makes itself long, and draws its house after it
+    p.oval(6, 26, 38, 32, (0, 0, 0, 50), None)
+    p.poly([(4 - s, 22), (2 - s, 27), (5 - s, 30), (34, 30), (39 - s, 28), (30, 25), (14, 24), (11 - s, 17), (6 - s, 17)], c)
+    for k, x in enumerate((5, 10)):
+        y = 8 + (1 if (f + k) % 4 == 0 else 0)
+        p.line([(x - s + 1, 18), (x - s - 1, y + 2)], BLACK, 3).line([(x - s + 1, 18), (x - s - 1, y + 2)], c, 1)
+        p.disc(x - s - 1, y, 3, (255, 255, 255)).dot(x - s - 2, y, BLACK).dot(x - s - 2, y + 1, BLACK)
+    p.dot(5 - s, 25, BLACK).dot(6 - s, 26, BLACK).dot(7 - s, 26, BLACK)
+    x = 23 - s // 2
+    p.disc(x, 18, 10, h)
+    p.d.arc([x - 7, 11, x + 7, 25], 100, 440, fill=shade(h, 0.62), width=2)
+    p.d.arc([x - 4, 15, x + 4, 23], 280, 560, fill=shade(h, 0.62), width=2)
+    p.dot(x - 4, 12, shade(h, 1.5)).dot(x - 3, 11, shade(h, 1.5)).dot(x - 2, 11, shade(h, 1.5))
+    return p
+
+
 def sprites():
     s = {}
     for f in range(4):
@@ -1833,12 +1853,13 @@ def sprites():
         s[f"sea_rower{f}"] = rower(f)
         s[f"sea_flag{f}"] = flag(f)
         s[f"sea_royal{f}"] = flag(f, True)
-        s[f"sea_tip{f}"] = tongue_tip(f)
+        s[f"sea_tip{f}"] = turned(tongue_tip(f), 90)        # up: she licks at the gate
         s[f"sea_jonah{f}"] = jonah(f)
         s[f"sea_seal{f}"] = seal(f)
         s[f"sea_parrot{f}"] = parrot(f)
         s[f"sea_cat{f}"] = cat(f)
         s[f"sea_glint{f}"] = glitter(f)
+        s[f"sea_snail{f}"] = snail(f)
     for f in range(3):
         s[f"sea_spout{f}"] = spout(f)
         s[f"sea_octopus{f}"] = octopus(f)
@@ -1867,7 +1888,7 @@ def sprites():
         s[f"sea_unicorns{f}"] = unicorns(f)
     s["sea_shark"] = shark()
     s["sea_duck"] = duck()
-    s["sea_flipper_a"], s["sea_flipper_b"] = flipper(), flipper(True)
+    s["sea_flipper_a"], s["sea_flipper_b"] = turned(flipper(), 38), flipper(True)           # (the upper one laid back, for the atoll is close)
     s["sea_giraffe_a"], s["sea_giraffe_b"] = giraffe(1.0), giraffe(0.86)
     s["sea_beam"] = beam()
     s["sea_lookout"] = lookout()

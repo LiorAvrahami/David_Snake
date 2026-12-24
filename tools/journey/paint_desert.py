@@ -1,5 +1,5 @@
-"""The desert's scenery: red canyon, oasis, Saul's fortress on its rock, the
-gorge, the cave of Ein Gedi, the cliffs of Qumran, the beach."""
+"""The desert's scenery: red canyon, oasis, Saul's fortress on its rock with the
+king's bath, the gorge, the cave of Ein Gedi, the cliffs of Qumran, the beach."""
 import math
 
 import numpy as np
@@ -767,6 +767,48 @@ def melon():
     return p
 
 
+def kiosk():
+    """Ice cream, at the gate to the pier: closed, everybody is running."""
+    p = Pic(116, 104)
+    p.poly([(12, 30), (114, 30), (114, 100), (12, 100)], (0, 0, 0, 50), None)
+    wall = (76, 176, 190)
+    p.box(8, 40, 102, 94, wall)
+    for x in range(20, 102, 12):
+        p.line([(x, 72), (x, 93)], shade(wall, 0.84))
+    p.box(18, 46, 92, 66, (44, 58, 78))                                     # the window
+    for x, c in ((30, (250, 214, 70)), (46, (240, 130, 160)), (62, (126, 200, 120)), (78, (250, 246, 236))):       # what there is
+        p.poly([(x - 5, 58), (x + 5, 58), (x, 67)], (222, 166, 96))
+        p.disc(x, 55, 6, c)
+    p.box(4, 66, 106, 73, (214, 160, 98))                                   # the counter
+    for i in range(8):                                                      # the awning
+        x = 3 + i * 13
+        c = (224, 60, 49) if i % 2 == 0 else (250, 248, 240)
+        p.d.pieslice([x, 40, x + 13, 53], 0, 180, fill=c, outline=BLACK)
+        p.box(x, 20, x + 13, 46, c)
+    p.d.rectangle([4, 21, 106, 24], fill=(255, 255, 255, 120))
+    # one with a bite out of it, as big as a man
+    p.box(51, 30, 57, 42, (222, 184, 130))
+    p.d.rounded_rectangle([42, 1, 66, 34], 11, fill=(224, 60, 49), outline=BLACK)
+    p.d.rectangle([43, 13, 65, 22], fill=(250, 214, 70))
+    p.d.rectangle([43, 23, 65, 31], fill=(110, 190, 90))
+    p.d.line([(47, 7), (47, 26)], fill=(255, 255, 255), width=2)
+    p.disc(66, 4, 6, (236, 208, 146), None).disc(62, 10, 3, (236, 208, 146), None)
+    return p
+
+
+def lifebuoy(r=17):
+    """On its post, at both ends of the gate."""
+    n = 2 * r + 8
+    p = Pic(n, n)
+    x = y = r + 2
+    p.disc(x + 3, y + 5, r, (0, 0, 0, 56), None)
+    for i in range(8):
+        p.d.pieslice([x - r, y - r, x + r, y + r], i * 45 + 22, i * 45 + 67, fill=(224, 60, 49) if i % 2 else (250, 248, 240))
+    p.disc(x, y, r, None)
+    p.disc(x, y, r * 0.5, (176, 122, 66)).disc(x, y, 2, (110, 70, 40), None)
+    return p
+
+
 def cells(z, x0, y0, x1, y1):
     m = np.zeros((z.h, z.w), bool)
     m[max(0, y0):y1 + 1, max(0, x0):x1 + 1] = True
@@ -984,7 +1026,7 @@ def paint():
 
     # Qumran
     marl = region(z, [(101, -9), (101, 8), (101.2, 12), (100.6, 18), (101, 24), (102.2, 28.6), (103.8, 32.0), (106, 33.6), (108.6, 33.4), (110.9, 32.0), (113.0, 28.9),
-                      (113.2, 27.6), (111, 25), (110.6, 22.6), (110.7, 13.4), (112.2, 11), (112.6, 7), (112.3, 3), (111.3, 0), (111.1, -9)])
+                      (113.2, 27.6), (111.8, 25), (111.6, 22.6), (111.6, 13.4), (112.4, 11), (112.6, 7), (112.3, 3), (111.3, 0), (111.1, -9)])
     marl = (s.soft(marl, 24) + 0.26 * n40 + 0.16 * (n150 - 0.5)) > 0.5
     w = s.win(98, 0, 116, 36)
     s.on(w).plateau(marl[w], MARL_FRONT + [MARL], 10)
@@ -1021,7 +1063,7 @@ def paint():
     # ------------------------------------------------------------ chasms
     chasm = ((s.soft(gap, 13) + 0.16 * n40) > 0.5) & ~way & (x < 100)
     pool = chasm & up(cells(z, 30, 25, 38, 31))
-    chasm &= ~pool
+    chasm &= ~pool & ~up(cells(z, 46, 20, 64, 32))                          # (nor is the king's bath)
     for q in (s.win(18, 0, 40, 20), s.win(70, 0, 82, 36)):
         o, m = s.on(q), chasm[q]
         o.ring(m, 3)
@@ -1201,12 +1243,13 @@ def fortress(s, floor, way, base, chasm, rng):
     fw = (up(floor) & way)[w]
     ground, all_way = base[w], way[w]
     # the ground up there: beaten earth
+    tub = up((s.z.g == GAP) & cells(s.z, 47, 21, 62, 31))[w]                 # the king's bath
     q = ground & ~all_way
     n = noise(fw.shape, 120, 8)
     o.tint(q & (n > 0.58), (204, 171, 122), 1)
     # its outer wall
     rampart(s, 48, 2.9, 73.6, 2.9, "U")
-    wall = dilate(fw, 30) & ~all_way & ground
+    wall = dilate(fw | tub, 30) & ~all_way & ~tub & ground
     o.drop(wall, q, 8, 12, 0.22)
     o.ring(wall & ground, 3)
     o.fill(wall, s.bricks(STONE, 32, 16, 0.82)[w])
@@ -1215,14 +1258,17 @@ def fortress(s, floor, way, base, chasm, rng):
     o.fill(fw, s.bricks(FLAG, 64, 48, 0.9, 0.03)[w])
     o.drop(wall, fw, 0, 11, 0.20)
     o.drop(wall, fw, 7, 0, 0.12)
+    bath(s, 51, 25, 62, 27)
     # worn flags
-    for x, y in ((49.2, 8.0), (56.4, 11.6), (48.6, 27.6), (60.3, 29.4), (59.0, 22.2), (70.4, 23.0), (70.2, 30.2), (53.0, 16.2)):
+    for x, y in ((49.2, 8.0), (56.4, 11.6), (48.6, 28.6), (60.0, 30.4), (59.6, 22.6), (70.4, 22.0), (70.6, 29.2), (53.0, 16.2)):
         s.cell(crack(rng, 56, 40, (206, 192, 164)), x, y)
     # the walls Saul runs along
     merlons(s, 59, 7, 59, 13, "R")
-    merlons(s, 47, 32, 62, 32, "D")
-    merlons(s, 80, 21, 80, 27, "R")
-    for x, y in ((47.0, 5.9), (59.2, 5.9), (59.2, 14.1), (47.0, 14.1), (46.1, 32.3), (63.1, 32.3), (80.1, 20.0), (47.4, 2.9), (74.0, 2.9)):
+    merlons(s, 55, 32, 57, 32, "D")
+    merlons(s, 80, 24, 80, 27, "R")
+    s.take(54, 31, 64, 33)                                                  # (nothing strewn beside them)
+    s.take(79, 19, 81, 28)
+    for x, y in ((47.0, 5.9), (59.2, 5.9), (59.2, 14.1), (47.0, 14.1), (54.1, 32.3), (58.1, 32.3), (80.1, 23.0), (47.4, 2.9), (74.0, 2.9)):
         s.put(tower_square(56), x, y)
     s.put(tower_square(44), 80.1, 28.0)
     # stores, beds, baths
@@ -1232,7 +1278,7 @@ def fortress(s, floor, way, base, chasm, rng):
     s.put(cistern(), 70.4, 11.6)
     # the exercise yard: he practises on this one
     s.put(dummy(), 57.6, 17.0)
-    for x, y, a in ((56.4, 18.4, 30), (58.9, 16.2, -40), (59.4, 18.2, 12), (57.0, 15.6, -16), (58.2, 18.8, -28)):
+    for x, y, a in ((56.0, 16.6, 30), (58.9, 16.2, -40), (59.4, 18.2, 12), (57.0, 15.6, -16), (58.2, 18.4, -28)):
         s.put(spear_in(a), x, y)
     s.put(rack(), 62.4, 16.9)
     for i, c in enumerate(((60, 100, 170), (170, 50, 50), (80, 140, 80))):
@@ -1240,26 +1286,30 @@ def fortress(s, floor, way, base, chasm, rng):
     s.put(catapult(), 66.8, 17.6)
     s.put(balls(), 68.7, 18.7)
     s.put(balls(), 69.8, 17.9)
-    s.put(well(), 65.0, 27.9)
-    for i, (x, y) in enumerate(((64.4, 30.8), (65.2, 30.6), (66.0, 30.9), (64.8, 31.6), (65.7, 31.7))):
+    s.put(well(), 65.0, 22.2)
+    for i, (x, y) in enumerate(((64.3, 24.8), (65.1, 24.6), (65.9, 24.9), (64.7, 25.6), (65.6, 25.7))):
         s.put(jar_tall(rng, [(204, 128, 78), (190, 150, 100)][i % 2]), x, y)
     s.put(no_harps(), 44.95, 15.3)
     s.put(signpost(), 43.4, 4.8)
     # what holds the drawbridge: one piece of rope, in front of a target he
-    # practises on, and from there an iron chain, which no spear cuts
+    # practises on, and from there an iron chain, which no spear cuts; it
+    # runs under the flags of the way
     p = Pic(50, 88)
     p.box(0, 0, 46, 84, (150, 100, 58)).box(5, 6, 41, 78, (92, 66, 50))
     p.disc(23, 42, 18, (224, 60, 49)).disc(23, 42, 13, (250, 248, 240)).disc(23, 42, 8, (224, 60, 49))
     for y in (12, 72):
         p.disc(23, y, 7, (132, 134, 146)).disc(23, y, 3, (60, 50, 54))
-    s.put(p, 67.04, 26.04)
-    chain_line(s, [(67.5, 27.16), (67.5, 32.34), (74.4, 32.34)])
+    s.put(p, 67.04, 24.04)
+    channel(s, 67.5, 28, 32)
+    chain_line(s, [(67.5, 25.16), (67.5, 27.72)])
+    chain_line(s, [(67.5, 32.34), (74.4, 32.34)])
     s.paste(pulley(), 67.5 * C, 32.34 * C)
     s.put(tower_square(40), 74.05, 27.95)                                   # the gate's two posts
     s.put(tower_square(40), 74.05, 32.05)
-    s.take(67, 24, 67, 33)
+    s.take(67, 22, 67, 33)
     niche(s, 40, 10)
-    niche(s, 49, 20)
+    niche(s, 57, 20)
+    s.put(no_running(), 55.85, 18.85)
 
 
 def niche(s, x, y):
@@ -1269,6 +1319,77 @@ def niche(s, x, y):
     p.box(0, 0, 57, 57, shade(STONE, 1.35)).box(5, 4, 52, 53, (74, 54, 62))
     p.line([(6, 6), (6, 52)], (50, 36, 44), 2).line([(6, 5), (51, 5)], (50, 36, 44), 2)
     s.put(p, x + 0.07, y + 0.08)
+
+
+def bath(s, x0, y0, x1, y1):
+    """The king's bath, over these cells: steps at one end, tiles, and his
+    crown on its floor."""
+    w, h = (x1 - x0 + 1) * C, (y1 - y0 + 1) * C
+    rim = shade(STONE, 1.45)
+    p = Pic(w, h)
+    p.box(0, 0, w - 1, h - 1, rim).box(1, 1, w - 2, h - 2, None)            # an edge as every other
+    for x in range(36, w, 36):
+        p.line([(x, 1), (x, h - 2)], shade(rim, 0.84))
+    for y in range(36, h, 36):
+        p.line([(1, y), (w - 2, y)], shade(rim, 0.84))
+    e = 9
+    p.box(e, e, w - e - 1, h - e - 1, (70, 158, 204))
+    # one looks at the inside of its upper wall: rows of small tiles
+    for r in range(3):
+        for i, x in enumerate(range(e + 1, w - e - 6, 7)):
+            c = (244, 238, 220) if (i + r) % 2 else ((44, 96, 160) if r != 1 else (222, 176, 76))
+            p.d.rectangle([x, e + 1 + r * 6, min(x + 5, w - e - 2), e + 5 + r * 6], fill=c)
+    top = e + 19
+    p.line([(e, top), (w - e - 1, top)], BLACK)
+    p.d.rectangle([e + 1, top + 1, w - e - 2, top + 6], fill=(48, 128, 178))
+    # the steps down into it
+    for i in range(4):
+        p.box(e + i * 11, top, e + 11 + i * 11, h - e - 1, shade((214, 196, 160), 1 - 0.11 * i))
+    # lighter where the sun falls in, and his crown on the floor
+    sun = Pic(w, h)
+    for x, y, rx, ry in ((150, 86, 70, 20), (420, 98, 96, 18), (505, 66, 40, 11), (262, 62, 44, 11)):
+        sun.oval(x - rx, y - ry, x + rx, y + ry, (150, 214, 236, 120), None)
+    p.paste(sun, 0, 0)
+    cx, cy = 214, 84
+    for k, c in ((1.0, (232, 200, 96, 255)), (0.72, (250, 226, 140, 255))):
+        p.poly([(cx + a * k, cy + b * k) for a, b in ((-30, 24), (-37, -16), (-17, 4), (0, -28), (17, 4), (37, -16), (30, 24))], c, (120, 140, 120, 255) if k == 1 else None)
+    # small waves
+    for x, y in ((96, 58), (120, 112), (178, 118), (258, 108), (290, 50), (352, 66), (376, 116), (438, 60), (470, 112), (530, 96), (546, 52)):
+        p.d.arc([x - 11, y - 4, x, y + 4], 200, 340, fill=(214, 240, 250), width=2)
+        p.d.arc([x, y - 4, x + 11, y + 4], 200, 340, fill=(214, 240, 250), width=2)
+    s.paste(p, x0 * C + w / 2, y0 * C + h / 2)
+    s.take(x0, y0, x1, y1)
+
+
+def no_running():
+    """The rules of the bath."""
+    p = Pic(62, 92)
+    p.oval(15, 80, 51, 90, (0, 0, 0, 50), None)
+    p.box(28, 52, 33, 86, (132, 88, 52))
+    p.disc(30, 29, 28, (214, 48, 44)).disc(30, 29, 22, (250, 248, 240), None)
+    k = (40, 34, 40)
+    p.line([(12, 11), (48, 47)], (240, 150, 146), 6)
+    p.disc(36, 14, 4, k, None)
+    for a in ([(34, 19), (29, 31)], [(33, 21), (41, 26), (46, 21)], [(33, 21), (24, 21), (19, 27)],
+              [(29, 31), (38, 35), (36, 45)], [(29, 31), (24, 39), (14, 38)]):
+        p.line(a, k, 4)
+        for x, y in a:
+            p.disc(x, y, 1, k, None)
+    p.d.arc([2, 1, 58, 57], 0, 360, fill=BLACK)
+    return p
+
+
+def channel(s, x, y0, y1):
+    """Slabs over a gutter in the floor (cells): something runs under them."""
+    h = (y1 - y0) * C
+    p = Pic(26, h)
+    c = shade(FLAG, 0.86)
+    p.d.rectangle([0, 0, 25, h], fill=c)
+    p.line([(0, 0), (0, h)], shade(FLAG, 0.6)).line([(25, 0), (25, h)], shade(FLAG, 0.6))
+    for y in range(12, h, 24):
+        p.line([(1, y), (24, y)], shade(FLAG, 0.6))
+        p.line([(8, y + 12), (17, y + 12)], (70, 56, 50), 3)
+    s.paste(p, x * C, (y0 + y1) / 2 * C)
 
 
 def chain_line(s, pts):
@@ -1399,6 +1520,8 @@ def qumran(s, rng):
     s.put(jar_tall(rng, scroll=True), 109.2, 30.9)
     s.put(jar_tall(rng, lid=False), 110.1, 30.8)
     s.put(jar_lying(), 105.0, 31.3)
+    for y in (20.05, 25.0):                                                 # the posts of the first gate
+        s.paste(tower_square(40, (206, 172, 156)), 109.5 * C, (y + 0.5) * C)
     long_snake(s, [(93.0, 21.0), (96.0, 20.0), (98.6, 21.6), (98.0, 24.6), (94.6, 26.0), (92.6, 28.6), (94.4, 31.8), (98.0, 31.8), (100.4, 33.0), (102.4, 35.4)])
     s.take(90, 19, 100, 27)
     s.take(91, 27, 102, 35)
@@ -1437,8 +1560,11 @@ def beach(s, way, pier, rng):
     s.put(umbrella(), 114.1, 2.5)
     s.put(towel((60, 150, 200), (250, 250, 240)), 113.62, 5.7)
     s.put(castle(), 114.0, 9.4)
-    s.put(shell(), 114.6, 11.3)
-    s.put(starfish(), 113.5, 11.7)
+    s.put(shell(), 113.2, 7.9)
+    s.put(starfish(), 114.7, 7.6)
+    s.put(kiosk(), 113.72, 12.42)
+    for y in (13.2, 17.78):
+        s.paste(lifebuoy(), 115.5 * C, (y + 0.5) * C)
     s.put(umbrella((47, 107, 224)), 113.6, 32.1)
     s.put(towel((240, 150, 60), (250, 250, 240), 50, 92), 111.9, 34.4)
     s.put(matkot(), 114.0, 34.4)

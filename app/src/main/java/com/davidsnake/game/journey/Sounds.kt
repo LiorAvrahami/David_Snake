@@ -146,7 +146,7 @@ object Sounds {
             "fall" -> listOf(Play("thud", 1.0, 0.8)) + strum(5, intArrayOf(0, -1, -3, -4, -6), 0.12, 0.7)
             "swept" -> listOf(Play("wave", 1.0, 1.5)) + strum(5, intArrayOf(0, -1, -3, -4, -6), 0.12, 0.6)
             "up" -> strum(0, intArrayOf(0, 2, 4), 0.08, 0.5)
-            "bleat" -> listOf(Play("bleat", 0.5))
+            "bleat" -> listOf(Play("bleat", 0.5 * near))
             "gong" -> listOf(Play("gong", 1.0))
             "cutRope" -> listOf(Play("snap", 0.9))
             "star" -> listOf(Play("bell", 0.45, tone(e.n - 1)))

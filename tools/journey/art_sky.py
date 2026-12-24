@@ -469,8 +469,70 @@ def smoke(f):
     return p
 
 
+LION = ((88, 90, 184), (108, 94, 196), (150, 158, 230))         # the great lion's face, his mane, the light along his edge
+
+
+def lion_eyes(f):
+    """The great lion's: shut (0), half open (1), on David and his gate (2), and a glance at us (3)."""
+    p = Pic(104, 50)
+    for k in (-1, 1):
+        x = 51 + k * 27
+        if f == 0:
+            p.d.arc([x - 14, 14, x + 14, 36], 15, 165, fill=(34, 30, 84), width=4)
+            for dx, dy in ((-11, 3), (0, 6), (11, 3)):
+                p.line([(x + dx, 30 + dy), (x + dx * 1.35, 36 + dy)], (34, 30, 84), 3)
+            continue
+        q = Pic(104, 50)
+        q.disc(x, 26, 14, (255, 236, 130)).disc(x, 26, 14, None, (34, 30, 84))
+        dx = -5 if f == 2 else 0
+        q.disc(x + dx, 27, 6, (28, 22, 60), None).disc(x + dx - 2, 24, 2, WHITE, None)
+        if f == 1:
+            q.d.pieslice([x - 14, 12, x + 14, 40], 180, 360, fill=LION[1], outline=(34, 30, 84))
+        p.paste(q, 0, 0)
+        p.line([(x - 15 * k, 12 if f > 1 else 14), (x + 10 * k, 6 if f > 1 else 10)], (34, 30, 84), 4)      # his brows
+    return p
+
+
+def lion_tail(f):
+    """It lies over his back; awake, he beats it."""
+    p = Pic(140, 84)
+    y = [44, 26, 37, 54][f]
+    b0 = np.array([(122, 82), (124, 56), (108, 36 + (y - 44) * 0.3), (82, 38 + (y - 44) * 0.7), (54, y)], float)
+    c = []
+    for i in range(41):                          # a Bezier curve through the air
+        b = b0
+        while len(b) > 1:
+            b = b[:-1] + (b[1:] - b[:-1]) * (i / 40)
+        c.append((float(b[0][0]), float(b[0][1])))
+    x, y = c[-1]
+    tuft = [(x + 14, y - 9), (x - 2, y - 17), (x - 20, y - 16), (x - 14, y - 10), (x - 38, y - 7), (x - 24, y), (x - 40, y + 8), (x - 16, y + 8),
+            (x - 22, y + 17), (x, y + 15), (x + 14, y + 8)]
+    for w, col, k in ((13, LION[2], 5), (8, (76, 78, 168), 0)):                    # at its root it runs into his back
+        p.line(c[k:], col, w)
+        for q in c[k::2]:
+            p.disc(*q, w / 2 - 0.5, col, None)
+    return p.poly(tuft, LION[1], None).line([*tuft, tuft[0]], LION[2], 2)
+
+
+def lion_teeth():
+    """Whoever goes in goes in between them."""
+    p = Pic(110, 110)
+    m = 54
+    for deg, r, w in ((-122, 25, 9), (-90, 33, 6), (-58, 25, 9), (-140, 37, 5), (-40, 37, 5), (62, 29, 8), (118, 29, 8), (90, 36, 6)):
+        a, h = math.radians(deg), w / 46
+        p.poly([(m + 46 * math.cos(a - h), m + 46 * math.sin(a - h)), (m + r * math.cos(a), m + r * math.sin(a)),
+                (m + 46 * math.cos(a + h), m + 46 * math.sin(a + h))], WHITE)
+    return p
+
+
 def sprites():
     s = {}
+    s["sky_lion_sleep"] = lion_eyes(0)
+    for f, k in enumerate((1, 2, 2, 2, 2, 3, 2, 2)):
+        s[f"sky_lion_look{f}"] = lion_eyes(k)
+    for f in range(4):
+        s[f"sky_lion_tail{f}"] = lion_tail(f)
+    s["sky_lion_teeth"] = lion_teeth()
     s["sky_balloon_a"] = balloon((226, 58, 52), (252, 214, 70), (52, 92, 170))
     s["sky_balloon_b"] = balloon((60, 130, 220), (246, 248, 252), (224, 60, 60), "sheep")
     s["sky_balloon_c"] = balloon((150, 80, 200), (250, 150, 60), (250, 222, 90))

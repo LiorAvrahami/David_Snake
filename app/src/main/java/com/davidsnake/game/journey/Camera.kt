@@ -41,7 +41,9 @@ class Camera(private val g: JourneyGame) {
         private const val SOFT = 20.0        // cells/s2: a gliding view takes 0.4 s to get fast
         private const val WAY = 70           // cells of the coming way looked at
         private const val ROOMS = 14         // cells ahead of which the frames count
-        private const val SOON = 9           // cells: a room that near is slid to right away
+        private const val SOON = 18          // cells: a room that near is slid to right away, if all of the way there can be shown with it
+        private const val ASIDE = 10.0        // cells: a frame is moved no further than that to have him in it already
+        private const val NEVER = 99.0
         private const val PAUSE = 90         // ticks it rests at least, unless he is close to the edge
         private const val DT = JourneyGame.TICK_MS / 1000.0
     }
@@ -92,9 +94,14 @@ class Camera(private val g: JourneyGame) {
 
     /** Sets off for (tx, ty), from whatever move it is in, and comes to rest there. */
     private fun slideTo(tx: Double, ty: Double, seconds: Double) {
-        goalX = tx; goalY = ty
         val far = hypot(tx - x, ty - y)
-        slideFor = max(1, (seconds * sqrt(far / 14).coerceIn(0.6, 1.4) / DT).toInt())
+        slideOn(tx, ty, max(1, (seconds * sqrt(far / 14).coerceIn(0.6, 1.4) / DT).toInt()))
+    }
+
+    /** From here to (tx, ty) in so many ticks. */
+    private fun slideOn(tx: Double, ty: Double, ticks: Int) {
+        goalX = tx; goalY = ty
+        slideFor = ticks
         slideAt = 0
         curve(cx, x, vx, ax, tx, slideFor * DT)
         curve(cy, y, vy, ay, ty, slideFor * DT)
@@ -178,30 +185,48 @@ class Camera(private val g: JourneyGame) {
 
     private fun cell(i: Int) = wy[i] * w + wx[i]
 
-    /** Cell [i] of the coming way has a frame, and he is in the picture too. */
-    private fun room(i: Int): Boolean {
-        val c = cell(i)
-        return !roomX[c].isNaN() && within(g.headX, g.headY, roomX[c], roomY[c], 1.2) && inRoom(i, c)
-    }
-    /** Cell [i] of the way is in the picture of the frame that cell [c] has. */
-    private fun inRoom(i: Int, c: Int) = within(wx[i].toDouble(), wy[i].toDouble(), roomX[c], roomY[c], 1.2)
+    // the focus of the frame that he is leaving: it counts no more until he is back
+    private var goneX = Double.NaN
+    private var goneY = Double.NaN
+
+    /** Cell [i] of the way has a frame that counts. */
+    private fun framed(i: Int): Boolean = cell(i).let { !roomX[it].isNaN() && !(roomX[it] == goneX && roomY[it] == goneY) }
 
     private var restX = 0.0
     private var restY = 0.0
 
-    /** Finds the best place to stand still at from now on: [restX], [restY]. */
-    private fun rest() {
+    /** Takes the frame of cell [c] for [restX], [restY], moved just so far that
+     *  he and the way up to its cell [j] (-1: none of it) are in the picture
+     *  too. Returns how far that is, or [NEVER]. */
+    private fun frameAt(j: Int, c: Int = cell(j)): Double {
+        val m = 1.2
+        var l0 = g.headX + m - g.viewW; var l1 = g.headX - m
+        var t0 = g.headY + m - g.viewH; var t1 = g.headY - m
+        for (i in 0..j) {
+            l0 = max(l0, wx[i] + m - g.viewW); l1 = min(l1, wx[i] - m)
+            t0 = max(t0, wy[i] + m - g.viewH); t1 = min(t1, wy[i] - m)
+        }
+        if (l0 > l1 || t0 > t1) return NEVER
+        val fx = roomX[c]; val fy = roomY[c]
+        restX = clampX((fx - ANCHOR * g.viewW).coerceIn(l0, l1) + ANCHOR * g.viewW)
+        restY = clampY((fy - g.viewH / 2).coerceIn(t0, t1) + g.viewH / 2)
+        return hypot(restX - fx, restY - fy)
+    }
+
+    /** Finds the best place to stand still at from now on: [restX], [restY].
+     *  Returns the cell whose frame it is, or -1. */
+    private fun rest(): Int {
         val n = coming()
-        val first = (0 until min(n, SOON)).firstOrNull { j -> room(j) && (0..j).all { inRoom(it, cell(j)) } }
+        val first = (0 until min(n, SOON)).firstOrNull { framed(it) }
         if (first != null) {
             // of the frames he will soon be in, the last one that has all of the way up to it in the picture
-            var at: Int = first
-            for (j in first + 1 until min(n, ROOMS)) {
-                if (!room(j)) break
-                if ((0..j).all { inRoom(it, cell(j)) }) at = j
+            var at = -1
+            for (j in first until min(n, ROOMS)) {
+                if (!framed(j)) break
+                if (frameAt(j) == 0.0) at = j
             }
-            restX = roomX[cell(at)]; restY = roomY[cell(at)]
-            return
+            if (at < 0) at = first
+            if (frameAt(at) <= ASIDE) return cell(at)
         }
         val wide = g.viewW * (1 - THUMB); val high = g.viewH
         val bx = min(how["back"], wide * 0.42); val by = min(how["back"] * UPRIGHT, high * 0.4)
@@ -219,6 +244,20 @@ class Camera(private val g: JourneyGame) {
         if (k == 0) { mx = g.headX; my = g.headY; k = 1 }
         restX = clampX(edge(goalX - ANCHOR * g.viewW, l0, l1, mx / k - wide / 2) + ANCHOR * g.viewW)
         restY = clampY(edge(goalY - high / 2, t0, t1, my / k - high / 2) + high / 2)
+        return -1
+    }
+
+    // the cell whose frame it is sliding to, moved a little to have him in the picture (-1: none)
+    private var aim = -1
+
+    /** On the way to a frame that had to be moved for him, it takes in how far he has come since. */
+    private fun follow(n: Int) {
+        val fx = roomX[aim]; val fy = roomY[aim]
+        // (once he has walked past that cell, only he himself has to be in the picture)
+        frameAt((0 until n).firstOrNull { cell(it) == aim } ?: -1, aim)
+        if (hypot(restX - goalX, restY - goalY) > 0.4 && hypot(restX - fx, restY - fy) < hypot(goalX - fx, goalY - fy))
+            slideOn(restX, restY, max(slideFor - slideAt, 70))
+        if (goalX == fx && goalY == fy) aim = -1
     }
 
     /** One edge of the view, between [lo] and [hi]: where it is, if that is nearly as good, else near [best]. */
@@ -226,6 +265,10 @@ class Camera(private val g: JourneyGame) {
         val v = best.coerceIn(lo, max(lo, hi))
         return if (now in lo..hi && abs(now - v) < 3) now else v
     }
+
+    /** At cell [i] of the way there is something that he has not passed yet, and that may shut again. */
+    private fun shut(i: Int): Boolean =
+        g.gateOn(wx[i], wy[i])?.let { !it.latched } ?: g.bridgeOn(wx[i], wy[i])?.let { !it.latched } ?: false
 
     private fun slideThink() {
         val cell = g.oy * w + g.ox
@@ -235,21 +278,39 @@ class Camera(private val g: JourneyGame) {
             }
             lastCell = cell
         } else if (g.now % 8 != 0) return
+        if (!sliding) aim = -1
         if (!sliding && g.now - restAt < PAUSE && within(g.headX, g.headY, goalX, goalY, 3.0)) return
+        // a few steps back: to dodge a spear, say
+        if (uphill in 1..3 && within(g.headX, g.headY, goalX, goalY, 2.5)) return
         val n = coming()
-        val move = if (room(0)) !within(g.headX, g.headY, goalX, goalY, 1.2) || (0 until min(n, ROOMS)).none {
-            val c = cell(it)
-            !roomX[c].isNaN() && hypot(roomX[c] - goalX, roomY[c] - goalY) < 2.5
+        if (aim >= 0 && within(g.headX, g.headY, goalX, goalY, 1.0)) { follow(n); return }
+        aim = -1
+        val near = how["near"]
+        val here = cell(0)
+        if (uphill >= 2 || roomX[here] != goneX || roomY[here] != goneY) goneX = Double.NaN
+        var inside = framed(0) && frameAt(0) == 0.0
+        // his way leads out of the room, with nothing shut before him: what comes counts now, not the room
+        if (inside && (1..min(n - 1, near.toInt())).any { i -> (0..i).none { shut(it) } &&
+                (!across(wx[i].toDouble(), roomX[here], 0.5, 0.0) || i <= near * UPRIGHT && !upDown(wy[i].toDouble(), roomY[here], 0.5)) }) {
+            goneX = roomX[here]; goneY = roomY[here]
+            inside = false
         }
+        /** It stands (or is about to stand) at one of the frames he is in now or soon. */
+        fun there() = (0 until min(n, ROOMS)).any { framed(it) && hypot(roomX[cell(it)] - goalX, roomY[cell(it)] - goalY) < 2.5 }
+        val move = if (inside) !within(g.headX, g.headY, goalX, goalY, 1.2) || !there()
         else {
-            val near = how["near"]
+            // a room comes soon, with nothing shut on the way to it, and can be shown already
+            val room = (0..min(n - 1, near.toInt())).firstOrNull { framed(it) }
             !within(g.headX, g.headY, goalX, goalY, 1.5) || (1..min(n - 1, near.toInt())).any {
                 !across(wx[it].toDouble(), goalX, 1.0, THUMB * g.viewW) || it <= near * UPRIGHT && !upDown(wy[it].toDouble(), goalY, 1.0)
-            }
+            } || room != null && !there() && (0..room).none { shut(it) } && frameAt(room) < 2.5
         }
         if (!move) return
-        rest()
-        if (hypot(restX - goalX, restY - goalY) > 1.2) slideTo(restX, restY, how["time"])
+        val frame = rest()
+        val far = hypot(restX - goalX, restY - goalY)
+        if (far < 1.2 || frame >= 0 && far < 2.5 && within(g.headX, g.headY, goalX, goalY, 1.5)) return
+        slideTo(restX, restY, how["time"])
+        if (frame >= 0 && (restX != roomX[frame] || restY != roomY[frame])) aim = frame
     }
 
     // ----------------------------------------------------------------- SCREENS
@@ -329,9 +390,10 @@ class Camera(private val g: JourneyGame) {
             fy[c] = my / mn + 0.55 * ly
         }
         for (f in g.frames) for (y in f.y0..f.y1) for (x in f.x0..f.x1) if (g.isPath(x, y)) {
-            // (a narrower view moves along where the room is wider than itself)
+            // (a narrower view moves along where the room is wider than itself, and he himself is always in it)
             val still = min(f.fx, f.x0 - 1.5 + ANCHOR * g.viewW)
-            fx[y * w + x] = max(still, x + 2.5 - (1 - ANCHOR) * g.viewW); fy[y * w + x] = f.fy
+            fx[y * w + x] = min(max(still, x + 2.5 - (1 - ANCHOR) * g.viewW), x - 1.2 + ANCHOR * g.viewW)
+            fy[y * w + x] = f.fy.coerceIn(y + 1.2 - g.viewH / 2, y - 1.2 + g.viewH / 2)
         }
         // smooth along the path, so that crossing from one cell to the next never jerks
         val nx = DoubleArray(w * h); val ny = DoubleArray(w * h)
@@ -393,7 +455,7 @@ class Camera(private val g: JourneyGame) {
     fun jump() {
         slideFor = 0; slideAt = 0; restAt = -999
         vx = 0.0; vy = 0.0; ax = 0.0; ay = 0.0
-        uphill = 0; lastCell = -1
+        uphill = 0; lastCell = -1; aim = -1; goneX = Double.NaN
         when (kind) {
             Settings.SLIDE -> {
                 goalX = -1e9; goalY = -1e9

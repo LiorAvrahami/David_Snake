@@ -89,6 +89,8 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         for (e in game.events) {
             scene.happened(e)
             hear(e)
+            // up again he waits for the next swipe, not for the end of the last one
+            if (e.kind == "up") { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
             when (e.kind) {
                 "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed" ->
                     lab("""{"k":"${e.kind}","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes}}""")

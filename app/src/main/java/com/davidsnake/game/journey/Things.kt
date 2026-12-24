@@ -103,6 +103,10 @@ class Sheep(val homeX: Int, val homeY: Int, val plateX: Int = -1, val plateY: In
     var face = DOWN
     var alone = 0           // ticks since David was near
     var bleatAt = -9999
+    /** It is about to walk home. */
+    val restless: Boolean get() = alone > RESTLESS
+
+    companion object { const val RESTLESS = 700 }
 }
 
 /** A harp on the path. [regrow]: comes back some seconds after it was taken. */

@@ -16,6 +16,7 @@ import kotlin.math.min
  *                              Lamps are counted with the posts, from 0.
  *                              log: writes the run down, for film.js. trace=1: tells where the bot is heading
  *    camera                    how the view moves and what it shows on the way
+ *    slides [all=1] [...]      every slide of the standing view: does it come at a bad moment? ([slidesCheck])
  *
  *  All take zones=a,b,... (else those of zones.txt), and set=camera=2,wall=1,...
  *  for other settings than the usual ones ([Settings]).
@@ -30,7 +31,8 @@ fun main(args: Array<String>) {
         "map" -> mapCheck(files, "v" in opt)
         "walk" -> walk(files, opt)
         "camera" -> cameraCheck(files, opt)
-        else -> { println("map | walk | camera"); false }
+        "slides" -> slidesCheck(files, opt)
+        else -> { println("map | walk | camera | slides"); false }
     }
     if (!ok) System.exit(1)
 }
@@ -54,7 +56,11 @@ fun mapCheck(files: List<String>, verbose: Boolean = false): Boolean {
     for (b in g.buttons) floor(b.x, b.y, "button ${b.ch.name}")
     for (b in g.plates) floor(b.x, b.y, "plate ${b.ch.name}")
     for (b in g.sheep) floor(b.x, b.y, "sheep")
-    for (b in g.sheep) if (g.plates.none { it.x == b.plateX && it.y == b.plateY }) bad.add("a sheep without a plate at ${where(m, b.x, b.y)} (plate=x,y)")
+    for (s in m.specs) if (s.kind == "sheep" && s.opts["plate"] != "-" && g.sheep.first { it.homeX == s.cx(0) && it.homeY == s.cy(1) }.let { b -> g.plates.none { it.x == b.plateX && it.y == b.plateY } })
+        bad.add("a sheep without a plate at ${where(m, s.cx(0), s.cy(1))} (plate=x,y, or plate=- if it is only in the way)")
+    // out of a portal he goes on the way he went in: not over an edge
+    for (p in g.portals) for (d in 0..3) if (g.isPath(p.x - dx(d), p.y - dy(d)) && !g.isPath(p.other.x + dx(d), p.other.y + dy(d)))
+        bad.add("whoever goes into the ${p.color} portal at ${where(m, p.x, p.y)} by ${"URDL"[d]} comes out before an edge")
     for (b in g.lamps) floor(b.x, b.y, "lamp ${b.order}")
     for (b in g.stars) floor(b.x, b.y, "star")
     for (b in g.portals) floor(b.x, b.y, "portal ${b.color}")
@@ -83,16 +89,18 @@ fun mapCheck(files: List<String>, verbose: Boolean = false): Boolean {
         val from = if (b is Button) listOf(b.y * m.w + b.x)
             else m.specs.filter { it.kind == "stay" && it.zone === m.zoneAt(b.x) && it.args[2] == b.ch.name }.map { it.cy(1) * m.w + it.cx(0) }
         for (i in from) { q.addLast(i); dist[i] = 0 }
+        // through all that it opens, one after the other
+        val left = HashSet<Any>(g.gates.filter { it.ch === b.ch } + g.bridges.filter { it.ch === b.ch })
         var far = -1
-        while (q.isNotEmpty()) {
+        while (q.isNotEmpty() && left.isNotEmpty()) {
             val c = q.removeFirst(); val x = c % m.w; val y = c / m.w
-            if (g.gateOn(x, y)?.ch === b.ch || g.bridgeOn(x, y)?.ch === b.ch) { far = dist[c]!!; break }
+            for (o in listOf(g.gateOn(x, y), g.bridgeOn(x, y))) if (o != null && left.remove(o)) far = dist[c]!!
             val next = (0..3).map { Pair(x + dx(it), y + dy(it)) } + g.portals.filter { it.x == x && it.y == y }.map { Pair(it.other.x, it.other.y) }
             for ((nx, ny) in next) if (g.isPath(nx, ny) && ny * m.w + nx !in dist) { dist[ny * m.w + nx] = dist[c]!! + 1; q.addLast(ny * m.w + nx) }
         }
         val need = far * JourneyGame.STEP / 200.0
         if (verbose) println("  countdown ${m.zoneAt(b.x).name}/${b.ch.name} at ${b.x - m.zoneAt(b.x).x0},${b.y}: %.1f s, the shortest way takes %.1f s".format(b.hold / 200.0, need))
-        if (far < 0) bad.add("the countdown of ${b.ch.name} leads nowhere") else if (need * 1.15 > b.hold / 200.0) bad.add("nobody makes the countdown of ${b.ch.name}: %.1f s for %.1f s of way".format(b.hold / 200.0, need))
+        if (far < 0 || left.isNotEmpty()) bad.add("the countdown of ${b.ch.name} leads nowhere") else if (need * 1.15 > b.hold / 200.0) bad.add("nobody makes the countdown of ${b.ch.name}: %.1f s for %.1f s of way".format(b.hold / 200.0, need))
     }
     println("${m.w} x ${m.h}, ${m.zones.joinToString { "${it.name} ${it.w}" }}; way ${g.goalAt(g.startX, g.startY)} cells; " +
         "${g.lamps.count { !it.post }} lamps, ${g.lamps.count { it.post }} posts, ${g.harps.size} harps, ${g.buttons.size} buttons, ${g.gates.size} gates")
@@ -126,7 +134,7 @@ fun play(files: List<String>, seed: Int, opt: Map<String, String>): Result {
             g.tick()
             g.events.clear()
         }
-        g.lamp?.let { bot.from(it) }
+        bot.fromHere()
         bot.stepSince = g.now
     }
     val limit = (opt["limit"]?.toInt() ?: 900) * 200

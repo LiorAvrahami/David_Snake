@@ -541,9 +541,9 @@ def whale(s, way, z):
     for y in range(int(18.2 * C), int(22.8 * C)):           # her lips' edge
         if not way[y, 65 * C + 2]:
             s.a[y, 65 * C:65 * C + 3] = BLACK[:3]
-    m = s.soft(kinds(z, "tongue") | (z.xx < 61) & (z.xx > 57) & (z.yy >= 9) & (z.yy <= 10), 20) > 0.5
-    m[:, :61 * C] = False                                   # (there its tip goes on: decor)
-    w = s.win(61, 8, 70, 23)
+    m = s.soft(kinds(z, "tongue") | (z.xx >= 62) & (z.xx <= 63) & (z.yy >= 11) & (z.yy <= 13), 20) > 0.5
+    m[:int(14.9 * C)] = False                               # (there its tip goes on: decor)
+    w = s.win(61, 13, 70, 23)
     o = s.on(w)
     o.a[shift(m, 5, 9)[w] & ~m[w]] *= 0.82
     s.ring_in(m, w, 3)
@@ -551,7 +551,7 @@ def whale(s, way, z):
     o.fill(m[w] & ~dilate(~m[w], 7), shade(TONGUE, 1.07))
     p = Pic(o.w, o.h)
     y0, x0 = w[0].start, w[1].start
-    p.line([(x * C - x0, y * C - y0) for x, y in spline([(68.0, 20.5), (66.2, 20.45), (64.6, 20.1), (63.4, 19.0), (63.0, 17.2), (63.0, 12.6), (62.75, 10.9), (62.0, 10.1), (60.9, 10.0)], 0.2)], shade(TONGUE, 0.90), 4)
+    p.line([(x * C - x0, y * C - y0) for x, y in spline([(68.0, 20.5), (66.2, 20.45), (64.6, 20.1), (63.4, 19.0), (63.0, 17.2), (63.0, 14.9)], 0.2)], shade(TONGUE, 0.90), 4)
     s.paste(p, x0 + o.w / 2, y0 + o.h / 2)
     m = np.zeros_like(way)
     m[:, 76 * C:92 * C] = way[:, 76 * C:92 * C]
@@ -651,6 +651,10 @@ def on_the_bed(s):
     put(turned(art.jar((206, 122, 76)), 20), 59.6, 15.4)
     put(art.shell((250, 214, 206)), 58.4, 12.6)
     put(art.starfish(12, (250, 190, 80), 0.6), 58.3, 10.4)
+    put(art.shell((246, 222, 150)), 59.8, 7.4)
+    # the short cut
+    put(art.starfish(13, (236, 96, 110), 0.5), 62.4, 7.6)
+    put(art.crab(1), 63.8, 8.3)
     # corals at the foot of the walls, fish in them
     for i, (x, y) in enumerate(((33.7, 5.95), (39.7, 5.95), (42.2, 5.95), (45.4, 17), (53.1, 17), (56.1, 17), (45.6, 22), (50.2, 22), (40.8, 17), (35.9, 17))):
         im = art.coral([(240, 110, 120), (250, 170, 80), (190, 120, 210), (250, 206, 110)][i % 4], i + 1, 26 + i % 3 * 4)
@@ -745,6 +749,15 @@ def props(s):
         s.cell(art.boulder(88, 44, i), x, 12.0)
     s.cell(art.boulder(46, 88, 4), 44.95, 10.5)
 
+    # the atoll
+    for x, y, i in ((61, 4, 5), (65, 4, 11)):
+        s.cell(art.boulder(46, 60, i), x + 0.05, y + 0.05)
+    for x, y, i in ((60.95, 13, 4), (64.1, 13, 8)):
+        s.cell(art.boulder(48, 46, i), x, y)
+    put(art.shrub(41, 19), 82.4, 4.6)
+    put(art.boulder(42, 36, 5), 81.6, 9.3)
+    put(art.pot(), 82.6, 6.5)
+
     # the fisherman's island
     put(art.hut(), 65.05, 29.0)
     put(art.fishline(), 57.0, 33.9)
@@ -790,6 +803,7 @@ def paint():
     s.fill((n150 - 0.5 * np.clip(1 - xx / C / 5, 0, 1) > 0.60) & (xx < 91 * C), DEEP)
     isle = (s.soft(sand | land | (rocks & (z.xx > 19)) | (rocks & (z.yy > 25)), 26) + 0.22 * n40) > 0.36
     isle &= ~(dilate(lanes, 13) & ~dilate(up(sand), 30))    # the closed sea ends in water, not in a beach
+    isle &= ~((abs(xx - 57.05 * C - 5 * np.sin(yy / 31)) < 21) & (yy < 8 * C))        # and nobody could walk from the lighthouse to the atoll
     for k, c in ((58, NEAR), (30, SHOAL)):
         s.fill(dilate(isle, k // 2) & ((blur(dilate(isle, k), 14) + 0.5 * n40) > 0.5), c)
     s.waves(~isle, 1.3, 7)
@@ -820,10 +834,10 @@ def paint():
     s.fill(open_ & sea & (blur(up(bed), 5) + 0.30 * n40 > 0.27), FOAM)
     marks(s, open_ & (f < 0.02), rng, 240)
 
-    for ch, where in (("yellow", (32, 5, 44, 10)), ("green", (31, 16, 58, 27)), ("purple", (57, 8, 65, 27))):
+    for ch, where in (("yellow", (32, 5, 44, 10)), ("green", (31, 16, 58, 27)), ("purple", (57, 5, 62, 27)), ("yellow", (61, 4, 66, 11))):
         m = np.zeros_like(bed)
         a, b, c, d = where
-        m[b:d, a:c] = bed[b:d, a:c]
+        m[b:d, a + 1:c - 1] = bed[b:d, a + 1:c - 1]
         sea_bed(s, z, m, where, None, rng)
         floats(s, z, m, dict(yellow=(250, 206, 30), green=(60, 184, 92), purple=(166, 92, 222))[ch], isle)
 
@@ -832,7 +846,7 @@ def paint():
     s.a = np.where(lanes[..., None], s.a, whole)
     posts(s, 12, 22, 14, 25, "red", False)
     posts(s, 20, 29, 22, 31, "blue", True)
-    posts(s, 23, 16, 23, 17, "purple", False)
+    posts(s, 22, 16, 24, 17, "purple", False)
     posts(s, 40, 29, 41, 29, "orange", True)
     s.cell(art.bell_buoy(), 40.02, 32.27)
     ship(s, way, z)

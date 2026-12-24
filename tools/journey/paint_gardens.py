@@ -832,6 +832,37 @@ def culvert():
     return p
 
 
+def millstone():
+    """Worn out, and leaning at the wall."""
+    p = Pic(56, 58)
+    c = (190, 186, 176)
+    p.oval(8, 40, 55, 57, (0, 0, 0, 50), None)
+    p.oval(6, 4, 52, 52, shade(c, 0.66)).oval(2, 2, 48, 50, c)
+    for i in range(12):
+        a = i * math.pi / 6 + 0.1
+        p.line([(25 + 9 * math.cos(a), 26 + 9 * math.sin(a)), (25 + 21 * math.cos(a), 26 + 22 * math.sin(a))], shade(c, 0.76), 2)
+    p.d.arc([4, 4, 46, 48], 170, 290, fill=shade(c, 1.6), width=2)
+    p.disc(25, 26, 7, (74, 66, 60))
+    p.line([(36, 5), (31, 14), (35, 19)], shade(c, 0.5), 1)
+    return p
+
+
+def sheep_sign():
+    """Here is a place for a sheep."""
+    p = Pic(44, 66)
+    p.oval(16, 56, 42, 65, (0, 0, 0, 52), None)
+    p.box(19, 36, 23, 61, WOOD)
+    c = (52, 104, 206)
+    p.box(2, 2, 40, 42, c).d.rectangle([4, 4, 38, 40], outline=WHITE)
+    for x, y, r in ((21, 25, 9), (13, 22, 6), (29, 22, 6), (14, 29, 6), (28, 29, 6), (21, 18, 7), (21, 32, 6)):
+        p.d.ellipse([x - r, y - r, x + r, y + r], fill=WHITE)
+    for k in (-1, 1):
+        p.d.ellipse([21 + k * 7 - 3, 9, 21 + k * 7 + 3, 13], fill=(52, 46, 52))
+    p.d.ellipse([16, 7, 26, 19], fill=(52, 46, 52))
+    p.dot(19, 11, WHITE).dot(23, 11, WHITE)
+    return p
+
+
 def sunflower(rng, r=16):
     p = Pic(2 * r + 12, 2 * r + 44)
     x, y = r + 5, r + 4
@@ -1150,7 +1181,7 @@ def paint():
     s.fill((dry > 0.92) | (x > 117.4), SAND)
 
     # ------------------------------------------------------------- the water
-    under = gap | cells(z, (40, 14, 52, 22), (40, 8, 50, 14), (38, 24, 41, 25), (37, 17, 40, 19), (89, 16, 99, 18))
+    under = gap | cells(z, (40, 14, 52, 22), (40, 8, 50, 14), (38, 24, 41, 25), (37, 17, 40, 19), (89, 16, 98, 18), (105, 18, 108, 24))
     wet = (s.soft(under, 20) + 0.12 * n40) > 0.5
     wet &= (x < 80) | (x > 89.6)                                # it goes under the garden's wall
     s.ring(wet, 13, (100, 156, 74))
@@ -1163,8 +1194,8 @@ def paint():
     s.fill(bank & ~shift(wet, 0, 7), shade(WATER, 0.66))
 
     # --------------------------------------------------------------- the way
-    square = cells(z, (37, 8, 60, 23), (57, 8, 66, 15), (66, 7, 73, 9), (72, 1, 91, 17), (90, 15, 98, 19), (96, 30, 108, 32), (35, 24, 41, 25), (24, 28, 33, 32), (98, 20, 109, 30),
-                   (100, 9, 109, 16), (107, 12, 119, 20), (109, 14, 114, 31))
+    square = cells(z, (37, 8, 60, 23), (57, 8, 66, 15), (66, 7, 73, 9), (72, 1, 91, 17), (90, 15, 98, 19), (96, 32, 107, 34), (35, 24, 41, 25), (24, 28, 33, 32), (98, 15, 114, 32),
+                   (100, 9, 109, 16), (107, 12, 119, 20))
     way = np.where(up(square), s.soft(floor, 10), s.soft(floor, 23) + 0.03 * n40) > 0.5
     rough = 0.16 * np.clip(np.abs(y - 15.5) / 1.5 - 3, 0, 1)            # not between the fences
     way = np.where((x > 108.6) & ((y < 13) | (x > 114)), s.soft(floor, 17) + rough * n40 > 0.5, way)
@@ -1172,10 +1203,11 @@ def paint():
     rose = (x > 66) & (x < 89) & (y > 8) & (y < 33) | (x > 73.9) & (x < 89) & (y > 1.9) & (y < 9) | (x > 59) & (x < 64) & (y > 10) & (y < 15)
     isle = up(cells(z, (37, 8, 55, 23)))
     planks = up(cells(z, (36, 24, 40, 25)))
-    deck = (x > 90) & (x < 98) & (y > 15.7) & (y < 19.2)            # over the mill's brook
+    planks |= up(cells(z, (105, 22, 108, 22)))                      # and the footbridge over the mill's pond
+    deck = (x > 90) & (x < 98) & (y > 15.7) & (y < 19.2)            # over its brook
 
     hedge_garden(s, way, floor, rng)
-    lake(s, way, wet, isle, planks, rng)
+    lake(s, way, wet, isle, planks & (x < 60), rng)
     kitchen(s, way, rng)
     rose_garden(s, way, rose, rng)
     mill(s, way, wet, deck, rng)
@@ -1209,29 +1241,33 @@ def surface(s, way, rose, isle, planks, deck, n40, n150, rng):
         s.a[m & (k // 16 % 2 == 0)] = (196, 146, 90)
         s.a[m & (k % 16 == 0)] = (120, 80, 46)
     # the farm, from the brook on: trodden earth
-    farm = way & ((x > 90) & (y > 17) | (x > 98.5)) & ~deck
+    farm = way & ((x > 90) & (y > 17) | (x > 98.5)) & ~deck & ~planks
     s.fill(farm, EARTH)
     s.fill(farm & (n150 > 0.57), shade(EARTH, 0.95))
     # the sheep's pen and their meadow, bare where all of them pass
     edge = 2.4 * n40
-    pen = np.minimum(np.minimum(x - 98, 109.4 + edge - x), np.minimum(y - 20, 30.1 + 0.6 * edge - y))
+    pen = np.minimum(np.minimum(x - 102.8 - 0.7 * edge, 114 - x), np.minimum(y - 25, 31.2 + 0.6 * edge - y))
     lea = np.minimum(108.8 + 2 * edge + 0.35 * (9 - y) - x, 15.4 - y)
     green = farm & (np.maximum(pen, lea) > 0)
     s.fill(green, MEAD)
     s.fill(green & (n150 > 0.55), shade(MEAD, 0.955))
     s.a[dilate(green, 2) & farm & ~green] = shade(EARTH, 0.88)
+    # the miller's yard: worn flagstones
+    yard = way & (x > 98) & (x < 105) & (y > 15) & (y < 25)
+    s.fill(yard, s.bricks((232, 216, 184), 64, 32, 0.88, 0.04))
+    s.fill(yard & (n150 > 0.62), s.bricks((224, 206, 172), 64, 32, 0.88, 0.04))
     # sand: none yet on the way up from the sheep
     lane = np.clip((y - 11) / 5, 0, 1) * np.clip((115.2 - x) / 2.2 + 0.6 * n40, 0, 1)
     sand = way & (((x - 108) / 7 + 0.8 * n40 - lane > 0.5) | (x > 117))
     s.fill(sand, TRACK)
     s.fill(sand & (n150 - 0.3 * np.clip((x - 117.2) / 2.2, 0, 1) > 0.57), (247, 234, 204))      # plain where the desert begins
     # a kerb where one ends and another begins
-    for m, c in ((isle, (196, 180, 152)), (rose, (212, 178, 142)), (planks | deck, (120, 80, 46))):
+    for m, c in ((isle, (196, 180, 152)), (rose, (212, 178, 142)), (yard, (196, 176, 142)), (planks | deck, (120, 80, 46))):
         k = way & m & dilate(way & ~m, 5)
         s.fill(k, c)
         s.a[way & ~m & dilate(k, 2)] *= 0.80
     # its edge, trodden less
-    plain = way & ~isle & ~rose & ~planks & ~deck & (x > 4)
+    plain = way & ~isle & ~rose & ~planks & ~deck & ~yard & (x > 4)
     s.a[plain & dilate(~way, 5)] *= 0.94
     # pebbles; and blades and daisies where the sheep graze
     ys, xs = np.nonzero(plain[::4, ::4])
@@ -1256,7 +1292,7 @@ def surface(s, way, rose, isle, planks, deck, n40, n150, rng):
         else:
             s.a[v:v + r, u:u + r + 1] = c * 0.88
     # wheels have gone this way: up from the sheep, and out
-    ruts(s, way, spline([(108.2, 28.4), (110.4, 28.0), (111.5, 26.4), (111.5, 22), (111.5, 15.6), (112.2, 12.9), (114.3, 11.8), (116.2, 13.3), (116.5, 18.4), (117.4, 21.0), (118.9, 21.5)]))
+    ruts(s, way, spline([(112.4, 24.6), (112.5, 22), (112.5, 15.6), (112.9, 12.9), (114.3, 11.8), (116.2, 13.3), (116.5, 18.4), (117.4, 21.0), (118.9, 21.5)]))
     # walls and hedges throw a little shade on it
     s.drop(~way & ~(isle | planks | deck), way, 0, 8, 0.13)
 
@@ -1527,35 +1563,60 @@ def mill(s, way, wet, deck, rng):
         for u in (91.86, 97.14):
             s.put(pile(), u, v)
     s.put(culvert(), 90.12, 17.5)
+    s.put(culvert().im.transpose(Image.Transpose.FLIP_LEFT_RIGHT), 98.76, 17.5)      # here it comes out from under the yard
     s.put(millhouse(rng), 98.72, 14.35)
     for u, v in ((99.95, 15.1), (100.2, 15.42)):
         s.put(sack(), u, v, False)
-    pink, white, sun = (250, 170, 200), (252, 250, 250), (250, 224, 110)
-    for u, v, f, r in ((101.6, 18.6, None, 14), (102.4, 19.2, pink, 14), (107.4, 17.2, None, 15), (106.9, 18.3, white, 14), (108.2, 18.4, None, 11)):
+
+    # the pond: a wall holds up the way on its north side, posts the footbridge
+    w = s.win(104, 16, 111, 26)
+    o, m = s.on(w), way[w]
+    xx, yy = o.grid()
+    side = shift(m & (o.y < 18.5), 0, 14) & ~m & (o.x > 105) & (o.x < 109)
+    o.fill(shift(side, 0, 12) & wet[w] & ~m & ~side, shade(WATER, 0.70))
+    o.fill(shift(side, 0, 3) & ~m & ~side & (o.y > 18), BLACK[:3])
+    o.fill(side, (176, 162, 136))
+    o.a[side & ((xx + (yy // 7 % 2) * 12) % 24 == 0)] = (120, 108, 90)
+    o.a[side & (yy % 7 == 0)] = (136, 122, 102)
+    o.fill(shift(m & (o.y > 21.8) & (o.x < 109), 3, 12) & wet[w] & ~m, shade(WATER, 0.70))
+    for u in (105.35, 107.0, 108.65):
+        for v in (22.0, 23.06):
+            s.put(pile(), u, v)
+    pink, white = (250, 170, 200), (252, 250, 250)
+    for u, v, f, r in ((105.5, 18.95, None, 14), (106.2, 19.35, pink, 14), (108.5, 20.8, None, 15), (107.9, 21.35, white, 13), (105.55, 23.85, None, 13), (106.35, 24.35, pink, 13), (108.35, 24.3, white, 12)):
         s.put(lily(rng, f, r), u, v)
-    for u, v in ((103.0, 15.95), (108.3, 16.3), (101.9, 19.9), (97.75, 19.45)):
+    for u, v in ((105.3, 20.9), (108.75, 19.1), (107.5, 24.15)):
         s.put(reeds(rng), u, v)
-    s.put(rock(rng, 30, 24), 105.9, 19.95)
+
+    # beside the yard: an old millstone and flour, and the donkey that has to carry it
+    s.put(millstone(), 97.95, 19.95)
+    s.put(sack(), 98.15, 20.95, False)
+    s.put(sack(), 97.75, 21.2, False)
+    s.take(97, 21, 98, 24)
     # sunflowers along the wall
-    for i, (u, v) in enumerate(((90.75, 20.3), (91.35, 21.2), (90.7, 22.1), (91.2, 23.1), (90.6, 24.2), (91.0, 25.3), (90.6, 26.4), (90.95, 27.5), (90.55, 28.6), (90.95, 29.7), (90.6, 30.8))):
+    for i, (u, v) in enumerate(((90.75, 20.3), (91.35, 21.2), (90.7, 22.1), (91.2, 23.1), (90.6, 24.2), (91.0, 25.3), (90.6, 26.4), (90.95, 27.5), (90.55, 28.6), (90.95, 29.7), (90.6, 30.8), (90.95, 31.9), (90.6, 33.0))):
         s.put(sunflower(rng, 15 + i * 7 % 5), u, v)
 
 
 def meadow(s, way, rng):
     """Sheep, hay, a dog off duty, and a goat where goats like to be."""
-    s.fence([(97.3, 32.42), (106.4, 32.42), (106.4, 30.62), (105.2, 30.62)])
-    s.fence([(98.7, 30.62), (103.8, 30.62)])
-    s.fence([(98.7, 30.62), (98.7, 20.74), (109.6, 20.74), (109.6, 26.5)])
-    s.fence([(109.6, 20.74), (109.6, 15.52), (100.62, 15.52), (100.62, 9.6)])
-    s.fence([(106.4, 30.62), (113.4, 30.62), (113.4, 16.5), (114.62, 16.5)])
+    # the lane, the lawn with the way out on its left, the yard, and the way on
+    s.fence([(97.3, 34.42), (106.4, 34.42), (106.4, 32.62), (105.2, 32.62)])
+    s.fence([(98.7, 32.62), (103.8, 32.62)])
+    s.fence([(98.7, 32.62), (98.7, 19.5)])
+    s.fence([(102.6, 28.7), (102.6, 25.74), (113.5, 25.74), (113.5, 32.62), (106.4, 32.62)])
+    s.fence([(110.6, 21.7), (110.6, 15.62), (100.62, 15.62), (100.62, 9.6)])
+    s.fence([(114.6, 25.0), (114.6, 16.5)])
     s.fence([(118.4, 16.5), (118.4, 9.5), (116.3, 7.35), (112.9, 5.5), (112.5, 3.0), (113.6, 0.2)])
-    s.put(trough(), 107.3, 31.7)
-    s.put(trough(), 100.1, 19.9)
-    s.put(kennel(), 110.3, 32.0)
-    s.put(hay(rng), 114.75, 24.95)
+    s.put(trough(), 107.3, 33.7)
+    s.put(trough(), 113.3, 25.08)                  # (not under the wires)
+    s.put(trough(), 109.58, 24.68)
+    s.put(sheep_sign(), 110.68, 24.42)
+    s.put(kennel(), 109.2, 34.0)
+    s.put(hay(rng), 114.75, 26.75)
     s.put(hay(rng), 115.85, 25.5)
-    s.put(wagon(rng), 116.3, 27.2)
-    s.put(hut(), 115.9, 31.0)
+    s.put(wagon(rng), 116.3, 27.6)
+    s.put(hut(), 115.9, 31.3)
     # apples, with a ladder, and the king's word to whoever leaves his garden
     for u, v, r in ((103.35, 11.45, 41), (105.05, 11.3, 37), (106.72, 11.5, 41)):
         s.put(tree(rng, r, (104, 164, 72), (214, 48, 52), 16), u, v)
@@ -1563,7 +1624,7 @@ def meadow(s, way, rng):
     s.put(basket(rng, (206, 44, 60)), 105.7, 12.45)
     s.put(wanted(), 98.9, 3.3)
     for u, v, r, c in ((102.4, 1.0, 46, (74, 142, 74)), (106.4, 0.9, 48, (100, 160, 72)), (110.3, 1.0, 42, (112, 166, 80)),
-                       (92.6, 33.9, 48, (84, 150, 70)), (97.0, 34.2, 42, (100, 160, 72)), (101.4, 34.1, 48, (74, 142, 74)), (106.2, 34.3, 42, (112, 166, 80))):
+                       (92.6, 35.6, 44, (84, 150, 70)), (96.4, 35.7, 40, (100, 160, 72)), (100.6, 35.6, 42, (74, 142, 74)), (104.6, 35.7, 40, (112, 166, 80)), (113.7, 34.7, 40, (100, 160, 72))):
         s.put(tree(rng, r, c), u, v)
     s.put(stump(rng), 98.6, 6.1)
     s.put(well(rng), 99.05, 11.25)
@@ -1572,7 +1633,7 @@ def meadow(s, way, rng):
 
 
 def sands(s, way, rng):
-    for u, v, a, b in ((115.6, 5.6, 56, 44), (116.7, 6.4, 30, 24), (114.0, 22.4, 40, 32), (114.1, 17.4, 32, 26), (117.8, 33.6, 36, 28)):
+    for u, v, a, b in ((115.6, 5.6, 56, 44), (116.7, 6.4, 30, 24), (117.8, 33.6, 36, 28)):
         s.put(rock(rng, a, b, (206, 176, 130)), u, v)
 
 
@@ -1596,8 +1657,17 @@ def marks(s, way, rng):
         a[m] = (*dull, 255)
         a[art.grown(m) & ~m] = (*shade(line, 0.86), 255)
         s.paste(art.picture(a), (u + 0.5) * C, (v + 0.5) * C)
+    # hay before the mill's gate: so that is where one likes to stand
+    p = Pic(C, C)
+    for _ in range(44):
+        a, r = rng.uniform(0, 6.28), 19 * math.sqrt(rng.random())
+        u, v, b = C / 2 + r * math.cos(a), C / 2 + r * math.sin(a), a + rng.uniform(-0.7, 0.7)
+        p.line([(u - 5 * math.cos(b), v - 5 * math.sin(b)), (u + 5 * math.cos(b), v + 5 * math.sin(b))], shade((236, 204, 108), [0.72, 1.0, 1.4][int(rng.integers(0, 3))]), 2)
+    for u, v in ((7, 10), (39, 8), (42, 38), (8, 40)):
+        art.blossom(p, u, v, WHITE, 3)
+    s.paste(p, 109.5 * C, 22.5 * C)
     # hooves
-    for u0, v0, u1, v1, n in ((99.5, 21.5, 108.5, 29.5, 70), (97.2, 31.2, 105, 31.8, 22), (110.2, 15.5, 112.8, 29.5, 26), (92.6, 20, 97, 31, 22), (101.2, 5.4, 101.8, 14.5, 22), (99.5, 6, 104, 9.6, 16)):
+    for u0, v0, u1, v1, n in ((103.5, 26.5, 112.5, 31.5, 60), (99.4, 26.5, 101.6, 31.5, 14), (97.2, 33.2, 105, 33.8, 22), (99.4, 16.5, 104.6, 24.6, 30), (109.2, 18, 109.8, 21.6, 5), (92.6, 20, 97, 33, 24), (101.2, 5.4, 101.8, 14.5, 22), (99.5, 6, 104, 9.6, 16)):
         for _ in range(n):
             u, v = rng.uniform(u0, u1) * C, rng.uniform(v0, v1) * C
             if way[int(v), int(u)] and way[int(v) - 8, int(u)]:
@@ -1612,7 +1682,7 @@ def strewn(s, way, wet, dry, solid, rng):
     x, y = s.x, s.y
     cell = lambda m: m[C // 2::C, C // 2::C]
     shore = wet.reshape(s.z.h, C, s.z.w, C).mean((1, 3)) > 0.01
-    wild = ~shore & cell(~((x > 3) & (x < 28.6)) & ~((x > 65.7) & (x < 90) & (y > 8) & (y < 33.5)) & ~((x > 57.4) & (x < 65.7) & (y > 21)))
+    wild = ~shore & cell(x > 1) & cell(~((x > 3) & (x < 28.6)) & ~((x > 65.7) & (x < 90) & (y > 8) & (y < 33.5)) & ~((x > 57.4) & (x < 65.7) & (y > 21)))
     green = solid & wild & cell(dry < 0.3)
     sand = solid & cell((dry > 0.6) & (x < 118.6))
 

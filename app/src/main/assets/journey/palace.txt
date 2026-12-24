@@ -107,6 +107,7 @@ way 118 17
 harp 96 30
 harp 102 28
 attack 91 24 105 34 every=2.6 max=1 lead=2-6 along=0.2 first=1
+frame 89 25 105 33 99.5 26
 harp 102 12 regrow
 harp 98 17 regrow
 harp 107 17 regrow
