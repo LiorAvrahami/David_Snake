@@ -26,13 +26,16 @@ const srv = http.createServer((q, r) => {
   const [log, out, range, cols, scale] = [fs.readFileSync(process.argv[2], 'utf8'), process.argv[3], process.argv[4], +(process.argv[5] || 3), +(process.argv[6] || 0.6)];
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch();
-  const W = Math.round(914 * scale), H = Math.round(411 * scale);
+  // the picture has the run's own shape
+  const view = log.split('\n').filter(l => l.includes('"k":"run"')).map(l => JSON.parse(l).view)[+(process.env.RUN || 1) - 1];
+  const H = Math.round(411 * scale), W = Math.round(H * view[0] / view[1]);
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   p.on('pageerror', e => console.log('ERROR', e.message));
   const zones = process.env.ZONES ? '?zones=' + process.env.ZONES : '';
   await p.goto(`http://localhost:${srv.address().port}/${zones}`);
   await p.waitForFunction(() => window.show, null, { timeout: 20000 });
   await p.evaluate(([l, n]) => { window.s = show(l, n); }, [log, (+process.env.RUN || 1) - 1]);
+  if (await p.evaluate(() => s.strange)) console.log('WARNING: this run was played on other zones than the present ones, so these pictures do not show what happened (take the zones of its version: ASSETS=)');
   const end = await p.evaluate(() => s.end / 200) + 8;                 // and what comes after the last turn (the end card)
   const [kind, span] = range.includes('@') ? range.split('@') : [null, range];
   const [a, z, step] = span.split(':').map(Number);

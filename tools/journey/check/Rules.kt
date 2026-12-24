@@ -259,6 +259,9 @@ private fun sea() {
     expect("the way through the sea is under water", false, w.g.open(6, 1))
     w.cells(5.0); w.cells(6.0)
     expect("it parts in time and he gets across", true, w.g.ox >= 11)
+    val open = w.seen.first { it.kind == "seaOpen" }
+    expect("it is heard from its near end", "5.0 1.0", "${open.x} ${open.y}")
+    expect("... and not from another world", 0.0, Sounds.of(open, 40.0).maxOf { it.volume })
     w.ms(4000)
     expect("then it closes", false, w.g.open(6, 1))
     val s = World("@..........\n    .......\n    .......", "button teal1 3 1\nsea teal1 5 1 9 3 5 1 hold=1.0 close=0.15", notes = 6)
@@ -319,6 +322,12 @@ private fun zones() {
     val old = JourneyGame(JourneyMap.load(listOf(zone("a", "start 1 8 R\nlamp 1 8 R\nlamp 20 8 R\ncrown 39 8"))), 1, VW, VH)
     old.begin(7)
     expect("a lamp from a version that had more is the last one", "20 1", "${old.ox} ${old.lamp?.order}")
+    val mid = JourneyGame(JourneyMap.load(listOf(zone("a", "start 1 8 R\nlamp 1 8 R\nbutton red1 3 8\ngate red1 5 8 5 8\n" +
+        "gong blue1 7 8\nbridge blue1 9 8 11 8 R\nplate teal1 13 8\ngate teal1 14 8 14 8\nlamp 20 8 R\nbutton red2 30 8\ngate red2 25 8 25 8\ncrown 39 8"))), 1, VW, VH)
+    mid.begin(1, 0)
+    repeat(60) { mid.tick() }
+    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true false false 3.0",
+        mid.gates.joinToString(" ") { "${it.target}" } + " ${mid.bridges[0].out}")
 }
 
 private fun replays() {
@@ -351,6 +360,30 @@ private fun replays() {
         s.end("left")
         return "${s.game.now} ${s.game.headX} ${s.game.headY} ${s.game.notes} ${s.game.harpsTaken} ${s.game.hits}"
     }
+    // a swipe much too early, and the same one again while it still waits
+    val lane = "name: a\ntitle: a|a\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y == 8) ".".repeat(40) else if (y in 9..12) " ".repeat(16) + "." + " ".repeat(23) else " ".repeat(40) }.joinToString("\n") +
+        "\nthings:\nstart 2 8 R\nlamp 2 8 R\ncrown 39 8\n"
+    fun early(vararg before: Int): Int {                 // swipes down begun so many ms before he is at the opening
+        val s = JourneySession(listOf(lane), 1, 2.2, -1, "test", "now") {}
+        s.turn(RIGHT, "key")
+        val there = 14 * JourneyGame.STEP * JourneyGame.TICK_MS
+        var t = 0L
+        while (t < there + 400) {
+            t += 8
+            for (b in before) {
+                val k = (t - (there - b)) / 8            // 70 dp in 90 ms
+                if (k == 0L) s.down(t, 600f, 200f)
+                else if (k in 1..11) s.move(t, 600f, 200f + 6.4f * k)
+                else if (k == 12L) s.up(t, 600f, 270f)
+            }
+            if (t % 16 == 0L) s.frame(16.0) {}
+        }
+        return s.game.dir
+    }
+    expect("a swipe a little early waits for the opening", DOWN, early(250))
+    expect("one half a second early does not", RIGHT, early(470))
+    expect("unless he swipes once more on the way", DOWN, early(470, 250))
+
     val runs = listOf(play(5, UP, RIGHT, DOWN, RIGHT), play(6, RIGHT, UP, LEFT))
     expect("a swipe the way he faces sets him off", 7, file.count { "\"k\":\"turn\"" in it })
     for ((i, want) in runs.withIndex()) {

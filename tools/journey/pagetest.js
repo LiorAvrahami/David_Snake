@@ -23,14 +23,16 @@ const expect = (name, want, got) => {
 };
 const DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }, NAMES = ['up', 'right', 'down', 'left'];
 
-/** A page of the game in a window of [w] x [h], with what the tests need. */
-async function open(b, w, h, touch, query = '') {
+/** A page of the game in a window of [w] x [h], with what the tests need.
+ *  [before] sees the page before the game is loaded. */
+async function open(b, w, h, touch, before = null) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2.625 : 1, permissions: ['clipboard-read', 'clipboard-write'] });
   const p = await c.newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', e => { failed++; console.log('FAIL page error:', e.message); });
-  p.on('console', m => { if (m.type() === 'error') { failed++; console.log('FAIL console:', m.text()); } });
-  await p.goto(`http://localhost:${srv.address().port}/?seed=3${query}`);
+  if (before) await before(p);
+  else p.on('console', m => { if (m.type() === 'error') { failed++; console.log('FAIL console:', m.text()); } });
+  await p.goto(`http://localhost:${srv.address().port}/?seed=3`);
   await p.waitForFunction(() => window.run && window.run.ready(), null, { timeout: 20000 });
   const cdp = await c.newCDPSession(p);
   let t = 0;
@@ -47,8 +49,13 @@ async function open(b, w, h, touch, query = '') {
       const [dx, dy] = DIRS[d];
       await g.touch('touchStart', [...held, [9, x, y]]);
       for (let i = 1; i <= 7; i++) { await g.touch('touchMove', [...held, [9, x + dx * px * i / 7, y + dy * px * i / 7]]); await p.waitForTimeout(4); }
-      await g.touch('touchEnd', held);
+      await g.touch('touchEnd', [[9, x + dx * px, y + dy * px]]);        // the points of a touchEnd are the ones lifted
       await p.waitForTimeout(40);
+    },
+    /** A mouse dragged to the right within 80 ms, however long the computer takes over it. */
+    drag: async (x, y, to) => {
+      const t0 = Date.now() / 1000, m = (type, x, i) => cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: t0 + i / 100 });
+      await m('mousePressed', x, 0); for (let i = 1; i <= 8; i++) await m('mouseMoved', x + (to - x) * i / 8, i); await m('mouseReleased', to, 9);
     },
     turns: async () => (await p.evaluate(() => run.log())).split('\n').filter(l => l.includes('"k":"turn"')).map(l => NAMES[JSON.parse(l).d]),
     now: () => p.evaluate(() => run.peek()[3]),
@@ -78,7 +85,7 @@ async function phone(b) {
   const palm = [[1, 880, 390]];
   await g.touch('touchStart', palm);
   for (const d of ['right', 'down', 'left']) { await g.swipe(d, 650, 200, 70, palm); await g.p.waitForTimeout(120); }
-  await g.touch('touchEnd', []);
+  await g.touch('touchEnd', palm);
   expect('a resting palm changes nothing', ['right', 'down', 'left'], (await g.turns()).slice(4));
   // one long finger that never lifts: right, up
   await g.touch('touchStart', [[1, 600, 250]]);
@@ -106,12 +113,13 @@ async function phone(b) {
   const log = await g.p.evaluate(() => navigator.clipboard.readText());
   expect('the log is copied', [true, true], [log.startsWith('{"k":"run"'), log.includes('"k":"stroke"')]);
   await g.tap('#play');
+  await g.p.waitForFunction(() => !document.getElementById('bar').hidden);      // it goes back to full screen first
   await g.p.waitForTimeout(200);
   expect('and goes on', true, await g.now() > n);
   // a double tap marks the moment
   for (let i = 0; i < 2; i++) { await g.touch('touchStart', [[1, 500, 200]], 120); await g.touch('touchEnd', [], 30); }
   await g.p.waitForTimeout(80);
-  expect('a double tap marks', 1, await g.p.evaluate(() => run.marks));
+  expect('a double tap marks, and says so', [1, 'Marked'], await g.p.evaluate(() => [run.marks, document.getElementById('say').textContent]));
   // the browser takes the touch away (a notification): the finger is gone
   await g.touch('touchStart', [[1, 600, 200]]); await g.touch('touchCancel', []); await g.p.waitForTimeout(30);
   const k = (await g.turns()).length;
@@ -143,7 +151,7 @@ async function desk(b) {
     await g.p.waitForFunction(() => !document.getElementById('bar').hidden);
     for (const k of ['ArrowRight', 'ArrowDown', 'a', 'w']) { await g.p.keyboard.press(k); await g.p.waitForTimeout(150); }
     expect(`${w}x${h}: keys turn`, ['right', 'down', 'left', 'up'], await g.turns());
-    await g.p.mouse.move(600, 300); await g.p.mouse.down(); await g.p.mouse.move(700, 300, { steps: 8 }); await g.p.mouse.up();
+    await g.drag(600, 300, 700);
     for (let i = 0; i < 20 && (await g.turns()).pop() !== 'right'; i++) await g.p.waitForTimeout(50);      // a busy computer's frames come late
     expect(`${w}x${h}: a dragged mouse turns`, 'right', (await g.turns()).pop());
     await g.p.keyboard.press('Escape');
@@ -153,6 +161,59 @@ async function desk(b) {
     await g.shot(`desk_${w}`);
     await g.c.close();
   }
+}
+
+/** Windows and moments of an odd kind. */
+async function odd(b) {
+  const title = g => g.p.evaluate(() => document.getElementById('menu').hidden ? 'playing' : document.getElementById('title').textContent);
+  const play = async g => {
+    await g.p.click('#play');
+    await g.p.waitForFunction(() => !document.getElementById('bar').hidden);
+  };
+  // a phone in the browser's own bars: longer than the picture, with borders beside it
+  const g = await open(b, 844, 280, true);
+  await play(g);
+  for (const [d, x] of [['right', 40], ['down', 810], ['left', 810]]) { await g.swipe(d, x, 110); await g.p.waitForTimeout(120); }
+  expect('swipes beside the picture count', ['right', 'down', 'left'], await g.turns());
+  // a thumb lies on the picture, another finger pauses
+  const r = await g.p.locator('#pause').boundingBox(), two = [2, r.x + r.width / 2, r.y + r.height / 2];
+  await g.touch('touchStart', [[1, 300, 150]]); await g.touch('touchStart', [[1, 300, 150], two]); await g.touch('touchEnd', [two]);
+  await g.p.waitForTimeout(60);
+  expect('a second finger pauses', 'Paused', await title(g));
+  await g.c.close();
+
+  // a pane taller than wide on a computer: nobody turns a monitor
+  const d = await open(b, 720, 860, false);
+  const box = await d.p.locator('#stage').boundingBox();
+  expect('the picture stands upright on a computer', [720, 480], [box.width, box.height].map(Math.round));
+  await play(d);
+  await d.p.keyboard.down('Escape');
+  for (let i = 0; i < 3; i++) { await d.p.waitForTimeout(40); await d.p.keyboard.down('Escape'); }      // held: the key repeats
+  await d.p.keyboard.up('Escape');
+  expect('Escape held only pauses', 'Paused', await title(d));
+  await d.p.keyboard.press('Escape');
+  await d.p.waitForTimeout(700);
+  expect('(it goes on)', 'playing', await title(d));
+  await d.p.evaluate(() => dispatchEvent(new Event('blur')));
+  expect('somewhere else is clicked: it pauses', 'Paused', await title(d));
+  await d.c.close();
+
+  // the network fails for a moment; the frame has no size at first
+  let lost = 0;
+  const n = await open(b, 914, 411, false, async p => {
+    await p.route('**/palace_1.png', route => lost++ ? route.continue() : route.abort());
+    await p.addInitScript(() => { for (const k of ['innerWidth', 'innerHeight']) { const f = Object.getOwnPropertyDescriptor(window, k).get; Object.defineProperty(window, k, { configurable: true, get: () => window.shown ? f.call(window) : 0 }); } setTimeout(() => { window.shown = true; dispatchEvent(new Event('resize')); }, 900); });
+  });
+  await n.p.waitForTimeout(200);
+  expect('a picture that failed to load is asked for again', 2, lost);
+  expect('a frame shown late gets its picture', [914, 411], await n.p.locator('#stage').boundingBox().then(b => [b.width, b.height].map(Math.round)));
+  await n.c.close();
+  const f = await b.newPage();
+  await f.route('**/sky.txt', route => route.fulfill({ status: 503, body: 'busy' }));
+  await f.goto(`http://localhost:${srv.address().port}/`);
+  await f.waitForFunction(() => !document.getElementById('play').disabled);
+  expect('a file that is missing is told', 'Loading failed. Try again', await f.textContent('#play'));
+  await f.close();
 }
 
 /** A first swipe the way David faces; and the recordings outlive a reload. */
@@ -197,7 +258,7 @@ async function sounds(b) {
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  await Promise.all([phone, upright, desk, again, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, odd, again, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

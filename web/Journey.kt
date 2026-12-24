@@ -51,12 +51,18 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
         if (i in slices) return slices[i]
         val name = sliceName(i) ?: return null
         val im = js("new Image()")
+        val again = { js("setTimeout")({ if (slices[i] === im) slices.remove(i) }, 1000) }       // keep() asks for it once more
+        im.onerror = again
+        if (bitmaps) im.onload = { js("createImageBitmap")(im).then({ b: dynamic -> if (slices[i] === im) slices[i] = b else b.close() }, again) }
         im.src = url(name)
         slices[i] = im
         return im
     }
 
-    private fun loaded(im: dynamic): Boolean = im != null && im.complete == true && im.naturalWidth > 0
+    private val bitmaps: Boolean = js("typeof createImageBitmap === 'function'")
+    /** With bitmaps: only once it is unpacked (that takes a frame or two, and happens beside the game). */
+    private fun loaded(im: dynamic): Boolean =
+        im != null && (if (bitmaps) im.src == undefined else im.complete == true && im.naturalWidth > 0)
 
     override fun slice(i: Int, x: Float): Boolean {
         val im = load(i)
@@ -68,7 +74,7 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
     /** Keeps the slices from [a] to [b] at hand and lets the far ones go. */
     fun keep(a: Int, b: Int) {
         for (i in a..b) load(i)
-        for (i in slices.keys.toList()) if (i < a - 1 || i > b + 1) slices.remove(i)
+        for (i in slices.keys.toList()) if (i < a - 1 || i > b + 1) { val old = slices.remove(i); if (bitmaps && loaded(old)) old.close() }
     }
 
     fun ready(a: Int, b: Int): Boolean = (a..b).all { i -> sliceName(i) == null || loaded(slices[i]) }
@@ -120,6 +126,7 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
     private val scene = Scene(game)
     private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also { it.sliceName = { i -> game.map.sliceName(i) } }
     val end: Int = replay.end
+    val strange: Boolean = replay.strange
 
     fun to(tick: Int) {
         while (game.now < tick) {

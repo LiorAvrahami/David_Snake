@@ -148,8 +148,8 @@ object Sounds {
             "starOff" -> listOf(Play("bell", 0.15, 0.5))
             "portal" -> listOf(Play("sweep", 0.35))
             "harpBack" -> listOf(Play("pluck", 0.12 * near, 2.0))
-            "seaOpen" -> listOf(Play("wave", 1.0), Play("rumble", 0.8, 0.6))
-            "seaShut" -> listOf(Play("wave", 0.5))
+            "seaOpen" -> min(1.0, 1.5 * near).let { listOf(Play("wave", it), Play("rumble", 0.8 * it, 0.6)) }
+            "seaShut" -> listOf(Play("wave", 0.5 * near))
             "crown" -> strum(0, intArrayOf(0, 2, 4, 7, 4, 7, 9, 11, 14), 0.13, 0.9)
             else -> emptyList()
         }

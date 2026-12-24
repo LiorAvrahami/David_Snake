@@ -126,7 +126,7 @@ fun play(files: List<String>, seed: Int, opt: Map<String, String>): Result {
     if (!ok && stuck == "") stuck = "out of time at ${where(g.map, g.ox, g.oy)}, way point ${bot.step}: ${bot.way.getOrNull(bot.step)?.line}"
     opt["log"]?.let { f ->
         File(if (opt["seeds"] == null || opt["seeds"] == "1") f else "$f.$seed").writeText(
-            """{"k":"run","v":1,"app":"bot","wall":"","seed":$seed,"view":[${g.viewW},${g.viewH}],"at":$at,"notes":${opt["notes"] ?: -1}}""" + "\n" +
+            """{"k":"run","v":1,"app":"bot","wall":"","seed":$seed,"view":[${g.viewW},${g.viewH}],"at":$at,"notes":${opt["notes"] ?: -1},"zones":"${JourneyMap.sum(files)}"}""" + "\n" +
                 bot.log.joinToString("\n") + "\n" + """{"k":"end","n":${g.now}}""" + "\n")
     }
     return Result(seed, ok, g.playTicks, hits, falls, stuck, g.notes, lamps, turns)
@@ -211,5 +211,17 @@ fun cameraCheck(files: List<String>, opt: Map<String, String>): Boolean {
     for ((n, s) in rushes.sortedByDescending { it.first }.take(12)) println("  faster than 7 cells/s for %.1f s: $s".format(n / 200.0))
     val a = ahead.sorted()
     println("cells of the way in view ahead: least ${a[0]}, 5% ${a[a.size / 20]}, median ${a[a.size / 2]}")
-    return true
+    // where the resting view would cut him off, in windows of every shape a run can have
+    var ok = true
+    for (aspect in listOf(1.5, 1.6, 1.778, 2.0, 2.2224, 2.4)) {
+        val v = game(files, 1, mapOf("aspect" to "$aspect"))
+        val cut = ArrayList<String>()
+        for (y in 0 until v.map.h) for (x in 0 until v.map.w) if (v.isPath(x, y)) {
+            val l = v.camera.focusX(x, y) - Camera.ANCHOR * v.viewW; val t = v.camera.focusY(x, y) - v.viewH / 2
+            if (x - l < 0.4 || x - l > v.viewW - 0.4 || y - t < 0.4 || y - t > v.viewH - 0.4) cut.add(where(v.map, x, y))
+        }
+        if (cut.isNotEmpty()) println("a window of $aspect : 1 cuts him off at ${cut.size} cells: ${cut.take(6).joinToString("; ")}")
+        if (cut.isNotEmpty()) ok = false
+    }
+    return ok
 }

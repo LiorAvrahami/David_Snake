@@ -53,7 +53,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     private var over = false
 
     init {
-        lab("""{"k":"run","v":1,"app":"$version","wall":"$wall","seed":$seed,"view":[${game.viewW},${game.viewH}],"at":$at}""")
+        lab("""{"k":"run","v":1,"app":"$version","wall":"$wall","seed":$seed,"view":[${game.viewW},${game.viewH}],"at":$at,"zones":"${JourneyMap.sum(files)}"}""")
         game.begin(at)
     }
 
@@ -92,6 +92,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
 
     /** A turn from a key, or from a recognized swipe. */
     fun turn(d: Int, by: String) {
+        told = true
         lab("""{"k":"turn","n":${game.now},"d":$d,"by":"$by"}""")
         game.turn(d)
     }
@@ -106,6 +107,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     // ------------------------------------------------------------ the finger
 
     private var inStroke = false
+    private var told = false                 // this finger has made a turn
     private var t0 = 0L
     private var n0 = 0
     private var x0 = 0f
@@ -133,6 +135,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     /** Positions in dp, times in ms. */
     fun down(t: Long, x: Float, y: Float) {
         inStroke = true
+        told = false
         t0 = t; n0 = game.now; x0 = x; y0 = y; far = 0f; lastT = t; ptT = t
         pts.setLength(0)
         point(t, x, y)
@@ -145,6 +148,10 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         lastT = t
         point(t, x, y)
         for (c in recognizer.move(t, x, y, info)) turn(c.dir, "swipe")
+        // the same swipe again while its turn still waits is nothing new to
+        // the reader, but the turn waits on
+        val d = game.intendedDir
+        if (!told && d != game.dir && (x - x0) * dx(d) + (y - y0) * dy(d) > SET_OFF_DP) turn(d, "swipe")
     }
 
     fun up(tIn: Long, x: Float, y: Float, cancelled: Boolean = false) {

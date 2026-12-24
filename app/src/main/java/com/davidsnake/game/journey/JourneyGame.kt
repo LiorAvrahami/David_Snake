@@ -796,7 +796,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (s.t < 0) {
             if (s.ch.on) {
                 s.t = 0
-                emit("seaOpen", ox.toDouble(), oy.toDouble())
+                emitAt(s, "seaOpen")
             }
             return
         }
@@ -818,7 +818,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun resetSea(s: SeaPath) {
         s.t = -1
         for (src in s.ch.sources) if (src is Button) src.on = false
-        emit("seaShut", ox.toDouble(), oy.toDouble())
+        emitAt(s, "seaShut")
+    }
+
+    /** It is heard from the path's cell nearest to David. */
+    private fun emitAt(s: SeaPath, kind: String) {
+        val c = s.cells.minByOrNull { abs(it % map.w - ox) + abs(it / map.w - oy) } ?: return
+        emit(kind, (c % map.w).toDouble(), (c / map.w).toDouble())
     }
 
     // ------------------------------------------------------------ Saul's spears
@@ -986,7 +992,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val steps = min(14, end / STEP + 2)
         var cells = HashSet<Int>()
         cells.add(id(ox, oy) * 4 + dir)
-        val t0 = -prog
+        val t0 = STEP / 2 - sinceBorder             // half a step before he leaves his cell
         for (j in 1..steps) {
             val from = t0 + j * STEP - STEP / 2
             val to = from + STEP
@@ -1099,9 +1105,26 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 harpRoom = null
                 gates[0].let { it.latched = true; it.target = true; it.open = 1.0; it.filled = it.need }
             }
+            // what he had to open on the way to it is as he left it
+            for (g in gates) if (g.ch != null && passed(g.x0, g.y0, g.x1, g.y1, l) && done(g.ch)) { g.target = true; g.open = 1.0 }
+            for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1, l) && done(b.ch)) b.out = b.len.toDouble()
             state = State.PLAY
         }
         camera.jump()
+    }
+
+    /** The way to lamp [l] led through these cells. */
+    private fun passed(x0: Int, y0: Int, x1: Int, y1: Int, l: Lamp): Boolean =
+        (y0..y1).any { y -> (x0..x1).any { x -> goalAt(x, y) > goalAt(l.x, l.y) } }
+
+    /** Sets off whatever stays on for good; true if that is all it takes (a plate needs somebody on it). */
+    private fun done(ch: Channel): Boolean {
+        for (s in ch.sources) when (s) {
+            is Button -> { s.on = true; s.onAt = -9999 }
+            is Target -> { s.on = true; s.onAt = -9999 }
+            is Star -> { s.on = true; s.onAt = -9999 }
+        }
+        return ch.on
     }
 
     /** For the checks: a spear from cell (x, y) in direction [d], flying now. */

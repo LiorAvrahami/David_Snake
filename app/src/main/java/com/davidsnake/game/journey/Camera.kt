@@ -78,7 +78,10 @@ class Camera(private val g: JourneyGame) {
             fy[c] = my / mn + 0.55 * ly
         }
         for (f in g.frames) for (y in f.y0..f.y1) for (x in f.x0..f.x1) if (g.isPath(x, y)) {
-            fx[y * w + x] = f.fx; fy[y * w + x] = f.fy
+            // they are made for a phone's wide view: a narrower one keeps the room's
+            // left wall in sight, and moves along where the room is wider than itself
+            val still = min(f.fx, f.x0 - 1.5 + ANCHOR * g.viewW)
+            fx[y * w + x] = max(still, x + 2.5 - (1 - ANCHOR) * g.viewW); fy[y * w + x] = f.fy
         }
         // smooth along the path, so that crossing from one cell to the next never jerks
         val nx = DoubleArray(w * h); val ny = DoubleArray(w * h)

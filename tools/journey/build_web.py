@@ -51,6 +51,8 @@ def main():
     ap.add_argument("--no-compile", action="store_true", help="only copy page and assets again")
     a = ap.parse_args()
     work = os.path.join(a.out, ".work")
+    if os.path.isdir(a.out) and os.listdir(a.out) and not os.path.isdir(work):
+        sys.exit(f"{a.out} holds other files (they would be deleted): choose an empty folder")
     os.makedirs(work, exist_ok=True)
     js = os.path.join(work, "js", "journey.js") if a.no_compile else compile_js(work)
     code = open(js, encoding="utf-8").read()

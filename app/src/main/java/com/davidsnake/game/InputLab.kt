@@ -34,6 +34,7 @@ class InputLab(private val ctx: Context, private val kind: Kind = GAMES) {
     private val pending = StringBuilder()
     private val dir = File(ctx.filesDir, kind.folder).apply { mkdirs() }
     private var current: File? = null          // file of the game being recorded
+    private var exported = ""                  // what the last export said, for one more tap on its button
 
     /** Games stored and not yet exported. */
     @Volatile var storedGames = countGames()
@@ -95,7 +96,7 @@ class InputLab(private val ctx: Context, private val kind: Kind = GAMES) {
         io.execute {
             val files = gameFiles()
             if (files.isEmpty()) {
-                done("No ${kind.word} stored.")
+                done(exported.ifEmpty { "No ${kind.word} stored." })
                 return@execute
             }
             val sb = StringBuilder(header).append('\n')
@@ -122,7 +123,8 @@ class InputLab(private val ctx: Context, private val kind: Kind = GAMES) {
                 for (f in files) f.delete()
                 current = null
                 storedGames = countGames()
-                done("Exported $games ${kind.word} (${content.length / 1024} KB) to ${where.second}")
+                exported = "Exported $games ${kind.word} (${content.length / 1024} KB) to ${where.second}"
+                done(exported)
             } catch (e: Exception) {
                 done("Export failed: ${e.message}. Nothing deleted.")
             }

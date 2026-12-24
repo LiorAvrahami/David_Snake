@@ -66,6 +66,14 @@ class JourneyMap(val w: Int, val h: Int, val tile: ByteArray, val zones: List<Zo
     }
 
     companion object {
+        /** Tells one state of the zones' files from another. A run's log
+         *  carries it: only on the same zones can it be played again. */
+        fun sum(files: List<String>): String {
+            var h = 7
+            for (f in files) for (c in f) h = h * 31 + c.code
+            return h.toUInt().toString(16)
+        }
+
         fun load(files: List<String>): JourneyMap {
             class Raw(val name: String, val title: String, val w: Int, val h: Int,
                       val rows: List<String>, val things: List<String>, val saul: List<String>, val wear: String)

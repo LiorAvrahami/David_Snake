@@ -16,8 +16,10 @@ class Scene(private val g: JourneyGame) {
     companion object {
         const val CELL = 48
         const val SLICE = 20                 // cells in a background slice
-        /** The classic board's flat blue: what hides the world until the first door opens. */
+        /** The classic board's flat blue, the music room's floor. */
         const val BLUE = 0xFFA6CAF0.toInt()
+        /** The dark house around the music room, before its door has opened. */
+        const val DARK = 0xFF24131F.toInt()
         private const val INK = 0xFF283C5A.toInt()
         val COLORS = mapOf(
             "red" to 0xFFE03C31.toInt(), "blue" to 0xFF2F6BE0.toInt(), "green" to 0xFF2FA84F.toInt(),
@@ -277,12 +279,14 @@ class Scene(private val g: JourneyGame) {
         if (a < 0) return
         val k = min(1.0, a / 0.6)
         val size = height * 0.1f
-        val x = width * 0.77f                      // beside the throne
+        // in the free sky below the last bend, wherever the view stands
+        val x = (width * ((g.crownX + 8.3 - g.camera.left(1.0)) / g.viewW).coerceIn(0.2, 0.8)).toFloat()
+        val y = (height * ((g.crownY + 4.6 - g.camera.top(1.0)) / g.viewH).coerceIn(0.2, 0.86)).toFloat()
         val s = g.playTicks * JourneyGame.TICK_MS / 1000
         val time = "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
-        outlined(c, if (hebrew) "דוד המלך!" else "King David!", x, height * 0.42f, size, 0xFFFFD800.toInt(), k, 0)
+        outlined(c, if (hebrew) "דוד המלך!" else "King David!", x, y, size, 0xFFFFD800.toInt(), k, 0)
         outlined(c, if (hebrew) "$time   נבלים: ${g.harpsTaken}   נפילות: ${g.falls}" else "$time   harps: ${g.harpsTaken}   falls: ${g.falls}",
-            x, height * 0.51f, size * 0.5f, 0xFFFFFFFF.toInt(), k, 0)
+            x, y + height * 0.09f, size * 0.5f, 0xFFFFFFFF.toInt(), k, 0)
     }
 
     private fun lerp(a: Double, b: Double, f: Double) = a + (b - a) * f
@@ -547,7 +551,7 @@ class Scene(private val g: JourneyGame) {
             }
             if (wet > 0.02) {
                 c.alpha(wet.toFloat())
-                turned(c, "water${((clock * 3).toInt() + x * 3 + y * 5) % 3}", x.toDouble(), y.toDouble(), 0.0, JOIN)
+                turned(c, "water${((clock * 3).toInt() + x * 2 + y * 5) % 3}", x.toDouble(), y.toDouble(), 0.0, JOIN)
                 c.alpha(1f)
             }
             if (s.t >= 0 && (abs(k - open) < 1.0 || abs(k - shut) < 1.0))
@@ -649,16 +653,18 @@ class Scene(private val g: JourneyGame) {
     private fun cover(c: Gfx, a: Area, color: Int) {
         var parts = listOf(a)
         for (r in rooms) parts = parts.flatMap { it.minus(r) }
-        for (p in parts) c.box(px(p.x0) - 0.4f, px(p.y0) - 0.4f, ((p.x1 - p.x0) * CELL).toFloat() + 0.8f, ((p.y1 - p.y0) * CELL).toFloat() + 0.8f, color)
+        // a little over the edges, so that no seams show
+        val o = if (color ushr 24 == 255) 1.5f else 0.4f
+        for (p in parts) c.box(px(p.x0) - o, px(p.y0) - o, ((p.x1 - p.x0) * CELL).toFloat() + 2 * o, ((p.y1 - p.y0) * CELL).toFloat() + 2 * o, color)
     }
 
-    /** Until the first door opens only the first room is there, on the
-     *  classic's plain blue; then the world appears, from the door outwards. */
+    /** Until the first door opens only the first room is lit; then the
+     *  light goes on in the world, from the door outwards. */
     private fun drawCover(c: Gfx) {
         val at = g.revealAt
         if (at < -1 || rooms.isEmpty()) return
         if (at < 0) {
-            cover(c, Area(l - 1, t - 1, l + g.viewW + 1, t + g.viewH + 1), BLUE)
+            cover(c, Area(l - 1, t - 1, l + g.viewW + 1, t + g.viewH + 1), DARK)
             return
         }
         val r = (g.now - at) * JourneyGame.TICK_MS / 1000.0 * 26 - 4
@@ -669,7 +675,7 @@ class Scene(private val g: JourneyGame) {
             val dx = (x - gate.x0).toDouble(); val dy = (y - gate.y0 - 1).toDouble()
             val k = min(1.0, (kotlin.math.sqrt(dx * dx + dy * dy) - r) / 3)
             if (k <= 0) continue
-            cover(c, Area(x - 0.5, y - 0.5, x + 0.5, y + 0.5), withAlpha(BLUE, k))
+            cover(c, Area(x - 0.5, y - 0.5, x + 0.5, y + 0.5), withAlpha(DARK, k))
         }
     }
 

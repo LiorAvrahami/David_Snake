@@ -9,6 +9,8 @@ class Replay(files: List<String>, text: List<String>, nth: Int = 0) {
     private var next = 0
     /** The tick of the log's last line. */
     val end: Int
+    /** The run was played on other zones than these: this is not what happened. */
+    val strange: Boolean
 
     init {
         val starts = text.indices.filter { "\"k\":\"run\"" in text[it] }
@@ -17,6 +19,7 @@ class Replay(files: List<String>, text: List<String>, nth: Int = 0) {
         val view = Regex("\"view\":\\[([0-9.]+),([0-9.]+)\\]").find(run)!!.groupValues
         game = JourneyGame(JourneyMap.load(files), num(run, "seed"), view[1].toDouble(), view[2].toDouble())
         game.begin(num(run, "at"), if ("\"notes\":" in run) num(run, "notes") else -1)     // the checks' runs may start with other tails
+        strange = "\"zones\":" in run && "\"zones\":\"${JourneyMap.sum(files)}\"" !in run
         var last = 0
         for (l in log) {
             if ("\"n\":" in l) last = maxOf(last, num(l, "n"))

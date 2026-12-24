@@ -70,6 +70,8 @@ class GameEngine(private val rng: Random = Random.Default) {
         const val LEFT = 3
 
         const val MAX_WALL_SPEARS = 6
+        /** Spears a fallen David holds; up to eight more may be on their way. */
+        const val MAX_SPINES = 60
         const val MAX_ATTACKERS = 69
         const val ANIM_INTERVAL_MS = 110L   // original timer1.Interval
         const val TICK_MS = 45L             // mobile pace: 1.5x slower than the old Chill preset
@@ -650,6 +652,8 @@ class GameEngine(private val rng: Random = Random.Default) {
             // original -- the fallen player slowly becomes a porcupine.
             if (!removed) i++
         }
+        // ... with this many spines, however long the lose screen stays up
+        while (phase == Phase.LOST && spears.size > MAX_SPINES) spears.removeAt(0)
     }
 
     private fun stickSpear(s: Spear) {
