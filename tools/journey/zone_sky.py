@@ -197,6 +197,7 @@ def build():
     z.put("stay", 105, 23, "red1")
     z.put("attack", 93, 21, 108, 35, every=0)
     z.put("attack", 84, 0, 108, 20, every=1.4, max=1, burst=3, lead="1-6", along=0.2, first=0.5)
+    z.put("gaps", "-", 92, 5, 102, 7)             # nobody hovers over the throne
     pan(z, 21, 30, (90, 82, 26.2), (104, 98, 24), (107, 98, 23.6))
     pan(z, 15, 20, (90, 96, 11), (107, 98, 22))
     z.put("frame", 85, 1, 105, 14, 96, 9)
@@ -241,11 +242,13 @@ def build():
     decor("chariot", 95.4, 21.8, "flip", frames=3, ms=110, drift=0.4)
     decor("comet", 94.6, 32.0, frames=3, ms=120, drift=0.4)
     decor("rock2", 104.6, 31.6, spin=9, drift=0.2)
-    # who has come to see the crown
+    # who has come to see the crown: they wait, and once he has it they wave and there are fireworks
     for k, x, y in (("a", 111.0, 3.6), ("b", 112.5, 3.3), ("c", 114.0, 3.3), ("a", 115.4, 3.7), ("b", 107.6, 8.2), ("c", 109.0, 8.0), ("a", 110.3, 8.3)):
-        decor("fan_" + k, x, y, frames=2, ms=260 + int(x * 10) % 7 * 26)
-    for k, x, y in (("r", 107.0, 4.2), ("y", 91.8, 9.0), ("b", 113.6, 8.0), ("g", 117.0, 6.2), ("y", 109.6, 11.4), ("r", 85.0, 4.6)):
-        decor("fw" + k, x, y, frames=19, ms=105)
+        decor(f"fan_{k}0", x, y, off="crown")
+        decor("fan_" + k, x, y, frames=2, ms=260 + int(x * 10) % 7 * 26, on="crown")
+    for k, x, y in (("r", 107.0, 4.2), ("y", 91.8, 9.0), ("b", 113.6, 8.0), ("g", 117.0, 6.2), ("y", 109.6, 11.4), ("r", 85.0, 4.6),
+                    ("g", 94.4, 13.4), ("b", 87.0, 14.4), ("r", 114.6, 13.2), ("y", 116.4, 2.2)):
+        decor("fw" + k, x, y, frames=12, ms=105, on="crown")
     # shooting stars, now and then, and stars that twinkle
     for x, y in ((44.6, 13.0), (57.6, 15.0), (85.0, 9.0), (100.6, 21.0), (106.4, 32.6), (74.4, 23.0)):
         decor("meteor", x, y, frames=41, ms=80)

@@ -39,8 +39,9 @@ the zones of the game in order.
   must be no way to get stuck for good.**
 * Saul pops up at the edge of the path, on the scenery (or on a gap, if the
   zone gives him something to stand on), aims for 0.3 s, shows the throw pose
-  for 0.45 s and throws. The spear flies over the path (4 cells in 0.18 s) and
-  sticks in the far edge. The game only makes a throw that can still be dodged.
+  for 0.45 s, while dashes show the way the spear will take, and throws. The
+  spear flies over the path (4 cells in 0.18 s) and sticks in the far edge.
+  The game only makes a throw that can still be dodged.
 * Nothing is explained in words. A new thing is met first where it can't go
   wrong and can't be missed, then once more where the player has to want it,
   then together with older things.
@@ -83,10 +84,10 @@ teal, white.
 | `attack x0 y0 x1 y1 every=S max=N burst=N lead=a-b along=P first=S` | how he attacks while David is in this rectangle; the last one that holds him counts, `every=0` is peace. `max` Sauls at once, `burst` thrown together, aimed `lead` cells ahead of David, `along` = share of throws along his way instead of across it. A throw already begun still comes when he walks into a peaceful place: begin it a few cells early |
 | `frame x0 y0 x1 y1 fx fy` | while David is in here the view stays centred on this point (fx sits 36% from the left): for rooms and arenas to be seen as a whole |
 | `dark x0 y0 x1 y1` | night, but for a circle around David (4 cells); harps and lit lamps shine through. From outside its path is dark but for the first cells. Saul never stands there |
-| `gaps costume x0 y0 x1 y1` | what Saul stands on over the gaps there, if not the zone's own costume: `gaps boat` where a dry zone comes to the water (spears splash there), `gaps cloud` for the sky |
+| `gaps costume x0 y0 x1 y1` | what Saul stands on over the gaps there, if not the zone's own costume: `gaps boat` where a dry zone comes to the water (spears splash there), `gaps cloud` for the sky. `gaps -`: he never comes there, on scenery neither |
 | `crown x y` | the end |
 | `z.wire(ch, (x, y), …)` | an inlaid line from a source to what it moves; from its first point to the last a light runs when it goes on |
-| `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off |
+| `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off (`on=crown`: once he has the crown) |
 | `z.way((x, y), …)` | the way through, for the checks' bot: put after each lamp the points that lead on from it. `put("stay", x, y, ch)`: be there until the channel is on (in line with a gong: go on to the wall and stand); `put("push", D, n)`: walk n cells in direction D |
 
 Saul's costume and what David wears: `Zone(..., saul="bush boat", wear="")` –

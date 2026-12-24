@@ -385,21 +385,22 @@ class Scene(private val g: JourneyGame) {
         }
     }
 
+    private val sixes = g.stars.groupBy { it.ch }.values.filter { it.size == 6 }
+
     private fun drawStars(c: Gfx) {
-        if (g.stars.isEmpty()) return
-        val on = g.stars[0].ch.on
         for (a in g.stars) if (seen(a.x.toDouble(), a.y.toDouble(), 2.0)) {
+            val on = a.ch.on
             val left = if (a.on && !on) 1 - (g.now - a.onAt) / JourneyGame.STAR_HOLD.toDouble() else 1.0
             val blink = a.on && !on && left < 0.25 && ((clock * 8).toInt() and 1) == 0
             turned(c, if (a.on && !blink) "star_on" else "star_off", a.x.toDouble(), a.y.toDouble(),
                 if (a.on) clock * 40 % 360 else 0.0, if (a.on) 1.15 + 0.1 * sin(clock * 6) else 1.0)
             if (a.on && !on) c.ring(px(a.x.toDouble()), px(a.y.toDouble()), (34 * left + 6).toFloat(), 3f, withAlpha(0xFFF4B0, 0.8))
         }
-        if (on && g.stars.size == 6) {
+        for (six in sixes) if (six[0].ch.on) {
             // the six points join into two triangles
-            val k = min(1.0, (g.now - g.stars.maxOf { it.onAt }) / 320.0)
+            val k = min(1.0, (g.now - six.maxOf { it.onAt }) / 320.0)
             for (tri in 0..1) for (e in 0..2) {
-                val a = g.stars[tri + 2 * e]; val b = g.stars[tri + 2 * ((e + 1) % 3)]
+                val a = six[tri + 2 * e]; val b = six[tri + 2 * ((e + 1) % 3)]
                 val x1 = a.x + (b.x - a.x) * k; val y1 = a.y + (b.y - a.y) * k
                 c.line(px(a.x.toDouble()), px(a.y.toDouble()), px(x1), px(y1), 16f, withAlpha(0x6FB7FF, 0.35))
                 c.line(px(a.x.toDouble()), px(a.y.toDouble()), px(x1), px(y1), 6f, withAlpha(0xEAF6FF, 0.95))
@@ -587,8 +588,9 @@ class Scene(private val g: JourneyGame) {
             val x = a.lane.sx + dx(a.lane.d) * i; val y = a.lane.sy + dy(a.lane.d) * i
             if (!g.isPath(x, y) || !seen(x.toDouble(), y.toDouble())) continue
             val k = min(1.0, (front - i) / 3)
+            // dark around white: it has to be seen on the moon and in the night
             for (pass in 0..1) c.line(px(x - ux), px(y - uy), px(x + ux), px(y + uy), if (pass == 0) 7f else 3.5f,
-                if (pass == 0) withAlpha(INK, 0.16 * k) else withAlpha(0xFFFFFF, 0.6 * k))
+                if (pass == 0) withAlpha(INK, 0.6 * k) else withAlpha(0xFFFFFF, 0.95 * k))
         }
     }
 

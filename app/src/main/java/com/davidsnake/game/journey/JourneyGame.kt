@@ -88,7 +88,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun id(x: Int, y: Int) = y * map.w + x
     private fun channel(s: Spec) = channels.getOrPut("${s.zone.name}/${s.args[0]}") { Channel(s.args[0]) }
     /** The channel that a thing of the zone file names. */
-    fun channelOf(z: Zone, name: String): Channel = channels["${z.name}/$name"]!!
+    fun channelOf(z: Zone, name: String): Channel = if (name == "crown") crowned else channels["${z.name}/$name"]!!
+
+    /** On once he has the crown: for pictures (decor's on=crown). */
+    val crowned = Channel("crown").also { it.sources.add(object : Source {
+        override val on get() = state == State.WON
+        override val onAt get() = wonAt
+    }) }
 
     /** Steps to the crown from every cell (-1: no way), gates and bridges
      *  taken as open. The way forward is down this slope. */
@@ -947,7 +953,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         return false
     }
 
-    /** What Saul stands on there, over a gap ("-": nothing would carry him). */
+    /** What Saul stands on there, over a gap ("-": he never comes there). */
     fun onGap(x: Double, y: Double): String = gaps.lastOrNull { it.has(x, y) }?.what ?: map.zoneAt(x.toInt()).onGap
 
     /** What lies around the path, not in the middle of it as a table or a
@@ -973,7 +979,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val x = l.sx.toDouble(); val y = l.sy.toDouble()
         if (abs(l.sx - ox) + abs(l.sy - oy) < 3) return false
         if (!outside[id(l.sx, l.sy)] || !camera.shows(x, y) || darks.any { it.has(x, y) }) return false
-        if (map.at(l.sx, l.sy) == GAP && onGap(x, y) == "-") return false
+        if (map.at(l.sx, l.sy) == GAP && onGap(x, y) == "-" || gaps.lastOrNull { it.has(x, y) }?.what == "-") return false
         if (id(l.sx, l.sy) in targetAt) return false
         if (map.at(l.sx, l.sy) == SOLID && towers.any { it.saul != null && abs(it.px - l.sx) < 1.5 && abs(it.py - l.sy) < 1.5 }) return false
         return sauls.none { abs(it.lane.sx - l.sx) + abs(it.lane.sy - l.sy) < 3 }
