@@ -41,6 +41,8 @@ class Camera(private val g: JourneyGame) {
         private const val SOFT = 20.0        // cells/s2: a gliding view takes 0.4 s to get fast
         private const val WAY = 70           // cells of the coming way looked at
         private const val ROOMS = 14         // cells ahead of which the frames count
+        private const val SOON = 9           // cells: a room that near is slid to right away
+        private const val PAUSE = 90         // ticks it rests at least, unless he is close to the edge
         private const val DT = JourneyGame.TICK_MS / 1000.0
     }
 
@@ -79,6 +81,7 @@ class Camera(private val g: JourneyGame) {
 
     private var slideFor = 0                 // ticks it takes
     private var slideAt = 0                  // ticks done
+    private var restAt = -999                // when it last came to rest
     private val cx = DoubleArray(6)
     private val cy = DoubleArray(6)
 
@@ -107,7 +110,7 @@ class Camera(private val g: JourneyGame) {
     }
 
     private fun slideTick() {
-        if (sliding) slideAt++
+        if (sliding) { slideAt++; restAt = g.now }
         if (!sliding) { x = goalX; y = goalY; vx = 0.0; vy = 0.0; ax = 0.0; ay = 0.0; return }
         val t = slideAt * DT
         fun p(c: DoubleArray) = c[0] + t * (c[1] + t * (c[2] + t * (c[3] + t * (c[4] + t * c[5]))))
@@ -189,10 +192,11 @@ class Camera(private val g: JourneyGame) {
     /** Finds the best place to stand still at from now on: [restX], [restY]. */
     private fun rest() {
         val n = coming()
-        if (room(0)) {
+        val first = (0 until min(n, SOON)).firstOrNull { j -> room(j) && (0..j).all { inRoom(it, cell(j)) } }
+        if (first != null) {
             // of the frames he will soon be in, the last one that has all of the way up to it in the picture
-            var at = 0
-            for (j in 1 until min(n, ROOMS)) {
+            var at: Int = first
+            for (j in first + 1 until min(n, ROOMS)) {
                 if (!room(j)) break
                 if ((0..j).all { inRoom(it, cell(j)) }) at = j
             }
@@ -231,6 +235,7 @@ class Camera(private val g: JourneyGame) {
             }
             lastCell = cell
         } else if (g.now % 8 != 0) return
+        if (!sliding && g.now - restAt < PAUSE && within(g.headX, g.headY, goalX, goalY, 3.0)) return
         val n = coming()
         val move = if (room(0)) !within(g.headX, g.headY, goalX, goalY, 1.2) || (0 until min(n, ROOMS)).none {
             val c = cell(it)
@@ -386,7 +391,7 @@ class Camera(private val g: JourneyGame) {
 
     /** At once where it belongs. */
     fun jump() {
-        slideFor = 0; slideAt = 0
+        slideFor = 0; slideAt = 0; restAt = -999
         vx = 0.0; vy = 0.0; ax = 0.0; ay = 0.0
         uphill = 0; lastCell = -1
         when (kind) {

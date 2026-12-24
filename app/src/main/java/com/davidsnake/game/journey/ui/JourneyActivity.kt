@@ -195,13 +195,14 @@ class JourneyActivity : Activity() {
                 for (pair in words.indices.chunked(if (words.size > 3) 2 else 3)) {
                     val row = LinearLayout(this)
                     for (i in pair) row.addView(Panels.button(this, words[i], 14f) { change(k, i.toDouble()); tune() }.apply {
-                        if (view.how.word(k.id) == i) { setBackgroundColor(Panels.INK); setTextColor(Color.WHITE) }
+                        if (view.how.word(k.id) == i) { (background as GradientDrawable).setColor(Panels.INK); setTextColor(Color.WHITE) }
                     }, wrap(top = 4, side = 3))
                     list.addView(row)
                 }
             } else {
                 val label = Panels.label(this, "", 14f, false)
-                fun say() { label.text = "$name:  ${Settings.short(view.how[k.id])}${if (k.unit == "%") "%" else if (k.unit != "") " ${k.unit}" else ""}" }
+                val unit = if (hebrew) when (k.unit) { "cells" -> "משבצות"; "s" -> "שניות"; "cells/s" -> "משבצות בשנייה"; else -> k.unit } else k.unit
+                fun say() { label.text = "$name:  ${Settings.short(view.how[k.id])}${if (unit == "%" || unit == "") unit else " $unit"}" }
                 say()
                 list.addView(label, wrap(top = 8))
                 list.addView(SeekBar(this).apply {

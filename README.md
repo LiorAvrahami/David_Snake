@@ -27,21 +27,30 @@ straight over the old one — no uninstalling.
 
 The journey (from v1.27): David starts in the king's music room without a
 tail. Five harps open the door, and the way leads on through the palace, the
-gardens, the desert, over the sea and further, with the view gliding along
-and Saul throwing his spears from beside the path.
+gardens, the desert, over the sea and further, while Saul throws his spears
+from beside the path.
 
 ![The journey](docs/journey.png)
 
-Steering is the classic game's. Walls and edges only stop David. His tail is
-his health: a spear in the head costs three notes, and with none left he gets
-up again at the last lamp he lit. What he has opened stays open. Everything
-else is there to be found out: nothing is explained, and new things come one
-at a time.
+Steering is the classic game's. His tail is his health: a spear in the head
+costs three notes, running into a wall or a shut gate costs them all (there
+is a quarter of a second to turn away), and with none left he gets up again
+at the beginning of the world he is in. A button starts a countdown: its wire
+burns down like a fuse, and when the spark reaches the gate, the gate shuts
+again. What he has passed stays open for good. Everything else is there to be
+found out: nothing is explained, and new things come one at a time.
+
+The view stands still, slides on in one move when he comes to its end, and
+stands still again. Under *Camera and rules* in the menu there are three
+other ways to try (screen by screen, a loose box, a steady glide; on a
+computer also with the keys 1 to 4 while playing), each with its sliders, and
+what a wall does, how many checkpoints there are, how long the countdowns run
+and how often Saul throws. `Settings.kt` holds them all.
 
 The *David's escape* button starts it. Its menu goes on from the last lamp,
 and for testing jumps straight to any part. Every run is recorded (the seed,
-every turn with its moment, the finger's strokes), so that it can be played
-again exactly; *Export runs* writes the runs to
+the settings, every turn with its moment, the finger's strokes), so that it
+can be played again exactly; *Export runs* writes the runs to
 `Downloads/DavidSnake_Journey_v<version>_….txt`. A double tap marks a moment
 in the recording, for the player to point out something that just happened.
 
@@ -49,7 +58,7 @@ The game is Kotlin without Android in it (`journey/`), so the same code runs
 in the app, in a browser and in the checks. `tools/journey/README.md` tells
 how the worlds are made and tested; `python3 tools/journey/build_web.py
 FOLDER` builds the page that plays it in a browser (`web/`), with swipes or
-the arrow keys.
+the arrow keys; Space pauses.
 
 ## The classic game
 
