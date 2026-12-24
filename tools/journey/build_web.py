@@ -8,6 +8,7 @@ Needs the Kotlin 1.9 compiler: kotlinc-js on the PATH, or KOTLIN_HOME."""
 import argparse
 import base64
 import glob
+import hashlib
 import json
 import os
 import shutil
@@ -20,11 +21,14 @@ ASSETS = os.path.join(ROOT, "app", "src", "main", "assets", "journey")
 WEB = os.path.join(ROOT, "web")
 
 
-def version():
+def version(built):
+    """The app's version and a mark of this very build: a log can only be
+    played again by the game it was played on."""
+    mark = hashlib.sha256(built.encode()).hexdigest()[:6]
     for line in open(os.path.join(ROOT, "app", "build.gradle.kts")):
         if "versionName" in line and '"' in line:
-            return line.split('"')[1].rstrip(".") + ".web"
-    return "web"
+            return line.split('"')[1].rstrip(".") + ".web." + mark
+    return "web." + mark
 
 
 def compile_js(work):
@@ -57,7 +61,7 @@ def main():
     js = os.path.join(work, "js", "journey.js") if a.no_compile else compile_js(work)
     code = open(js, encoding="utf-8").read()
     page = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
-    page = page.replace("<script>\n{", f'<script>const VERSION = "{version()}";</script>\n<script>\n{{', 1)
+    page = page.replace("<script>\n{", f'<script>const VERSION = "{version(code + page)}";</script>\n<script>\n{{', 1)
     for f in glob.glob(os.path.join(a.out, "*.*")):
         os.remove(f)
     zones = open(os.path.join(ASSETS, "zones.txt")).read().split()

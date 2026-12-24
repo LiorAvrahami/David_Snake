@@ -113,7 +113,7 @@ function showMute() { $('waves').style.display = muted ? 'none' : ''; }
 
 // --------------------------------------------------------------- the runs
 
-let run = null, playing = false, paused = false, last = 0, since = 0, files = null, best = +(store.get('journey-lamp') ?? -1);
+let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null, best = +(store.get('journey-lamp') ?? -1);
 const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
 const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
@@ -150,9 +150,9 @@ function menu(pause) {
   if (!paused && best >= 0) add('Continue', () => go(best));
   if (paused) add('Back to the start', () => go(-1));
   if (paused || logs.length) add('Copy the test log', async () => {
-    // it is to be pasted into a chat: a long one goes without the finger's strokes (a replay needs only the turns)
-    let all = allLogs();
-    if (all.length > 1e5) all = all.split('\n').filter(l => !l.startsWith('{"k":"stroke"')).join('\n').slice(-4e5);
+    // it is to be pasted into a chat: of a long one the oldest strokes of the finger stay out (a replay needs only the turns)
+    let all = allLogs(), over = all.length - 4e5;
+    if (over > 0) all = all.split('\n').filter(l => over <= 0 || !l.startsWith('{"k":"stroke"') || (over -= l.length + 1, false)).join('\n').slice(-4e5);
     const done = () => say('Copied. Paste it to Claude.');
     try { await navigator.clipboard.writeText(all); return done(); } catch { }
     const box = document.createElement('textarea'); box.value = all; box.readOnly = true; more.append(box); box.select();
@@ -180,7 +180,10 @@ function say(s) { $('say').textContent = s; $('say').hidden = false; clearTimeou
 function frame(now) {
   requestAnimationFrame(frame);
   if (!run) return;
-  if (playing && run.ready()) {
+  if (playing && !run.ready()) {                         // the next piece of scenery is still on its way
+    if ((waited += now - last) > 1000) { waited = 0; say('Loading'); }
+  } else if (playing) {
+    waited = 0;
     play(run.frame(now - last));
     if (run.marks > (run.said || 0)) { run.said = run.marks; say('Marked'); }
     if (run.lamp > best) { best = run.lamp; store.set('journey-lamp', best); }

@@ -196,7 +196,22 @@ async function odd(b) {
   expect('(it goes on)', 'playing', await title(d));
   await d.p.evaluate(() => dispatchEvent(new Event('blur')));
   expect('somewhere else is clicked: it pauses', 'Paused', await title(d));
+  await d.p.keyboard.press('Escape');
+  await d.p.waitForFunction(() => !document.getElementById('bar').hidden);
+  await d.p.evaluate(() => { run.ready = () => false; });
+  const said = await d.p.waitForFunction(() => document.getElementById('say').textContent === 'Loading', null, { timeout: 4000 }).then(() => true, () => false);
+  const t0 = await d.now(); await d.p.evaluate(() => { delete run.ready; }); await d.p.waitForTimeout(200);
+  expect('waiting for scenery is told, and then it goes on', [true, true], [said, await d.now() > t0]);
   await d.c.close();
+
+  // three long runs kept from before: of what is copied, the oldest strokes stay out
+  const old = i => [`{"k":"run","seed":${i}}`, ...Array(300).fill(`{"k":"turn","n":${i}}`), ...Array(1500).fill(`{"k":"stroke","r":${i},"p":"${'1,'.repeat(75)}"}`)].join('\n');
+  const c = await open(b, 914, 411, false, p => p.addInitScript(l => { localStorage.setItem('journey-log', l); }, [1, 2, 3].map(old).join('\n')));
+  await c.p.click('#more button:has-text("Copy the test log")');
+  const copy = await c.p.evaluate(() => navigator.clipboard.readText()), has = s => copy.split(s).length - 1;
+  expect('a long log is cut to what can be pasted, the newest run whole', [true, 3, 900, 0, 1500],
+    [copy.length <= 4e5, has('"k":"run"'), has('"k":"turn"'), has('"k":"stroke","r":1,'), has('"k":"stroke","r":3,')]);
+  await c.c.close();
 
   // the network fails for a moment; the frame has no size at first
   let lost = 0;

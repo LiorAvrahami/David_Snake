@@ -50,12 +50,20 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
     private fun load(i: Int): dynamic {
         if (i in slices) return slices[i]
         val name = sliceName(i) ?: return null
+        val from = url(name)
         val im = js("new Image()")
-        val again = { js("setTimeout")({ if (slices[i] === im) slices.remove(i) }, 1000) }       // keep() asks for it once more
-        im.onerror = again
-        if (bitmaps) im.onload = { js("createImageBitmap")(im).then({ b: dynamic -> if (slices[i] === im) slices[i] = b else b.close() }, again) }
-        im.src = url(name)
         slices[i] = im
+        val again = { js("setTimeout")({ if (slices[i] === im) slices.remove(i) }, 1000) }       // keep() asks for it once more
+        val put = { b: dynamic -> if (slices[i] === im) slices[i] = b else b.close() }
+        if (bitmaps && !from.startsWith("data:")) {
+            // only a blob is unpacked beside the game: of an image, createImageBitmap would do it right here
+            js("fetch")(from).then({ r: dynamic -> if (r.ok) r.blob() else js("Promise").reject(r.status) })
+                .then({ b: dynamic -> js("createImageBitmap")(b) }).then(put, again)
+            return im
+        }
+        im.onerror = again
+        if (bitmaps) im.onload = { js("createImageBitmap")(im).then(put, again) }
+        im.src = from
         return im
     }
 
