@@ -25,6 +25,7 @@ class Camera(private val g: JourneyGame) {
         private const val REACH = 9          // cells looked at around a cell
         private const val SMOOTH = 30        // passes that even the focus out along the path
         private const val FAST = 8.0         // cells/s: the view never glides much faster than this
+        private const val SOFT = 20.0        // cells/s2: and it takes 0.4 s to get that fast
     }
 
     private val w = g.map.w
@@ -138,8 +139,12 @@ class Camera(private val g: JourneyGame) {
         val gx = targetX() - x; val gy = targetY() - y
         val far = hypot(gx, gy) * PULL / (2 * FAST)
         val k = if (far > 1) 1 / far else 1.0
-        vx += (PULL * PULL * gx * k - 2 * PULL * vx) * dt
-        vy += (PULL * PULL * gy * k - 2 * PULL * vy) * dt
+        var ax = PULL * PULL * gx * k - 2 * PULL * vx
+        var ay = PULL * PULL * gy * k - 2 * PULL * vy
+        // and it sets off softly
+        val hard = hypot(ax, ay) / SOFT
+        if (hard > 1) { ax /= hard; ay /= hard }
+        vx += ax * dt; vy += ay * dt
         x += vx * dt; y += vy * dt
         shake = max(0.0, shake - dt * 1.2)
     }

@@ -734,7 +734,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun sheepTick(s: Sheep) {
         if (s.hop > 0) { s.hop--; if (s.hop == 0) { s.px = s.x; s.py = s.y } ; return }
         val onPlate = plates.any { it.x == s.x && it.y == s.y }
-        val near = abs(ox - s.x) + abs(oy - s.y) < 7
+        val near = abs(ox - s.x) + abs(oy - s.y) < 4
         if (onPlate || near || (s.x == s.homeX && s.y == s.homeY)) { s.alone = 0; return }
         s.alone++
         if (s.alone < 900 || s.alone % 90 != 0) return

@@ -75,7 +75,7 @@ teal, white.
 | `sockets n x0 y0 x1 y1` | a great door that opens for good when he brings n notes near it |
 | `bridge ch x0 y0 x1 y1 D` | over gap cells; grows in direction D (U R D L) |
 | `sea ch x0 y0 x1 y1 sx sy hold=S close=S` | the path cells in the rectangle connected to (sx, sy) lie under water until the channel (a button) goes on. Then the water parts from (sx, sy) onwards, 12 ticks a cell, waits `hold` seconds, and closes from the start at `close` seconds a cell (David walks one in 0.18 s). Who is caught is washed back to the lamp. Afterwards the button comes up again |
-| `sheep x y` | pushed one cell at a time; walks home when left alone away from a plate. Never through gates or bridges |
+| `sheep x y` | pushed one cell at a time; walks home when David keeps four cells away from it for 4.5 s, unless it stands on a plate. Never through gates or bridges |
 | `harp x y [regrow]` | `z.harps((x, y), …, regrow=True)`: `regrow` ones come back after 6 s |
 | `lamp x y D` | checkpoint; he gets up facing D. In the middle of the path, at least 3 free cells ahead |
 | `portal colour x y` | two with the same colour are joined; he keeps his direction, so the cell behind each, in that direction, must be free |
@@ -130,3 +130,14 @@ together, and how it should look.
 N with 5, `notes=N` changes that. `react=MS spread=MS` make the bot slower or
 less sure than a person usually is (320 and 85). `WEB` is a folder that
 `python3 tools/journey/build_web.py FOLDER` has filled.
+
+A log is a seed and the turns that were made, so it can only be filmed on the
+zones it was played on; `film.js` warns when they are others (`ASSETS=` takes
+them from another folder).
+
+Three things to know about the bot. It walks from one point of `z.way` to the
+next, so give it only what must be touched, next to a wall where possible: at
+a point in the open it turns round and bites its own tail. After `fuzz` it
+goes on from the last lamp's first point, even when a gate has shut before it
+since. And it pushes a sheep as written, wherever the sheep is by then. A run
+that hangs for one of these reasons is no fault of the zone.

@@ -42,6 +42,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
     private var turnAt = 0
     private var lastCell = -1
     private var thinkAt = 0
+    private var cellSince = 0
 
     /** Steps to (tx, ty) from everywhere; closed gates count as open, sheep don't. */
     private fun fieldTo(tx: Int, ty: Int): IntArray {
@@ -118,6 +119,8 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
         var bestScore = 1e18
         val steps = 18
         val boxed = (0..3).none { g.open(g.ox + dx(it), g.oy + dy(it)) && g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 }
+        // nobody stands before a wall for long: then rather over his own notes
+        val tired = g.now - cellSince > 800 && !(step < way.size && way[step].kind == "stay")
         // the end of a lane one cell wide: there he can turn on the spot
         val blind = boxed && (0..2).none { val d = (g.dir + intArrayOf(0, 1, 3)[it]) % 4; g.open(g.ox + dx(d), g.oy + dy(d)) }
         for (j in 1..steps) {
@@ -130,7 +133,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
                 var stand = 0.0
                 val sheep = g.sheep.any { it.x == nx && it.y == ny }
                 if (!g.open(nx, ny) || sheep && !(sincePush && j == 1)) {
-                    if (turn != 0) continue
+                    if (turn != 0 || tired && j == 1) continue
                     nx = n.x; ny = n.y; stand = 0.6
                 } else {
                     val note = g.noteOn(nx, ny)
@@ -200,6 +203,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
         if (here != lastCell && lastCell >= 0 && step < way.size && way[step].kind == "push" && g.dir == "URDL".indexOf(way[step].arg)) pushed++
         thinkAt = g.now + 12
         val fresh = here != lastCell
+        if (fresh) cellSince = g.now
         lastCell = here
         val t = target() ?: return
         val r = route(t.first, t.second, step < way.size && way[step].kind == "push")

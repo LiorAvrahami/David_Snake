@@ -216,6 +216,14 @@ private fun sheep() {
     h.turn('D'); h.cells(9.0); h.ms(9000)
     expect("pushed away", true, x > 4)
     expect("a lonely sheep walks home", 4, h.g.sheep[0].x)
+    // also when he only waits a little way off, but not while he is beside it
+    fun waits(turn: Boolean): Int {
+        val v = World("......\n@.....\n......\n......\n......\n......\n......", "sheep 4 2", notes = 0)
+        v.cells(4.0); if (turn) v.turn('D'); v.cells(4.0); v.ms(9000)
+        return v.g.sheep[0].x
+    }
+    expect("one he waits for walks home", 4, waits(true))
+    expect("one he stands beside stays", 6, waits(false))
 }
 
 private fun targets() {

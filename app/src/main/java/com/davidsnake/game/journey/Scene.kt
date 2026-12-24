@@ -102,6 +102,8 @@ class Scene(private val g: JourneyGame) {
     var hebrew = false
 
     init {
+        // started at a lamp in the middle of a world: no title over the way he has to look at
+        g.map.zoneAt(g.ox).let { if (g.revealAt < -1 && g.ox - it.x0 > 15) titleZone = it }
         for (s in g.map.specs) when (s.kind) {
             "wire" -> wires.add(Wire(g.channelOf(s.zone, s.args[0]), s.args.drop(1).map {
                 val c = it.split(',')
