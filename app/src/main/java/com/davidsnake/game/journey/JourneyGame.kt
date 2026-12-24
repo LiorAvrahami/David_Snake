@@ -522,7 +522,10 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val ny = trY[base and (CAP - 1)] + dy(dir)
         if (prog == 0) {
             if (!canEnter(nx, ny, dir)) {
-                if (still++ == 0) emit("stop", headX, headY)
+                if (still++ == 0) {
+                    emit("stop", headX, headY)
+                    sheepOn(nx, ny)?.let { it.noAt = now; if (now - it.bleatAt > 100) { it.bleatAt = now; emit("bleat", it.x.toDouble(), it.y.toDouble()) } }
+                }
                 // a sheep is soft, and so is the water he waits at; anything else hurts when he does not turn away at once
                 if (sheepOn(nx, ny) == null && seaAt[id(nx, ny)] == null && still > how["grace"] * 200) bump()
                 return
@@ -688,8 +691,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     /** A lamp's name, to keep a place by: its number changes whenever a world gets another one. */
     fun nameOf(l: Lamp): String = map.zoneAt(l.x).let { z -> "${z.name}:${lamps.filter { it.x in z.x0 until z.x0 + z.w }.indexOf(l)}" }
 
-    /** The number of the lamp with this name (or of the world's first one), or -1. */
+    /** The number of the lamp with this name (or of the world's first one), or -1.
+     *  A mere number was kept by the first versions, which had more of them;
+     *  the last world's was mostly from jumping there to try it, so it doesn't count. */
     fun lampNamed(name: String): Int {
+        name.toIntOrNull()?.let { n ->
+            return if (n !in 0..23) -1 else lampNamed(if (n < 4) "palace" else if (n < 10) "gardens" else if (n < 17) "desert" else "sea")
+        }
         val z = map.zones.firstOrNull { it.name == name.substringBefore(':') } ?: return -1
         val there = lamps.filter { it.x in z.x0 until z.x0 + z.w }
         return (there.getOrNull(name.substringAfter(':', "0").toIntOrNull() ?: 0) ?: there.firstOrNull())?.order ?: -1
@@ -1096,16 +1104,22 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                     val nd = when (turn) { 0 -> cd; 1 -> (cd + 1) % 4; else -> (cd + 3) % 4 }
                     var nx = cx + dx(nd); var ny = cy + dy(nd)
                     if (!open(nx, ny)) { if (turn > 0) continue; nx = cx; ny = cy }
-                    var hit = false
-                    for (i in lanes.indices) {
-                        val la = lanes[i]
-                        val k = if (dx(la.d) != 0) { if (ny != la.sy) continue; (nx - la.sx) * dx(la.d) }
-                                else { if (nx != la.sx) continue; (ny - la.sy) * dy(la.d) }
-                        if (k < 1 || k > la.len) continue
-                        val a0 = at[i] + k * SPEAR - 10
-                        if (a0 < to && a0 + 20 > from) { hit = true; break }
+                    fun hit(): Boolean {
+                        for (i in lanes.indices) {
+                            val la = lanes[i]
+                            val k = if (dx(la.d) != 0) { if (ny != la.sy) continue; (nx - la.sx) * dx(la.d) }
+                                    else { if (nx != la.sx) continue; (ny - la.sy) * dy(la.d) }
+                            if (k < 1 || k > la.len) continue
+                            val a0 = at[i] + k * SPEAR - 10
+                            if (a0 < to && a0 + 20 > from) return true
+                        }
+                        return false
                     }
-                    if (!hit) next.add(id(nx, ny) * 4 + nd)
+                    if (hit()) continue
+                    // through a portal he is at the other end in the same step
+                    val p = if (nx != cx || ny != cy) portalAt[id(nx, ny)] else null
+                    if (p != null) { nx = p.other.x; ny = p.other.y; if (hit()) continue }
+                    next.add(id(nx, ny) * 4 + nd)
                 }
             }
             if (next.isEmpty()) return false

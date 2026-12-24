@@ -220,7 +220,7 @@ async function odd(b) {
   await d.p.keyboard.press('Space');
   await d.p.click('#more button:has-text("Over the rainbow")');
   await d.p.waitForTimeout(900);
-  expect('a jump is no progress', null, await d.p.evaluate(() => localStorage.getItem('journey-lamp-2')));
+  expect('a jump is no progress', null, await d.p.evaluate(() => localStorage.getItem('journey-place')));
   await d.p.reload();
   await d.p.waitForFunction(() => window.run && !document.getElementById('play').disabled);
   expect('what was changed is remembered', 'camera=2 wide=0 wall=2', await d.p.evaluate(() => localStorage.getItem('journey-set')));
@@ -292,6 +292,22 @@ async function again(b) {
   await g.c.close();
 }
 
+/** Where he has got to is kept, also from the first versions, and "Continue" leads there. */
+async function places(b) {
+  for (const [kept, zone] of [[{ 'journey-lamp': '10' }, 'desert'], [{ 'journey-lamp': '24' }, null], [{ 'journey-place': 'sea:0', 'journey-lamp': '4' }, 'sea'], [{ 'journey-place': '' }, null]]) {
+    const g = await open(b, 914, 411, false, p => p.addInitScript(k => { for (const [n, v] of Object.entries(k)) localStorage.setItem(n, v); }, kept));
+    const go = g.p.locator('#more button:has-text("Continue")');
+    expect(`kept ${JSON.stringify(kept)}: there is a way on`, zone ? 1 : 0, await go.count());
+    if (zone) {
+      await go.click();
+      await g.p.waitForFunction(() => !document.getElementById('bar').hidden);
+      const [x, names, place] = await g.p.evaluate(() => [run.peek()[0], run.chapters().map(c => c[1]), run.place]);
+      expect(`... to ${zone}`, [true, zone + ':0'], [x > 100 * names.indexOf(zone), place]);
+    }
+    await g.c.close();
+  }
+}
+
 /** The sounds, as the browser gets them: name, seconds, loudest sample, loudness, and whether they end quietly. */
 async function sounds(b) {
   const g = await open(b, 914, 411, false);
@@ -311,7 +327,7 @@ async function sounds(b) {
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  await Promise.all([phone, upright, desk, odd, again, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, odd, again, places, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

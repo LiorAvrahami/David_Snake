@@ -103,6 +103,7 @@ class Sheep(val homeX: Int, val homeY: Int, val plateX: Int = -1, val plateY: In
     var face = DOWN
     var alone = 0           // ticks since David was near
     var bleatAt = -9999
+    var noAt = -9999        // when it was last pushed where it can't go
     /** It is about to walk home. */
     val restless: Boolean get() = alone > RESTLESS
 

@@ -14,6 +14,7 @@ THRONE = (97, 9, 3.7, 2.4)
 LION = (73, 12), (78, 12)       # his mouth and his tail: two portals, and between them the way over his back
 PLAZA = (57, 27, 4.85, 3.3)     # a round place to gather notes before the plate
 DECK = 110                      # Saul's own ship: the column he walks up and down in
+COURT = 101                     # the first column of the forecourt to his gate; his gong is one further left
 CHOIR = [(81.6, 19.65), (86.4, 19.65), (89.6, 32.2), (86.3, 33.35), (81.7, 33.35)]     # holes in the moon's rim
 SHIP = (114.5, 25.4, 4.4, 6.9)  # the ship behind it: an ellipse; and the lamps around its rim
 BULBS = [(round(SHIP[0] + (SHIP[2] - 0.52) * math.cos(math.radians(a)), 2), round(SHIP[1] + (SHIP[3] - 0.52) * math.sin(math.radians(a)), 2))
@@ -216,15 +217,16 @@ def build():
     road(z, "galaxy", [(91.4, 26, 5), (95, 26.2, 5), (99.4, 27.4, 4.2), (103.4, 27.1, 4.2), (105.6, 24.6, 4.2), (105.6, 21.4, 4.2), (104.4, 19, 4.2),
                        (101.2, 17.8, 4.2), (96.6, 17.1, 4.2), (92.2, 15.6, 4.2), (89.4, 12.8, 4.2), (88.4, 9.2, 4), (89.6, 5.7, 4), (93, 3.7, 4), (97.2, 3.45, 4),
                        (100.9, 4.2, 4), (102.55, 6.7, 4.1), (101.6, 8.9, 3.6), (99.2, 9.4, 2.8)])
+    road(z, "court", [(COURT - 0.45, 23.6, 4), (105, 23.6, 4)])     # a forecourt to Saul's gate: room to walk up and down before it
     isle(z, "throne", ("o", *THRONE))
     z.rect(96, 7, 98, 7, SOLID)                   # the throne
     z.put("post", 95, 26, "R")
     # he stands on its deck himself; the gate is his, and only his own spear opens it
     z.rect(DECK, 20, DECK, 31, SOLID)
-    z.put("tower", DECK, 20, DECK, 31, "L", 102, 22, 108, 30)
-    z.put("gong", "red1", 103, 22)
+    z.put("tower", DECK, 20, DECK, 31, "L", COURT, 22, 108, 30)
+    z.put("gong", "red1", COURT - 1, 22)
     z.put("gate", "red1", 104, 21, 107, 21)
-    z.wire("red1", (103, 22), (103, 21))
+    z.wire("red1", (COURT - 1, 22), (COURT - 1, 21), (103, 21))
     z.harps((100, 28), regrow=True)               # for whoever starts again at the lamp with three notes
     z.harps((98, 3), regrow=True)
     z.put("crown", 97, 9)
@@ -284,7 +286,7 @@ def build():
         decor("siren", x, y, frames=2, ms=170 + 30 * i, on="red1")
         decor("smoke", x + 0.5, y - 0.9, frames=4, ms=150 + 20 * i, on="red1")
     decor("zzz", 115.3, 24.3, frames=3, ms=820, drift=0.08, off="red1")        # the cat, until the alarm
-    decor("chariot", 95.4, 21.8, "flip", frames=3, ms=110, drift=0.4)
+    decor("chariot", 94.2, 21.5, "flip", frames=3, ms=110, drift=0.4)
     decor("comet", 94.6, 32.0, frames=3, ms=120, drift=0.4)
     decor("rock2", 104.6, 31.6, spin=9, drift=0.2)
     # who has come to see the crown: they wait, and once he has it they wave and there are fireworks
@@ -295,11 +297,11 @@ def build():
                     ("g", 94.4, 13.4), ("b", 87.0, 14.4), ("r", 114.6, 13.2), ("y", 116.4, 2.2)):
         decor("fw" + k, x, y, frames=12, ms=105, on="crown")
     # shooting stars, now and then, and stars that twinkle
-    for x, y in ((44.6, 13.0), (57.6, 15.0), (64.2, 8.0), (100.6, 21.0), (106.4, 32.6), (74.4, 23.0)):
+    for x, y in ((44.6, 13.0), (57.6, 15.0), (64.2, 8.0), (94.4, 20.4), (106.4, 32.6), (74.4, 23.0)):
         decor("meteor", x, y, frames=41, ms=80)
     for i, (x, y) in enumerate(((38.6, 3.0), (45.0, 1.8), (50.2, 7.6), (62.0, 1.6), (66.2, 1.8), (57.4, 7.8), (47.0, 20.6), (54.6, 22.4), (47.6, 16.0),
-                                (59.2, 21.4), (62.8, 31.9), (66.2, 21.6), (76.0, 20.4), (94.0, 30.6), (100.6, 31.2), (101.4, 24.2),
-                                (96.6, 23.9), (106.6, 13.0), (92.4, 6.4), (92.3, 11.9), (106.4, 7.0), (112.6, 13.4), (91.0, 0.8), (105.6, 1.8), (118.4, 1.8), (46.6, 11.4))):
+                                (59.2, 21.4), (62.8, 31.9), (66.2, 21.6), (76.0, 20.4), (94.0, 30.6), (100.6, 31.2), (99.3, 24.2),
+                                (95.4, 23.5), (106.6, 13.0), (92.4, 6.4), (92.3, 11.9), (106.4, 7.0), (112.6, 13.4), (91.0, 0.8), (105.6, 1.8), (118.4, 1.8), (46.6, 11.4))):
         decor("twa" if i % 3 else "twb", x, y, frames=4, ms=230 + i % 5 * 45)
     return z
 

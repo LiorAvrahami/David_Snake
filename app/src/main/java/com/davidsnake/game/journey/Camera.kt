@@ -199,9 +199,10 @@ class Camera(private val g: JourneyGame) {
      *  he and the way up to its cell [j] (-1: none of it) are in the picture
      *  too. Returns how far that is, or [NEVER]. */
     private fun frameAt(j: Int, c: Int = cell(j)): Double {
-        val m = 1.2
-        var l0 = g.headX + m - g.viewW; var l1 = g.headX - m
-        var t0 = g.headY + m - g.viewH; var t1 = g.headY - m
+        val m = 0.8
+        val me = if (within(g.headX, g.headY, roomX[c], roomY[c], 1.2)) 1.2 else 2.0         // not in the very corner while he is on his way there
+        var l0 = g.headX + me - g.viewW; var l1 = g.headX - me
+        var t0 = g.headY + me - g.viewH; var t1 = g.headY - me
         for (i in 0..j) {
             l0 = max(l0, wx[i] + m - g.viewW); l1 = min(l1, wx[i] - m)
             t0 = max(t0, wy[i] + m - g.viewH); t1 = min(t1, wy[i] - m)
@@ -214,10 +215,11 @@ class Camera(private val g: JourneyGame) {
     }
 
     /** Finds the best place to stand still at from now on: [restX], [restY].
-     *  Returns the cell whose frame it is, or -1. */
-    private fun rest(): Int {
+     *  [here]: he stands there, and has to look around, so only the frame
+     *  that he is in counts. Returns the cell whose frame it is, or -1. */
+    private fun rest(here: Boolean = false): Int {
         val n = coming()
-        val first = (0 until min(n, SOON)).firstOrNull { framed(it) }
+        val first = (0 until min(n, if (here) 1 else SOON)).firstOrNull { framed(it) }
         if (first != null) {
             // of the frames he will soon be in, the last one that has all of the way up to it in the picture
             var at = -1
@@ -250,14 +252,15 @@ class Camera(private val g: JourneyGame) {
     // the cell whose frame it is sliding to, moved a little to have him in the picture (-1: none)
     private var aim = -1
 
-    /** On the way to a frame that had to be moved for him, it takes in how far he has come since. */
-    private fun follow(n: Int) {
+    /** On the way to a frame that had to be moved for him, it takes in how far he has come since. True if that is new. */
+    private fun follow(n: Int): Boolean {
         val fx = roomX[aim]; val fy = roomY[aim]
         // (once he has walked past that cell, only he himself has to be in the picture)
         frameAt((0 until n).firstOrNull { cell(it) == aim } ?: -1, aim)
-        if (hypot(restX - goalX, restY - goalY) > 0.4 && hypot(restX - fx, restY - fy) < hypot(goalX - fx, goalY - fy))
-            slideOn(restX, restY, max(slideFor - slideAt, 70))
+        val on = hypot(restX - goalX, restY - goalY) > 0.4 && hypot(restX - fx, restY - fy) < hypot(goalX - fx, goalY - fy)
+        if (on) slideOn(restX, restY, max(slideFor - slideAt, 70))
         if (goalX == fx && goalY == fy) aim = -1
+        return on
     }
 
     /** One edge of the view, between [lo] and [hi]: where it is, if that is nearly as good, else near [best]. */
@@ -278,13 +281,11 @@ class Camera(private val g: JourneyGame) {
             }
             lastCell = cell
         } else if (g.now % 8 != 0) return
-        if (!sliding) aim = -1
+        val n = coming()
+        if (aim >= 0 && within(g.headX, g.headY, goalX, goalY, 1.0)) { if (follow(n) || sliding) return } else aim = -1
         if (!sliding && g.now - restAt < PAUSE && within(g.headX, g.headY, goalX, goalY, 3.0)) return
         // a few steps back: to dodge a spear, say
         if (uphill in 1..3 && within(g.headX, g.headY, goalX, goalY, 2.5)) return
-        val n = coming()
-        if (aim >= 0 && within(g.headX, g.headY, goalX, goalY, 1.0)) { follow(n); return }
-        aim = -1
         val near = how["near"]
         val here = cell(0)
         if (uphill >= 2 || roomX[here] != goneX || roomY[here] != goneY) goneX = Double.NaN
@@ -310,7 +311,7 @@ class Camera(private val g: JourneyGame) {
         val far = hypot(restX - goalX, restY - goalY)
         if (far < 1.2 || frame >= 0 && far < 2.5 && within(g.headX, g.headY, goalX, goalY, 1.5)) return
         slideTo(restX, restY, how["time"])
-        if (frame >= 0 && (restX != roomX[frame] || restY != roomY[frame])) aim = frame
+        aim = if (frame >= 0 && (restX != roomX[frame] || restY != roomY[frame])) frame else -1
     }
 
     // ----------------------------------------------------------------- SCREENS
@@ -459,7 +460,7 @@ class Camera(private val g: JourneyGame) {
         when (kind) {
             Settings.SLIDE -> {
                 goalX = -1e9; goalY = -1e9
-                rest()
+                rest(here = true)
                 goalX = restX; goalY = restY
             }
             Settings.SCREENS -> {

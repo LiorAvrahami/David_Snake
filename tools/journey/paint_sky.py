@@ -977,10 +977,16 @@ def star_road(way, curves, s, discs=()):
             a[m & (r < edge)] = (197, 205, 243)
 
         way.add(part, inside, paint, (104, 110, 180))
+    kerbed(way, whole, along, SLABS[0], (104, 110, 180), discs)
+
+
+def kerbed(way, whole, along, slab, front, discs=()):
+    """Fills the corners where the parts of a road join, and lays one golden
+    kerb around them all; [along]: how far along it each pixel lies."""
     x0, y0, x1, y1 = (v * k for v, k in zip(cells_window(whole[::C, ::C] | whole[C // 2::C, C // 2::C], 4), (C, C, C, C)))
     w = np.s_[y0:y1, x0:x1]
-    fill = notches(whole[w], 24, x0, y0, discs)                 # where one part joins another
-    way.add(w, fill, lambda a, m: a.__setitem__(m, SLABS[0]), (104, 110, 180))
+    fill = notches(whole[w], 24, x0, y0, discs)
+    way.add(w, fill, lambda a, m: a.__setitem__(m, slab), front)
     whole[w] |= fill
     along[w][fill] = np.add(*np.nonzero(fill))
 
@@ -1043,22 +1049,26 @@ def plaza(way, m, s, where, discs=()):
     way.add(w, k, paint, (104, 110, 180))
 
 
-def carpet_road(way, c, s):
-    """The way to the crown: marble between golden kerbs."""
-    part, inside, d, hw, q = field(c, s.w, s.h)
+def marble_road(way, court, road, s):
+    """The way to the crown, and the forecourt to Saul's gate that it leads
+    over: marble, and one golden kerb around both."""
+    whole, along = np.zeros((s.h, s.w), bool), np.zeros((s.h, s.w), np.float32)
+    for c in (court, road):
+        part, inside, d, hw, q = field(c, s.w, s.h)
+        if c is court:
+            inside = grow(~grow(~inside, 30), 30) & inside                       # its corners are round
+        whole[part] |= inside
+        along[part][inside] = q[inside]
 
-    def paint(a, m):
-        lane = (d > 0).astype(int)
-        n = ((q + 24 * lane) // 48).astype(int)
-        a[m] = (203, 194, 238)
-        a[m & (n % 2 == 0)] = (187, 178, 229)
-        a[m & ((q + 24 * lane) % 48 < 2)] = (154, 144, 206)
-        kerb = m & (np.abs(d) > hw - 11)
-        a[kerb] = GOLD
-        a[kerb & (np.abs(d) < hw - 8)] = (150, 116, 60)
-        a[kerb & (q % 24 < 2)] = (206, 158, 40)
+        def paint(a, m, d=d, hw=hw, q=q):
+            lane = (d > 0).astype(int)
+            n = ((q + 24 * lane) // 48).astype(int)
+            a[m] = (203, 194, 238)
+            a[m & (n % 2 == 0)] = (187, 178, 229)
+            a[m & (((q + 24 * lane) % 48 < 2) | (np.abs(d) > hw - 2))] = (154, 144, 206)
 
-    way.add(part, inside, paint, (112, 84, 160))
+        way.add(part, inside, paint, (112, 84, 160))
+    kerbed(way, whole, along, (203, 194, 238), (112, 84, 160))
 
 
 def carpet(way, pts, s):
@@ -1446,14 +1456,14 @@ def paint():
     s.cell(flag(), 89.4, 20.4)
     s.cell(mouse(), 78.2, 32.3)
     s.cell(hub(), 73.7, 23.0)
-    s.cell(earth(72), 99.4, 22.3)
+    s.cell(earth(72), 97.4, 22.1)
     s.cell(planet(60, (222, 110, 84), spots=[(-0.4, -0.3, 0.2, (198, 88, 70)), (0.2, 0.1, 0.28, (198, 88, 70)), (-0.1, 0.6, 0.14, (198, 88, 70)), (0.45, -0.5, 0.12, (198, 88, 70))]), 86.9, 15.2)
     sand, light, dark = (236, 196, 130), (246, 218, 160), (214, 160, 100)
     for size, x, y in ((84, 100.2, 33.6), (46, 115.2, 11.4)):
         s.cell(planet(size, sand, [(-0.55, 0.22, light), (-0.1, 0.26, dark), (0.4, 0.2, light)], ring=[(230, 206, 170), (190, 160, 140), (240, 224, 196)]), x, y)
     s.cell(planet(34, (96, 200, 190), [(-0.3, 0.3, (140, 224, 206)), (0.35, 0.26, (64, 164, 170))], ring=[(250, 214, 120)]), 106.2, 32.4)
     ship(s)
-    s.cell(rock(rng, 66, 50), 103.0, 22.45)                  # the gong stands on it
+    s.cell(rock(rng, 66, 50), zone_sky.COURT - 1, 22.45)     # the gong stands on it
 
     # ---- the way
     pads = {(x, y): ((x + 0.5) * C, (y + 0.5) * C, 54) for x, y in z.notes["pads"]}
@@ -1492,7 +1502,7 @@ def paint():
             star_road(way, [np.array(spline([(*zone_sky.LION[0], 1.3), (*zone_sky.LION[1], 1.3)], 0.05))], s, near(m))
         elif name == "moon":
             ground(way, roads["moonway"][0], m, s, (mx, my))
-    carpet_road(way, roads["galaxy"][0], s)
+    marble_road(way, roads["court"][0], roads["galaxy"][0], s)
     for name, m, i in isles:
         if name == "throne":
             round_place(way, m, s, (cx + 0.5) * C, (cy + 0.5) * C)

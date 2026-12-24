@@ -232,8 +232,10 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
     /** Seconds since he won, or -1. */
     val won: Double get() = if (run.game.state == JourneyGame.State.WON) (run.game.now - run.game.wonAt) * JourneyGame.TICK_MS / 1000.0 else -1.0
     val aspect: Double get() = run.game.viewW / run.game.viewH
-    /** The furthest lamp lit, or -1. */
+    /** The furthest lamp lit, or -1; its name; and the number of the one with a name. */
     val lamp: Int get() = run.game.lamp?.order ?: -1
+    val place: String get() = run.game.lamp?.let { run.game.nameOf(it) } ?: ""
+    fun lampNamed(name: String): Int = run.game.lampNamed(name)
     /** The first lamp of each zone: its number, and its zone's name and titles. */
     fun chapters(): Array<Array<Any>> =
         run.chapters.map { (lamp, z) -> arrayOf<Any>(lamp, z.name, z.titleEn, z.titleHe) }.toTypedArray()

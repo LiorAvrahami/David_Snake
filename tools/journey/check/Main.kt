@@ -102,6 +102,10 @@ fun mapCheck(files: List<String>, verbose: Boolean = false): Boolean {
         if (verbose) println("  countdown ${m.zoneAt(b.x).name}/${b.ch.name} at ${b.x - m.zoneAt(b.x).x0},${b.y}: %.1f s, the shortest way takes %.1f s".format(b.hold / 200.0, need))
         if (far < 0 || left.isNotEmpty()) bad.add("the countdown of ${b.ch.name} leads nowhere") else if (need * 1.15 > b.hold / 200.0) bad.add("nobody makes the countdown of ${b.ch.name}: %.1f s for %.1f s of way".format(b.hold / 200.0, need))
     }
+    // blind ends one cell wide: whoever turns in there by mistake loses his notes (what lies there, and a sheep in it, make it one's own choice)
+    val used = (g.buttons.map { Pair(it.x, it.y) } + g.plates.map { Pair(it.x, it.y) } + g.portals.map { Pair(it.x, it.y) } + g.sheep.map { Pair(it.homeX, it.homeY) }).toSet()
+    for (y in 0 until m.h) for (x in 0 until m.w) if (g.isPath(x, y) && (0..3).count { g.isPath(x + dx(it), y + dy(it)) } == 1 && Pair(x, y) !in used && x != g.crownX)
+        println("  a blind end at ${where(m, x, y)}")
     println("${m.w} x ${m.h}, ${m.zones.joinToString { "${it.name} ${it.w}" }}; way ${g.goalAt(g.startX, g.startY)} cells; " +
         "${g.lamps.count { !it.post }} lamps, ${g.lamps.count { it.post }} posts, ${g.harps.size} harps, ${g.buttons.size} buttons, ${g.gates.size} gates")
     bad.forEach { println("BAD  $it") }
@@ -189,6 +193,9 @@ fun walk(files: List<String>, opt: Map<String, String>): Boolean {
     for (r in rs) for ((i, l) in listOf(r.hits, r.bumps, r.falls).withIndex()) for ((x, y) in l) spots.getOrPut(block(m, x, y)) { IntArray(3) }[i]++
     for ((k, v) in spots.entries.sortedByDescending { it.value[0] + it.value[1] + 2 * it.value[2] }.take(14))
         println("  %-22s %.2f hits, %.2f bumps, %.2f falls a run".format(k, v[0] / n.toDouble(), v[1] / n.toDouble(), v[2] / n.toDouble()))
+    // and the very cells where more than one run in fourteen runs into a wall
+    val walls = rs.flatMap { it.bumps }.groupingBy { it }.eachCount().entries.filter { it.value * 14 > n && it.value > 1 }.sortedByDescending { it.value }
+    if (walls.isNotEmpty()) println("  walls, a run: " + walls.take(12).joinToString { (c, k) -> "%s %.2f".format(where(m, c.first, c.second), k / n.toDouble()) })
     val late = rs.flatMap { it.late }.groupingBy { it }.eachCount()
     if (late.isNotEmpty()) println("  countdowns that ran out, a run: " + late.entries.sortedByDescending { it.value }.joinToString { "%s %.2f".format(it.key, it.value / n.toDouble()) })
     // how long from lamp to lamp
@@ -269,6 +276,11 @@ fun cameraCheck(files: List<String>, opt: Map<String, String>): Boolean {
         100.0 * rests.sum() / xs.size, rests.size, rests.sorted()[rests.size / 2] / 200.0, slides.average(), slides.max(),
         if (short.isEmpty()) "" else "; rests under 0.6 s: " + short.take(12).joinToString("; ")))
     if (unseen.isNotEmpty()) println("half a second after the button what it opens is not in view: " + unseen.joinToString("; "))
+    for (l in g.lamps) if (!l.post) {
+        val v = game(files, 1, opt); v.begin(l.order)
+        println("getting up at the lamp of ${where(v.map, l.x, l.y)}: at %.0f%% of the width, %.0f%% of the height, facing ${"URDL"[l.dir]}".format(
+            100 * (l.x - v.camera.left(1.0)) / v.viewW, 100 * (l.y - v.camera.top(1.0)) / v.viewH))
+    }
     val a = ahead.sorted()
     println("cells of the way in view ahead: least ${a[0]}, 5% ${a[a.size / 20]}, median ${a[a.size / 2]}")
     // where the resting view would cut him off, in windows of every shape a run can have

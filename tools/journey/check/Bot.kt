@@ -172,11 +172,15 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
         var best: Node = now[0]
         var bestScore = 1e18
         val steps = 18
-        val boxed = (0..3).none { g.open(g.ox + dx(it), g.oy + dy(it)) && g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 }
+        fun blocked(x: Int, y: Int, d: Int) = g.sheep.any { it.x == x && it.y == y } && run {
+            val nx = x + dx(d); val ny = y + dy(d)
+            !g.open(nx, ny) || g.gateOn(nx, ny) != null || g.sheep.any { it.x == nx && it.y == ny } || g.noteOn(nx, ny) >= 0
+        }
+        val boxed = (0..3).none { g.open(g.ox + dx(it), g.oy + dy(it)) && g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 && !blocked(g.ox + dx(it), g.oy + dy(it), it) }
         // nobody stands before a wall for long: then rather over his own notes
         val tired = g.now - cellSince > 800 && !(step < way.size && way[step].kind == "stay")
         // the end of a lane one cell wide: there he can turn on the spot
-        val blind = boxed && (0..2).none { val d = (g.dir + intArrayOf(0, 1, 3)[it]) % 4; g.open(g.ox + dx(d), g.oy + dy(d)) }
+        val blind = boxed && (0..2).none { val d = (g.dir + intArrayOf(0, 1, 3)[it]) % 4; g.open(g.ox + dx(d), g.oy + dy(d)) && !blocked(g.ox + dx(d), g.oy + dy(d), d) }
         for (j in 1..steps) {
             val t0 = j * JourneyGame.STEP - inCell
             val next = HashMap<Int, Node>()

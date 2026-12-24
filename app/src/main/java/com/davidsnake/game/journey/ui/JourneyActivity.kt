@@ -48,7 +48,6 @@ class JourneyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("journey", Context.MODE_PRIVATE)
-        best = prefs.getInt("lamp2", -1)
         version = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "?" } catch (e: Exception) { "?" }
         volumeControlStream = AudioManager.STREAM_MUSIC
         Panels.fullScreen(this)
@@ -57,19 +56,25 @@ class JourneyActivity : Activity() {
         lab = InputLab(this, InputLab.RUNS)
         view = JourneyView(this, version, speaker) { write(it) }
         view.how = Settings.of(prefs.getString("set", "") ?: "")
-        view.onReady = { menu() }
+        view.onReady = {
+            // the furthest place (the first version kept a number)
+            best = view.run!!.game.lampNamed(prefs.getString("place", null) ?: prefs.getInt("lamp", -1).toString())
+            menu()
+        }
         view.onLamp = { n ->
-            if (!trying) {
+            if (!trying && n > best) {
                 best = n
-                prefs.edit().putInt("lamp2", n).apply()
+                prefs.edit().putString("place", view.run!!.game.let { it.nameOf(it.lamps[n]) }).apply()
             }
             lab.flush()
         }
         view.onWon = {
             running = false
-            if (!trying) best = -1                  // the next journey is a new one
+            if (!trying) {                          // the next journey is a new one
+                best = -1
+                prefs.edit().putString("place", "").apply()
+            }
             trying = false
-            prefs.edit().putInt("lamp2", best).apply()
             lab.flush()
             menu()
         }

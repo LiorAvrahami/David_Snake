@@ -73,7 +73,7 @@ def shape(z):
     # narrow places are next to a wall: who runs against it is where he wants to be
     z.rect(77, 1, 90, 17, SOLID)
     z.rect(74, 6, 88, 16)
-    z.rect(76, 17, 78, 18)
+    z.rect(77, 17, 79, 18)          # (not under the walk's left side: who comes down there turns)
     z.rect(77, 9, 85, 13, SOLID)
     z.rect(80, 7, 82, 15, SOLID)
     z.rect(79, 8, 83, 14, SOLID)
@@ -138,6 +138,7 @@ def build():
     z.harps((10, 26), (13, 25))
     z.put("attack", 7, 1, 17, 20, every=2.6, max=1, lead="2-6", along=0.15, first=1.5)
     z.put("attack", 18, 1, 28, 25, every=2.3, max=1, lead="2-6", along=0.2, first=1)
+    still(z, 0, 15, 13, 19, 15.4, 12.8)           # from the lamp, and from the palace: the slide is over before the first bend
     still(z, 9, 1, 27, 14, 16, 10)
 
     # the first bridge: its button cannot be missed
@@ -145,7 +146,7 @@ def build():
     z.put("bridge", "red21", 28, 29, 30, 31, "R")
     z.wire("red21", (25, 30), (27.45, 30))
     z.put("attack", 9, 26, 31, 32, every=0)
-    still(z, 19, 27, 27, 31, 27, 27.9)
+    still(z, 19, 22, 27, 31, 27, 27.9)            # (from the way down on: one slide, not two)
 
     # the pond: an island, and an islet with the button of the bridge that leads on
     z.put("post", 33, 27, "U")
@@ -178,7 +179,7 @@ def build():
     z.harps((75, 29), (84, 23))
     z.put("attack", 65, 9, 87, 34, every=1.9, max=2, lead="2-6", along=0.25, first=1.2)
     still(z, 66, 18, 88, 31, 76.5, 24.1)
-    still(z, 74, 17, 87, 21, 80, 14.7)            # up to the walk: he sees where its neck leads
+    still(z, 74, 17, 82, 21, 80, 14.7)            # up to the walk: he sees where its neck leads
 
     # the walk around the sundial: harps that grow back, and the plate far from its gate
     z.put("post", 77, 17, "U")
@@ -189,8 +190,10 @@ def build():
     z.wire("orange24", (74, 5), (86, 5), (86, 4))
     z.put("attack", 74, 9, 88, 17, every=4.6, max=1, lead="2-6", along=0.2, first=4)      # up there he has enough to look at
     z.put("attack", 74, 1, 90, 8, every=0)
-    # plate and gate and all, a little lower for who is down there
+    # plate and gate and all, a little lower for who is down there; it comes when he has
+    # turned into the walk
     still(z, 74, 5, 88, 16, 80, 9.7)
+    still(z, 77, 16, 79, 16, 80, 14.7)
     still(z, 74, 2, 86, 4, 80, 8.3)
 
     # ---- the sheep: one in the way

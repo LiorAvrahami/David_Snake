@@ -214,6 +214,10 @@ private fun lamps() {
         List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\nlamp 3 8 R\npost 9 8 R\n" + (if (n == "b") "crown 39 8\n" else "") }), 1, VW, VH)
     expect("a lamp is kept by its name", "a:0 a:1 b:0 b:1", names.lamps.joinToString(" ") { names.nameOf(it) })
     expect("... and found by it, or the world's first one", "2 3 2 -1", listOf("b:0", "b:1", "b:7", "sea:0").joinToString(" ") { "${names.lampNamed(it)}" })
+    val zones = listOf("palace", "gardens", "desert", "sea", "sky").map { n -> "name: $n\ntitle: $n|$n\nsize: 40 18\nsaul: bush -\ngrid:\n" +
+        List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\nlamp 3 8 R\npost 9 8 R\npost 20 8 R\n" + (if (n == "sky") "crown 39 8\n" else "") }
+    val old = JourneyGame(JourneyMap.load(zones), 1, VW, VH)
+    expect("numbers from the first versions still lead to their world", "0 3 6 9 -1 -1 -1", listOf("3", "4", "10", "23", "24", "-1", "").joinToString(" ") { "${old.lampNamed(it)}" })
     val far = World("...............\n...............\n@..............\n...............", "lamp 6 1 R", how = "camera=3 wall=3 lamps=0")
     far.cells(9.0); expect("nobody misses a world's lamp", true, far.g.lamps[1].lit)
 }

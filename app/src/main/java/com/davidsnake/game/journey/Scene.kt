@@ -392,7 +392,11 @@ class Scene(private val g: JourneyGame) {
         val k = if (a.hop > 0) min(1.0, a.hop / JourneyGame.STEP.toDouble()) else 0.0
         val x = a.x + (a.px - a.x) * k; val y = a.y + (a.py - a.y) * k
         if (!seen(x, y)) return
-        turned(c, if (a.hop > 0 && (a.hop / 6 and 1) == 0) "sheep1" else "sheep0", x, y, a.face * 90.0 + (if (a.restless && a.hop == 0) sin(clock * 16) * 9 else 0.0),
+        turned(c, if (a.hop > 0 && (a.hop / 6 and 1) == 0) "sheep1" else "sheep0", x, y, a.face * 90.0 + when {
+                (g.now - a.noAt) in 0..130 -> sin((g.now - a.noAt) * 0.16) * 16 * (1 - (g.now - a.noAt) / 130.0)           // no, that way it can't
+                a.restless && a.hop == 0 -> sin(clock * 16) * 9
+                else -> 0.0
+            },
             1 + 0.08 * sin(k * PI))
     }
 
@@ -528,18 +532,21 @@ class Scene(private val g: JourneyGame) {
     /** The countdown of what [ch] holds open: a clock hangs in the middle of it, with the seconds that are left. */
     private fun drawClock(c: Gfx, ch: Channel, x: Double, y: Double) {
         val b = g.timed.filter { it.ch === ch && it.runs }.minByOrNull { g.left(it) * g.holdOf(it) } ?: return
-        if (!seen(x, y, 2.0)) return
+        if (seen(x, y, 2.0)) clock(c, b, px(x), px(y), 1.0)
+    }
+
+    private fun clock(c: Gfx, b: Timed, x: Float, y: Float, scale: Double) {
         val left = g.left(b)
         val s = left * g.holdOf(b) * JourneyGame.TICK_MS / 1000.0
         val urgent = s < 3
         val beat = 1 - (if (urgent) (s * 2) % 1.0 else s % 1.0)               // 0 just as it ticks
-        val size = (1.0 + (if (urgent) 0.28 else 0.10) * max(0.0, 1 - beat * 3)).toFloat()
+        val size = (scale * (1.0 + (if (urgent) 0.28 else 0.10) * max(0.0, 1 - beat * 3))).toFloat()
         c.save()
-        c.move(px(x), px(y))
+        c.move(x, y)
         c.scale(size, size)
         c.disc(0f, 0f, 27f, 0xFF101828.toInt())
         c.disc(0f, 0f, 23.5f, if (urgent) 0xFFFFE9E2.toInt() else 0xFFFFFFFF.toInt())
-        c.arc(0f, 0f, 11.75f, 23.5f, (360 * (1 - left)).toFloat(), (360 * left).toFloat(), if (urgent) COLORS["red"]!! else colorOf(ch.color))
+        c.arc(0f, 0f, 11.75f, 23.5f, (360 * (1 - left)).toFloat(), (360 * left).toFloat(), if (urgent) COLORS["red"]!! else colorOf(b.ch.color))
         outlined(c, "${kotlin.math.ceil(s).toInt()}", 0f, 10f, 29f, 0xFFFFFFFF.toInt(), 1.0, 0)
         c.restore()
     }
@@ -625,8 +632,8 @@ class Scene(private val g: JourneyGame) {
             for ((i, src) in a.ch.sources.withIndex()) {
                 val u = (i - (a.ch.sources.size - 1) / 2.0) * 0.8
                 val x = px(if (a.vertical) mx else mx + u); val y = px(if (a.vertical) my + u else my)
-                c.sprite("gem_${a.ch.color}_${if (src.on) 1 else 0}", x, y)
-                if (src is Timed && src.runs) bow(c, x, y, 19f, 5f, g.left(src), colorOf(a.ch.color))
+                if (src is Timed && src.runs) clock(c, src, x, y, 0.74)
+                else c.sprite("gem_${a.ch.color}_${if (src.on) 1 else 0}", x, y)
             }
         } else if (a.open < 0.05) c.sprite("gem_${a.ch.color}_0", px(mx), px(my))
     }
