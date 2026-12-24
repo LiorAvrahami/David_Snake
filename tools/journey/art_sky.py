@@ -323,6 +323,29 @@ def alien(f):
     return p
 
 
+def hail(f):
+    """One of his family, out of another hole, with both arms in the air."""
+    p = Pic(72, 60)
+    y = [3, 7][f]
+    g = (120, 206, 110)
+    q = Pic(72, 60)
+    for d in (-1, 1):
+        x = 36 + d * 16
+        hx, hy = (36 + d * 28, 8) if f == 0 else (36 + d * 31, 21)
+        q.line([(x, 40), (36 + d * 25, 30), (hx, hy)], BLACK, 9).line([(x, 40), (36 + d * 25, 30), (hx, hy)], shade(g, 0.86), 6)
+        q.disc(hx, hy, 5, g)
+        q.line([(36 + d * 7, y + 9), (36 + d * 12, y + 1)], BLACK, 3).disc(36 + d * 12, y + 2, 3, (250, 214, 70))
+    q.oval(19, y + 6, 53, y + 46, g)
+    for x in (29, 43):
+        q.disc(x, y + 19, 6, WHITE).disc(x, y + 18, 3, BLACK, None)
+    q.oval(29, y + 27, 43, y + 38, (120, 40, 44)).oval(32, y + 33, 40, y + 37, (232, 110, 110), None)
+    m = Image.new("L", (72, 60), 0)
+    ImageDraw.Draw(m).rectangle([0, 0, 72, 42], fill=255)
+    ImageDraw.Draw(m).ellipse([12, 32, 60, 52], fill=255)
+    p.paste(masked(q.im, m), 0, 0)
+    return p
+
+
 def firework(c, f):
     """It opens, hangs and falls in five pictures."""
     p = Pic(150, 150)
@@ -418,6 +441,7 @@ def sprites():
         s[f"sky_meteor{f}"] = meteor(f)
         s[f"sky_alien{f}"] = alien(f)
     for f in range(2):
+        s[f"sky_hail{f}"] = hail(f)
         s[f"sky_kite{f}"] = kite(f)
         s[f"sky_lantern{f}"] = lantern(f)
         s[f"sky_angel{f}"] = angel(f)

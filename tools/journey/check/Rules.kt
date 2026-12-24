@@ -84,6 +84,20 @@ private fun turns() {
     expect("one much too early is not", RIGHT, early(7.0))
     expect("unless he asks again on the way", DOWN, early(7.0, 8.0, 8.6))
 
+    // a turn that cannot be made does not hold up the one he asks for after it
+    fun after(first: Char, second: Char, every: Int): Int {
+        val e = World("     ................\n@....................", "", notes = 4)
+        e.cells(7.0); e.turn(first)
+        repeat(30) { if (it % every == 0) e.turn(second); e.run(4) }      // for 0.6 s
+        return e.g.dir
+    }
+    expect("he thinks better of a turn that waits", UP, after('D', 'U', 100))
+    expect("... also when he asks on and on", UP, after('D', 'U', 1))
+    expect("a turn back along his tail holds nothing up", UP, after('L', 'U', 1))
+    val h = World("@....\n    .\n    .", "", notes = 3)
+    h.cells(6.0); h.turn('L'); h.turn('D'); h.run(1)
+    expect("... not at a wall either, not for a moment", DOWN, h.g.dir)
+
     // two quick turns make a corner one cell wide
     val q = World(open.replaceFirst("............", "............").let { it.substring(0, 13 * 4) + "@" + it.substring(13 * 4 + 1) }, "", notes = 4)
     q.cells(3.0); q.turn('D'); q.run(4); q.turn('L')
@@ -127,6 +141,22 @@ private fun tail() {
     val x = World("............\n............\n@...........\n............\n............", "", notes = 8)
     x.cells(6.0); x.turn('D'); x.cells(2.0); x.turn('L'); x.cells(1.0); x.turn('U'); x.cells(2.0)
     expect("walking on into it cuts it there", true, x.g.notes in 1..5 && x.saw("cut") == 1)
+
+    // at the end of a lane one cell wide he turns on the spot, and his tail comes after him
+    val b = World("@.......", "", notes = 4)
+    b.cells(9.0); b.turn('L'); b.cells(3.0)
+    expect("back from a blind lane, tail and all", "4,0 4", "${b.at()} ${b.g.notes}")
+    b.cells(6.0)
+    expect("... to its other end", "0,0 4", "${b.at()} ${b.g.notes}")
+    expect("... with the tail in line again", 0, b.g.noteOn(b.g.ox + 1, b.g.oy))
+    val r = World("@.....\n     .\n     .", "", notes = 8)
+    r.cells(5.0); r.turn('D'); r.cells(3.0); r.turn('R'); r.turn('U'); r.cells(1.5)       // as a swipe back is told: aside, and back
+    expect("a swipe back does it", UP, r.g.dir)
+    r.turn('L'); r.cells(3.0)
+    expect("around the lane's corner too", "8 ${LEFT}", "${r.g.notes} ${r.g.dir}")
+    val o = World("@.......\n........", "", notes = 4)
+    o.cells(9.0); o.turn('L'); o.cells(1.0)
+    expect("but not where there is room beside him", RIGHT, o.g.dir)
 }
 
 private fun gates() {
@@ -264,6 +294,14 @@ private fun spears() {
     f.ms(1400)
     expect("gets up at the lamp", JourneyGame.State.PLAY, f.g.state)
     expect("with three notes", 3, f.g.notes)
+    // Saul attacks from around the path, never from a table in the middle of a room
+    val t = World(List(9) { if (it == 1) "@..................." else if (it in 4..5) "........   ........." else "...................." }.joinToString("\n"),
+        "attack 1 1 20 9 every=0.3 max=2 burst=1 lead=0-3 along=0.4 first=0\nharp 3 2 regrow\nharp 9 8 regrow", notes = 9)
+    val way = "DRURDLURDDLURULDRDLU"
+    repeat(12) { for (k in way) { t.turn(k); t.run(61) } }
+    val from = t.seen.filter { it.kind == "saul" }
+    expect("Saul attacks", true, from.size > 20)
+    expect("... from outside only", 0, from.count { it.x in 1.0..20.0 && it.y in 1.0..9.0 })
 }
 
 /** Two worlds side by side. */

@@ -118,12 +118,14 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
         var bestScore = 1e18
         val steps = 18
         val boxed = (0..3).none { g.open(g.ox + dx(it), g.oy + dy(it)) && g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 }
+        // the end of a lane one cell wide: there he can turn on the spot
+        val blind = boxed && (0..2).none { val d = (g.dir + intArrayOf(0, 1, 3)[it]) % 4; g.open(g.ox + dx(d), g.oy + dy(d)) }
         for (j in 1..steps) {
             val t0 = j * JourneyGame.STEP - inCell
             val next = HashMap<Int, Node>()
             for (n in now) for (turn in 0..3) {
                 val d = when (turn) { 0 -> n.d; 1 -> (n.d + 1) % 4; 2 -> (n.d + 3) % 4; else -> (n.d + 2) % 4 }
-                if (turn == 3 && g.notes > 0) continue
+                if (turn == 3 && g.notes > 0 && !(j == 1 && blind)) continue
                 var nx = n.x + dx(d); var ny = n.y + dy(d)
                 var stand = 0.0
                 val sheep = g.sheep.any { it.x == nx && it.y == ny }

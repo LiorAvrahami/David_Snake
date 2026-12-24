@@ -9,7 +9,8 @@ EDGE = 0.28                     # how far inside a road's painted edge its outer
 MOON = (84, 26.5, 7.9, 6.2)     # its plain: an ellipse of cells
 THRONE = (101, 9, 3.7, 2.4)
 PLAZA = (58.4, 25.3, 4.5, 3.6)     # a round place to gather notes before the plate
-BALCONY = (84.4, 10, 2.1, 2.1)     # from here one sees the crown for the first time
+BALCONY = (84.4, 10.5, 2.3, 1.9)     # from here one sees the crown for the first time
+CHOIR = [(81.6, 19.65), (86.4, 19.65), (89.6, 32.2), (86.3, 33.35), (81.7, 33.35)]     # holes in its rim
 RING = [(84, 22), (88, 24), (88, 29), (84, 31), (80, 29), (80, 24)]     # the moon's stars, clockwise
 
 
@@ -83,12 +84,12 @@ def build():
     road(z, "rainbow", [(18.4, 5, 4), (19.4, 9, 4), (20, 13, 4), (19.3, 17.5, 4), (18.4, 21.5, 4), (19.6, 25.5, 4), (22, 29, 4)])
     isle(z, "cloud", ("o", 26, 30, 6.3, 3.45))
     road(z, "rainbow", [(29.8, 29, 4), (32, 25.5, 4), (32.5, 21.5, 4), (31.5, 17, 4), (31.5, 12.8, 4), (31.5, 10, 4), (32.6, 7.6, 4),
-                        (34.6, 6.5, 4), (36.2, 6.5, 4)])
+                        (34.6, 6.5, 4), (36.45, 6.5, 4)])
     isle(z, "bay", (15, 14, 18, 18), (16, 14, 18, 19))
     isle(z, "bay", (34, 19, 36, 23), (34, 18, 35, 24))
     z.put("lamp", 5, 18, "R")
-    z.harps((14, 4), (18, 5), (16, 16), (23, 30), (29, 31), (36, 21))
-    z.put("attack", 0, 0, 38, 35, every=1.8, max=2, lead="1-5", along=0.2, first=2)
+    z.harps((14, 4), (18, 5), (16, 16), (23, 30), (29, 31), (35, 21))
+    z.put("attack", 0, 0, 38, 35, every=1.6, max=2, lead="1-5", along=0.2, first=2)
     z.put("attack", 9, 1, 20, 8, every=2.4, max=1, burst=2, lead="1-5", along=0.2, first=1)          # on the clouds two at a time
     z.put("attack", 20, 27, 32, 33, every=2.4, max=1, burst=2, lead="1-5", along=0.2, first=1)
 
@@ -131,16 +132,18 @@ def build():
     z.harps((74, 6), (84, 10))
     z.harps((61, 22), (61, 24), (61, 26), (62, 28), (57, 25), regrow=True)
     z.way((63, 28), (65, 28))
-    z.put("attack", 62, 4, 84, 19, every=1.7, max=2, lead="1-5", along=0.2, first=1.5)
+    z.put("attack", 62, 4, 87, 19, every=1.5, max=2, lead="1-5", along=0.2, first=1.5)
     z.put("attack", 55, 19, 66, 30, every=0)
     z.put("attack", 67, 22, 72, 30, every=0)
+    z.put("frame", 83, 8, 87, 13, 88, 9)          # on the balcony one looks at the crown
     z.put("frame", 55, 20, 64, 30, 63, 25)
     z.put("frame", 65, 22, 72, 30, 63, 25)
 
     # ------------------------------------------------- 4. the moon and the six stars
     road(z, "moonway", [(70.6, 27, 3), (74, 27, 3), (77, 27, 3.4), (80, 26.5, 4)])
     isle(z, "moon", ("o", *MOON))
-    z.rect(83, 26, 85, 27, SOLID)
+    z.rect(83, 26, 85, 27, GAP)                   # a crater, and somebody is at home:
+    z.put("gaps", "-", 83, 26, 85, 27)            # no saucer over it, they all stay outside
     z.put("lamp", 75, 27, "R")
     for x, y in RING:
         z.put("star", "white1", x, y)
@@ -158,23 +161,23 @@ def build():
     isle(z, "throne", ("o", *THRONE))
     z.rect(100, 7, 102, 7, SOLID)
     z.put("lamp", 95, 26, "R")
-    z.harps((105, 21), (102, 3))
+    z.harps((105, 21), (102, 3), regrow=True)     # for whoever starts again at the lamp with three notes
     z.put("crown", 101, 9)
-    z.put("attack", 93, 17, 118, 35, every=1.7, max=2, lead="1-5", along=0.2, first=1.5)
-    z.put("attack", 90, 0, 118, 16, every=1.7, max=1, burst=3, lead="1-6", along=0.2, first=0.5)
+    z.put("attack", 93, 17, 118, 35, every=1.4, max=2, lead="1-5", along=0.2, first=1.5)
+    z.put("attack", 90, 0, 118, 16, every=1.4, max=1, burst=3, lead="1-6", along=0.2, first=0.5)
     z.put("frame", 89, 1, 113, 16, 98, 9)
     trim(z)
 
     # ------------------------------------------------- what moves around it
-    def decor(name, x, y, **o):
-        z.put("decor", "sky_" + name, x, y, **o)
+    def decor(name, x, y, *words, **o):
+        z.put("decor", "sky_" + name, x, y, *words, **o)
 
     # the day: balloons, geese, a kite, the dove on its way back to the ark
     decor("balloon_a", 3.4, 12.7, sway=2, drift=0.3)
     decor("balloon_b", 4.6, 5.8, sway=2, drift=0.35)
-    decor("geese", 14.2, 10.3, frames=4, ms=130, drift=0.4)
+    decor("geese", 14.2, 10.3, "flip", frames=4, ms=130, drift=0.4)
     decor("kite", 13.0, 18.0, frames=2, ms=260, sway=7, drift=0.2)
-    decor("dove", 14.7, 22.6, frames=4, ms=110, drift=0.5)
+    decor("dove", 14.7, 22.6, "flip", frames=4, ms=110, drift=0.5)
     decor("balloon_c", 24.4, 4.9, sway=2, drift=0.3)
     decor("balloon_d", 28.4, 6.4, sway=2, drift=0.35)
     # the evening: the sun snores, lanterns go up, angels go up and down
@@ -191,9 +194,11 @@ def build():
     decor("rock0", 66.9, 24.3, spin=14, drift=0.15)
     decor("rock1", 75.0, 21.4, spin=-10, drift=0.2)
     decor("alien", 84, 26.35, frames=4, ms=640)
+    for i, (x, y) in enumerate(CHOIR):          # the others come out when the great star burns
+        decor("hail", x, y, frames=2, ms=210 + 20 * i, on="white1")
     decor("comet", 97.6, 31.4, frames=3, ms=120, drift=0.5)
     decor("rock2", 103.4, 32.8, spin=9, drift=0.2)
-    decor("chariot", 112.8, 20.4, frames=3, ms=110, drift=0.6)
+    decor("chariot", 112.8, 20.4, "flip", frames=3, ms=110, drift=0.6)
     # who has come to see the crown
     for k, x, y in (("a", 87.4, 4.0), ("b", 88.8, 3.9), ("c", 90.1, 4.2), ("b", 113.4, 4.2), ("a", 114.9, 3.9), ("c", 116.4, 3.9), ("a", 117.8, 4.3)):
         decor("fan_" + k, x, y, frames=2, ms=260 + int(x * 10) % 7 * 26)

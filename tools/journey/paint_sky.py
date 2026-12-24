@@ -575,13 +575,16 @@ def far_cloud(s, x, y, w, k=0.5, seed=0):
 
 def bank(s, x0, x1, y, color, seed):
     """A sea of clouds: its puffy surface about row [y], down to the bottom;
-    it slopes away to the right."""
+    it ends round on the left and slopes away to the right."""
     rng = np.random.default_rng(seed)
-    a, b = int(max(0, x0 * C)), int(min(s.w, (x1 + 2) * C))
+    a, b = int(max(0, (x0 - 1) * C)), int(min(s.w, (x1 + 2) * C))
     t = int((y - 2.4) * C)
     yy, xx = np.mgrid[t:s.h, a:b]
     m = np.zeros(xx.shape, bool)
-    x = x0 + 0.4
+    for cy in np.arange(y + 0.7, 38, 1.15):
+        r = 0.85 + 0.35 * rng.random()
+        m |= (xx - (x0 + 1.3) * C) ** 2 + (yy - cy * C) ** 2 <= (r * C) ** 2
+    x = x0 + 1.5
     while x < x1:
         r = (0.75 + 0.85 * rng.random()) * C
         k = max(0, 1 - (x1 - x) / 8)
@@ -942,7 +945,8 @@ def moon_disc(s, x, y, r):
     a[ball] = (140, 140, 160)
     away = ball & ((xx - x + 0.16 * r) ** 2 + (yy - y + 0.20 * r) ** 2 > r * r)
     a[ball & ((xx - x - 0.10 * r) ** 2 + (yy - y - 0.13 * r) ** 2 > r * r)] = (160, 160, 178)
-    holes = []
+    doors = [((u + 0.5) * C, (v + 0.75) * C) for u, v in zone_sky.CHOIR]        # somebody lives in these
+    holes = [(cx, cy, 32) for cx, cy in doors]
     for _ in range(4000):
         q = 9 + 34 * rng.random() ** 2.2
         t, l = rng.random() * 2 * math.pi, math.sqrt(rng.random()) * (r - q * 0.6)
@@ -950,12 +954,15 @@ def moon_disc(s, x, y, r):
         if any((cx - u) ** 2 + (cy - v) ** 2 < (q + w + 7) ** 2 for u, v, w in holes):
             continue
         holes.append((cx, cy, q))
-    for cx, cy, q in holes:
+    for cx, cy, q in holes[len(doors):]:
         e = (xx - cx) ** 2 + (yy - cy) ** 2
         a[ball & (e < q * q)] = (184, 184, 200)
         a[ball & (e < q * q) & ((xx - cx - q * 0.16) ** 2 + (yy - cy - q * 0.20) ** 2 < (q * 0.98) ** 2)] = (104, 104, 128)
         a[ball & ((xx - cx - q * 0.14) ** 2 + (yy - cy - q * 0.18) ** 2 < (q * 0.72) ** 2) & (e < (q - 1) ** 2)] = (120, 120, 142)
     a[away] *= 0.74
+    for cx, cy in doors:
+        for q, k, col in ((38, 17, 0), (36, 15, (196, 196, 208)), (30, 11, 0), (28, 9.5, (58, 56, 82))):
+            a[ball & (((xx - cx) / q) ** 2 + ((yy - cy) / k) ** 2 < 1)] = col
 
 
 def station(way, m, s, pads):
@@ -1179,11 +1186,11 @@ def paint():
     for x, y, w, k in ((3.4, 3.6, 5.2, 0.8), (2.6, 9.4, 3.0, 0.65), (14.3, 21.6, 3.4, 0.6), (26.6, 2.6, 4.6, 0.45), (23.6, 11.4, 3.2, 0.45),
                        (28.6, 25.4, 3.6, 0.4), (37.8, 27.4, 5.4, 0.34), (35.6, 34.6, 6.0, 0.3), (42.4, 21.0, 4.4, 0.26), (39.2, 16.6, 3.4, 0.24), (24.6, 21.8, 4.0, 0.4)):
         far_cloud(s, x, y, w, k)
-    bank(s, -1, 22, 31.4, (196, 216, 240), 3)
-    s.cell(babel(), 3.2, 26.6)
-    s.cell(ark(), 11.0, 26.2)
-    bank(s, -1, 20.5, 31.6, (222, 232, 248), 4)
-    bank(s, -1, 17.5, 33.8, (240, 245, 253), 5)
+    bank(s, 2.6, 22, 31.3, (196, 216, 240), 3)
+    s.cell(babel(), 4.6, 26.6)
+    s.cell(ark(), 11.6, 26.6)
+    bank(s, 0.9, 20.5, 31.6, (222, 232, 248), 4)
+    bank(s, 2.4, 17.5, 33.8, (240, 245, 253), 5)
     s.cell(sun(), 25.4, 16.2)
     ladder(s, 43.2, 33.0, 47.6, 18.4)
     far_cloud(s, 48.4, 19.3, 5.4, 0.62)
@@ -1268,7 +1275,7 @@ def paint():
     s.paste(p, mx, my)
     for x, y, c in ((61, 9.9, "green"), (61, 14.1, "green"), (71, 24.9, "blue"), (71, 29.1, "blue"), (92, 22.9, "white"), (92, 29.1, "white")):
         post(s, x, y, COLORS[c])
-    s.cell(viewer(), 87.3, 9.4)
+    s.cell(viewer(), 86.5, 8.35)
     s.cell(throne(), 101, 6.66)
     s.cell(lion(), 98.0, 6.7)
     s.cell(lion(True), 104.0, 6.7)

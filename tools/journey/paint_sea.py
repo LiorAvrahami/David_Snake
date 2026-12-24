@@ -268,8 +268,10 @@ def boards(s, m, w, color, line, step=24, lie=False, seed=5, spread=0.16):
 
 def pier(s, way):
     w = s.win(0, 14, 10, 18)
+    way = way.copy()
+    way[w] = True                                           # (under the barrel, too)
     m = np.zeros_like(way)
-    m[w] = way[w]
+    m[w] = True
     o = s.on(s.win(0, 13, 10, 19))
     o.a[(down(m, 14) & ~way)[13 * C:19 * C, :10 * C]] *= 0.75
     s.ring_in(m, s.win(0, 13, 10, 19), 3, way)
@@ -299,7 +301,7 @@ def ship(s, way, z):
     for i in range(9):
         y = (10.9 + 1.05 * i) * C
         for k in (1, -1):
-            if k < 0 and 12.8 < y / C < 19.2:
+            if k < 0 and 12.8 < y / C < 19.2 or k > 0 and y / C < 12.5:     # (the pier, the isle)
                 continue
             ax, bx = (17.3, 19.7) if k > 0 else (9.7, 7.3)
             a, b = (ax * C - x0 + 100, y - y0), (bx * C - x0 + 100, y - y0 + 22)
@@ -521,7 +523,10 @@ def whale(s, way, z):
     # the tongue and the back
     m = np.zeros_like(way)
     m[:, 65 * C:72 * C] = way[:, 65 * C:72 * C]
-    w = s.win(64.5, 18, 70, 23)
+    for y in range(int(18.2 * C), int(22.8 * C)):           # her lips' edge
+        if not way[y, 65 * C + 2]:
+            s.a[y, 65 * C:65 * C + 3] = BLACK[:3]
+    w = s.win(65, 18, 70, 23)
     s.ring_in(m, w, 3, way)
     o = s.on(w)
     o.fill(m[w], (244, 146, 158))
@@ -541,7 +546,7 @@ def whale(s, way, z):
 
 # ------------------------------------------------------- what stands around
 
-def posts(s, x0, y0, x1, y1, color, lie, isle):
+def posts(s, x0, y0, x1, y1, color, lie):
     """The piles a bridge comes to lie on (its cells): they stand there
     before it does."""
     c = art.base.COLORS[color]
@@ -550,7 +555,7 @@ def posts(s, x0, y0, x1, y1, color, lie, isle):
             x, y = (x0 + i, y0 + k * (y1 - y0 + 1)) if lie else (x0 + k * (x1 - x0 + 1), y0 + i)
             x, y = x * C + (0 if lie else 13 * k - 7), y * C + (13 * k - 7 if lie else 0)
             p = Pic(30, 32)
-            p.d.ellipse([3, 9, 29, 31], fill=(0, 0, 0, 50) if isle[int(y), int(x)] else (44, 118, 184))
+            p.d.ellipse([3, 9, 29, 31], fill=(0, 0, 0, 50))
             p.disc(13, 14, 9, (120, 80, 48)).disc(13, 12, 9, (176, 122, 66)).disc(13, 12, 5, c)
             s.paste(p, x + 2, y + 2)
 
@@ -604,9 +609,9 @@ def on_the_bed(s):
     put(art.jar(), 54.6, 21.1)
     put(art.starfish(), 53.0, 20.9)
     put(art.shell(), 51.0, 22.9)
-    put(art.fishbone(), 48.6, 21.9)
-    put(turned(art.jar((150, 170, 120)), -30), 44.9, 23.1)
-    put(art.starfish(12, (250, 190, 80), 0.1), 43.2, 22.0)
+    put(art.fishbone(), 48.2, 23.1)
+    put(turned(art.jar((150, 170, 120)), -30), 44.6, 23.1)
+    put(art.starfish(12, (250, 190, 80), 0.1), 42.2, 23.4)
     put(art.wheel(20), 38.4, 21.9)
     put(art.shell((246, 222, 150)), 40.3, 22.8)
     put(art.starfish(13, (236, 96, 110), 0.5), 35.0, 24.1)
@@ -618,15 +623,15 @@ def on_the_bed(s):
     put(turned(art.fishbone(), 70), 60.8, 21.2)
     put(art.shell((246, 222, 150)), 59.4, 18.9)
     put(turned(art.jar((120, 150, 170)), 20), 60.5, 15.4)
-    put(art.starfish(12, (250, 190, 80), 0.6), 62.2, 11.7)
-    put(art.shell((250, 214, 206)), 59.5, 12.6)
+    put(art.starfish(12, (250, 190, 80), 0.6), 62.2, 9.7)
+    put(art.shell((250, 214, 206)), 59.5, 11.4)
     put(art.shell(), 63.9, 14.6)
     put(art.starfish(11, (236, 96, 110), 0.2), 63.2, 18.6)
     # corals at the foot of the walls, fish in them
-    for i, (x, y) in enumerate(((33.7, 5.95), (39.7, 5.95), (42.2, 5.95), (45.4, 17), (53.7, 17), (57.1, 17), (42.6, 21.9), (39.2, 18), (45.8, 21.9), (36.6, 21), (59.6, 10), (62.4, 10))):
+    for i, (x, y) in enumerate(((33.7, 5.95), (39.7, 5.95), (42.2, 5.95), (45.4, 17), (53.7, 17), (57.1, 17), (42.6, 21.9), (39.2, 18), (46.2, 21), (36.6, 21), (59.6, 8), (62.4, 8))):
         im = art.coral([(240, 110, 120), (250, 170, 80), (190, 120, 210), (250, 206, 110)][i % 4], i + 1, 26 + i % 3 * 4)
         s.paste(im, (x + 0.5) * C, y * C + 30 - im.im.size[1] / 2 + 9)
-    for i, (x, y) in enumerate(((35.5, 6), (40.9, 6), (47.0, 17), (51.0, 17), (55.6, 17), (56.4, 17), (44.4, 22), (48.9, 22), (38.2, 21), (61.6, 10), (64.0, 10))):
+    for i, (x, y) in enumerate(((35.5, 6), (40.9, 6), (47.0, 17), (51.0, 17), (55.6, 17), (56.4, 17), (44.4, 22), (48.6, 21), (38.2, 21), (61.6, 8), (64.0, 8))):
         s.paste(art.face(i * 2 + i // 5), (x + 0.5) * C, y * C + 16)
 
 
@@ -643,6 +648,11 @@ def props(s):
     for x, y, c in ((12, 12, (250, 170, 50)), (21, 16, (190, 204, 220)), (13, 22, (226, 92, 86))):
         b.oval(x - 7, y - 4, x + 7, y + 4, c).dot(x - 4, y - 1, BLACK)
     s.paste(b, 6.42 * C, 13.45 * C)
+    p = Pic(54, 54)                                         # one more of them in his way
+    p.oval(6, 10, 52, 52, (0, 0, 0, 70), None).disc(24, 25, 21, (112, 74, 46)).disc(24, 22, 21, (176, 122, 66)).disc(24, 22, 17, (70, 150, 200))
+    for x, y, k, c in ((18, 14, 1, (250, 170, 50)), (30, 19, -1, (190, 204, 220)), (19, 26, -1, (226, 92, 86)), (30, 31, 1, (250, 206, 60))):
+        p.poly([(x - 7 * k, y), (x - 12 * k, y - 4), (x - 12 * k, y + 4)], shade(c, 0.8)).oval(x - 8, y - 5, x + 8, y + 5, c).dot(x + 4 * k, y - 1, BLACK).dot(x + 5 * k, y - 1, BLACK)
+    s.cell(p, 5.04, 17.0)
     # the pier's posts, and a rope to the ship's bow
     for x, y in ((0.9, 13.9), (3.2, 13.9), (9.0, 13.75), (1.9, 18.15), (4.6, 18.15), (7.3, 18.15)):
         p = Pic(34, 36)
@@ -655,16 +665,16 @@ def props(s):
     s.paste(p, s.w / 8, 9 * C)
 
     # the island with the palms
-    for cx in (14.5, 5.5):
+    for cx in (14.5, 4.5):
         s.cell(art.shrub(int(cx), 17), cx - 0.45, 30.06)
         s.cell(art.boulder(34, 28, 3), cx + 0.55, 30.12)
     put(art.shrub(3, 20), 7.5, 26.7)
     put(art.boulder(40, 34, 5), 10.6, 25.4)
-    put(art.stones(), 7.05, 34.05)
+    put(art.stones(), 7.0, 34.4)
     put(art.chest(), 3.75, 34.0)
     put(art.shrub(6, 17, flower=(250, 206, 60)), 4.2, 26.2)
     put(art.pot(), 16.4, 25.7)
-    put(art.shrub(8, 20), 19.0, 33.6)
+    put(art.shrub(8, 20), 16.7, 34.6)
     put(art.boulder(44, 36, 7), 10.7, 35.2)
 
     # Moses' rock, the isle in front of it
@@ -697,7 +707,7 @@ def props(s):
         s.cell(art.boulder(88, 44, i), x, 12.0)
 
     # the island before the raft, and the fisherman's
-    put(art.shrub(31, 20), 29.3, 31.0)
+    put(art.shrub(31, 20), 28.9, 31.0)
     put(art.boulder(40, 34, 15), 28.6, 26.9)
     put(art.shrub(32, 18, flower=(250, 206, 60)), 29.5, 34.6)
     put(art.shrub(33, 19), 38.2, 32.2)
@@ -712,6 +722,10 @@ def props(s):
     put(art.barrel(17), 57.05, 25.0)
     put(turned(art.rowing_boat(44, 104, (240, 190, 60)), 74), 54.4, 34.3)
     put(art.boulder(40, 34, 16), 63.4, 26.2)
+
+    # Noah's ark (its passengers' heads are decor)
+    x, y = zone_sea.ARK
+    s.paste(art.ark(), x * C + 230, y * C + 118)
 
     # scratched into the whale's lip
     s.paste(art.carved("יונה היה כאן", shade(SKIN, 1.42)), 68.2 * C, 17.5 * C)
@@ -734,6 +748,7 @@ def paint():
     # ------------------------------------------------------------- the water
     s.fill((n150 - 0.5 * np.clip(1 - xx / C / 5, 0, 1) > 0.60) & (xx < 91 * C), DEEP)
     isle = (s.soft(sand | land | (rocks & (z.xx > 19)) | (rocks & (z.yy > 25)), 26) + 0.22 * n40) > 0.36
+    isle &= ~(dilate(lanes, 13) & ~dilate(up(sand), 30))    # the closed sea ends in water, not in a beach
     for k, c in ((58, NEAR), (30, SHOAL)):
         s.fill(dilate(isle, k // 2) & ((blur(dilate(isle, k), 14) + 0.5 * n40) > 0.5), c)
     s.waves(~isle, 1.3, 7)
@@ -751,7 +766,7 @@ def paint():
     greenery(s, isle, way, n40)
 
     # --------------------------------------------------------------- the way
-    open_ = way & ~lanes & ~up(square) & isle
+    open_ = way & ~lanes & ~up(square) & isle & dilate(up(sand), 16)
     s.ring(open_, 3)
     s.fill(open_, TRACK)
     s.tint(open_ & (n150 > 0.57), (247, 234, 204), 1)
@@ -761,7 +776,7 @@ def paint():
     s.fill(open_ & (f > 0.22), (214, 184, 130))
     marks(s, open_ & (f < 0.02), rng, 240)
 
-    for ch, where in (("yellow", (32, 5, 44, 10)), ("green", (31, 16, 59, 27)), ("purple", (58, 9, 66, 27))):
+    for ch, where in (("yellow", (32, 5, 44, 10)), ("green", (31, 16, 59, 27)), ("purple", (58, 7, 66, 27))):
         m = np.zeros_like(bed)
         a, b, c, d = where
         m[b:d, a:c] = bed[b:d, a:c]
@@ -771,10 +786,10 @@ def paint():
     whole = s.a.copy()                                      # nothing of it may stick out where the closed sea doesn't cover it
     on_the_bed(s)
     s.a = np.where(lanes[..., None], s.a, whole)
-    posts(s, 12, 23, 14, 25, "red", False, isle)
-    posts(s, 20, 29, 22, 31, "blue", True, isle)
-    posts(s, 22, 16, 24, 17, "purple", False, isle)
-    posts(s, 39, 29, 41, 29, "orange", True, isle)
+    posts(s, 12, 23, 14, 25, "red", False)
+    posts(s, 20, 29, 22, 31, "blue", True)
+    posts(s, 23, 16, 23, 17, "purple", False)
+    posts(s, 39, 29, 41, 29, "orange", True)
     ship(s, way, z)
     pier(s, way)
     raft(s, way, z)

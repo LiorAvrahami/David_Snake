@@ -1,8 +1,6 @@
 """The desert's scenery: red canyon, oasis, Saul's fortress on its rock, the
 gorge, the cave of Ein Gedi, the cliffs of Qumran, the beach."""
-import glob
 import math
-import os
 
 import numpy as np
 from PIL import Image
@@ -10,18 +8,27 @@ from PIL import Image
 import art_desert as art
 import sprites as base
 import zone_desert
-from paint import C, SAND, SEA, SLICE, Scenery, blur, dilate, noise, shift, up
+from paint import C, SAND, SEA, Scenery, blur, dilate, noise, shift, up
 from sprites import BLACK, Pic, shade, star_points
-from worldlib import ASSETS, FLOOR, GAP, SOLID, spline
+from worldlib import FLOOR, GAP, SOLID, spline
 
 TRACK = (252, 241, 214)         # the way, everywhere in the open
 FLAG = (243, 232, 208)          # the way inside the fortress: flagstones
-ROCK = (214, 150, 98)           # the canyon's red plateau
+# the canyon is much redder and darker than Saul's camel (206, 156, 92),
+# the cliffs of Qumran much paler and pinker: he has to stand out at once
+ROCK = (196, 106, 78)
+ROCK_PATCH = ((184, 96, 72), (208, 120, 88))
+ROCK_FRONT = [(112, 52, 46), (146, 70, 56), (174, 90, 66)]
+ROCK_WALL = [(226, 146, 104), (178, 86, 64), (146, 64, 54), (106, 46, 46)]
 STONE = (204, 182, 144)         # the fortress's walls
-YARD = (196, 164, 116)          # the ground inside the fortress
 MOUNT = (176, 150, 122)         # the mountain over the cave
-MARL = (222, 190, 136)          # the cliffs of Qumran
+MARL = (202, 164, 146)
+MARL_PATCH = (192, 153, 136)
+MARL_FRONT = [(130, 94, 86), (156, 116, 104), (180, 140, 124)]
+MARL_WALL = [(232, 202, 182), (190, 150, 132), (160, 120, 106), (122, 86, 80)]
+CHASM = [(142, 76, 60), (108, 58, 54), (82, 48, 52), (58, 40, 48)]
 WET = (206, 172, 114)           # wet sand
+RUNNER = (92, 24, 46)           # the carpet on the walls Saul runs along
 DARK = (58, 50, 64)             # rock inside the cave
 CAVE = (122, 110, 134)          # the way in the cave
 
@@ -741,16 +748,6 @@ def shell(c=(250, 220, 206)):
     return p
 
 
-def ring_float(c=(224, 60, 49)):
-    p = Pic(56, 56)
-    p.disc(27, 27, 25, (250, 248, 240))
-    for i in range(4):
-        p.d.pieslice([2, 2, 52, 52], i * 90 + 22, i * 90 + 67, fill=c)
-    p.d.ellipse([2, 2, 52, 52], outline=BLACK)
-    p.disc(27, 27, 12, (0, 0, 0, 0))
-    return p
-
-
 def cooler():
     p = Pic(50, 44)
     p.box(5, 8, 46, 40, (0, 0, 0, 46), None)
@@ -816,40 +813,6 @@ class Desert(Scenery):
         o.h, o.w = o.a.shape[:2]
         return o
 
-    def save(self, colors=256):
-        """As Scenery.save, with a palette that spares the small things: of
-        the two colours that are told apart least (counted by how much there
-        is of them) the rarer goes, until few enough are left. What is there
-        in plenty keeps its exact colour, a towel stays orange."""
-        v = np.asarray(self.image()).astype(np.uint32)
-        key = (v[..., 0] << 16) | (v[..., 1] << 8) | v[..., 2]
-        u, n = np.unique(key, return_counts=True)
-        rgb = np.stack([u >> 16, (u >> 8) & 255, u & 255], 1).astype(np.float64)
-        d = ((rgb[:, None] - rgb[None]) ** 2 * (2, 4, 3)).sum(2)
-        w = n.astype(np.float64) ** 0.5
-        cost = np.minimum(w[:, None], w[None]) * d
-        np.fill_diagonal(cost, np.inf)
-        left = np.ones(len(u), bool)
-        for _ in range(len(u) - colors):
-            i, j = np.unravel_index(np.argmin(cost), cost.shape)
-            i, j = (i, j) if w[i] >= w[j] else (j, i)
-            left[j] = False
-            cost[j] = cost[:, j] = np.inf
-            w[i] = (w[i] ** 2 + w[j] ** 2) ** 0.5
-            row = np.where(left, np.minimum(w[i], w) * d[i], np.inf)
-            row[i] = np.inf
-            cost[i] = cost[:, i] = row
-        keep = np.nonzero(left)[0]
-        to = np.argmin(d[:, keep], axis=1).astype(np.uint8)
-        im = Image.fromarray(to[np.searchsorted(u, key)])
-        im.putpalette(rgb[keep].astype(np.uint8).tobytes())
-        os.makedirs(ASSETS, exist_ok=True)
-        for f in glob.glob(os.path.join(ASSETS, f"{self.z.name}_*.png")):
-            os.remove(f)
-        for i in range(self.z.w // SLICE):
-            im.crop((i * SLICE * C, 0, (i + 1) * SLICE * C, self.h)).save(os.path.join(ASSETS, f"{self.z.name}_{i}.png"), optimize=True)
-        return self.image()
-
     def plateau(self, m, colors, front, ink=INK):
         """Raised ground: the mask in the last colour, its layers around it,
         and at its lower edge the front, [front] pixels a layer."""
@@ -892,8 +855,8 @@ class Desert(Scenery):
 
 
 def merlons(s, x0, y0, x1, y1, side, c=STONE):
-    """A wall to walk on (cells, both ends included): the king's red runner
-    on its stones, and battlements on its far side."""
+    """A wall to walk on (cells, both ends included): a broad dark runner on
+    its stones, for the king to stand out on, and battlements on its far side."""
     X0, Y0, X1, Y1 = x0 * C, y0 * C, (x1 + 1) * C, (y1 + 1) * C
     e = 15                                                      # the battlements stand outside the cells
     X0, Y0, X1, Y1 = X0 - (e if side == "L" else 0), Y0 - (e if side == "U" else 0), X1 + (e if side == "R" else 0), Y1 + (e if side == "D" else 0)
@@ -902,14 +865,11 @@ def merlons(s, x0, y0, x1, y1, side, c=STONE):
     lie = side in "UD"
     p.box(8, 10, w + 12, h + 12, (0, 0, 0, 70), None)
     p.box(0, 0, w, h, shade(c, 1.12))
-    for t in range(24, (w if lie else h), 24):                  # its paving
-        p.line([(t, 0), (t, h)] if lie else [(0, t), (w, t)], shade(c, 0.9))
     p.line([(0, 0), (w, 0), (w, h), (0, h), (0, 0)], BLACK)
-    a = {"R": 8, "L": e + 8, "D": 8, "U": e + 8}[side]
-    red, gold = (176, 44, 52), (232, 190, 84)
-    b = (0, a, w, a + 31) if lie else (a, 0, a + 31, h)
-    p.box(*b, red)
-    for k in (4, 27):
+    a = {"R": 3, "L": e + 3, "D": 3, "U": e + 3}[side]
+    wide, gold = 41, (222, 176, 76)
+    p.box(*((0, a, w, a + wide) if lie else (a, 0, a + wide, h)), RUNNER)
+    for k in (4, wide - 4):
         p.line([(0, a + k), (w, a + k)] if lie else [(a + k, 0), (a + k, h)], gold, 2)
     n = max(3, int((w if lie else h) / 22) | 1)
     for i in range(n):
@@ -997,9 +957,9 @@ def paint():
                      (37.8, 5), (39.6, -9)])
     red = (s.soft(red, 34) + 0.30 * n40 + 0.22 * (n150 - 0.5)) > 0.5
     w = s.win(0, 0, 44, 36)
-    s.on(w).plateau(red[w], [(150, 84, 56), (178, 108, 68), (200, 132, 84), ROCK], 9)
-    s.tint(red & (n150 > 0.57), (204, 139, 89), 1)
-    s.tint(red & (n150 < 0.40), (223, 163, 111), 1)
+    s.on(w).plateau(red[w], ROCK_FRONT + [ROCK], 9)
+    s.tint(red & (n150 > 0.57), ROCK_PATCH[0], 1)
+    s.tint(red & (n150 < 0.40), ROCK_PATCH[1], 1)
 
     # the rock the fortress stands on
     base = region(z, [(47.6, 3), (60, 2.6), (77, 2.4), (77, 34.2), (60, 34.8), (45.4, 34.2), (45, 26), (45.6, 20), (45.4, 13), (46.6, 11), (46.6, 8)])
@@ -1023,27 +983,29 @@ def paint():
     s.fill(x > 118.9, SEA)
 
     # Qumran
-    marl = region(z, [(104, -9), (103.4, 1), (103.5, 8), (101.4, 12), (100.6, 18), (101, 24), (102.6, 28), (105.4, 31.2), (108.6, 31.6), (111.2, 30.2), (113.2, 28.9),
+    marl = region(z, [(101, -9), (101, 8), (101.2, 12), (100.6, 18), (101, 24), (102.2, 28.6), (103.8, 32.0), (106, 33.6), (108.6, 33.4), (110.9, 32.0), (113.0, 28.9),
                       (113.2, 27.6), (111, 25), (110.6, 22.6), (110.7, 13.4), (112.2, 11), (112.6, 7), (112.3, 3), (111.3, 0), (111.1, -9)])
     marl = (s.soft(marl, 24) + 0.26 * n40 + 0.16 * (n150 - 0.5)) > 0.5
     w = s.win(98, 0, 116, 36)
-    s.on(w).plateau(marl[w], [(166, 126, 82), (188, 148, 98), (206, 170, 118), MARL], 10)
-    s.tint(marl & (n150 > 0.56), (214, 180, 126), 1)
+    s.on(w).plateau(marl[w], MARL_FRONT + [MARL], 10)
+    s.tint(marl & (n150 > 0.56), MARL_PATCH, 1)
 
     # ----------------------------------------------------------- the way
     way = (s.soft(floor, 17) + 0.16 * n40) > 0.5
     way = np.where(up(fort | pier), s.soft(floor, 8) > 0.5, way)
-    inner = region(z, [(79.6, -9), (79.6, 12.6), (83, 13.6), (89, 13.6), (92, 14.0), (98.6, 14.0), (100.9, 13), (101, 7), (103.6, 6.6), (103.6, 1.6), (103.2, -9)])
+    way = np.where(up(cells(z, 80, 0, 101, 11)), (s.soft(floor, 9) + 0.10 * n40) > 0.5, way)     # (the cave's shade lies on whole cells)
+    # the cave: the mountain cut open, as far as the light he carries reaches
+    inner = region(z, [(79.4, -9), (79.4, 12.6), (82, 13.4), (89, 13.4), (92, 13.8), (98, 13.8), (101.4, 12.6), (102, 8), (102.4, 6.4), (102.4, 1.6), (101.4, -1), (101.4, -9)])
     inner = (s.soft(inner, 14) + 0.30 * n40) > 0.5
     open_ = ~inner
 
     # the walls of the hollow ways, each in its own window
     q = s.win(0, 0, 46, 36)
-    s.on(q).cliffs(way[q], red[q], [(46, 16, (228, 170, 116)), (34, 12, (202, 134, 84)), (22, 9, (174, 102, 64)), (10, 6, (134, 74, 52))])
+    s.on(q).cliffs(way[q], red[q], [(h, d, c) for (h, d), c in zip(((46, 16), (34, 12), (22, 9), (10, 6)), ROCK_WALL)])
     q = s.win(74, 0, 108, 22)
-    s.on(q).cliffs(way[q], (mount & open_)[q], [(44, 14, (190, 164, 134)), (32, 11, (158, 130, 106)), (20, 8, (132, 104, 86)), (10, 5, (104, 78, 68))])
+    s.on(q).cliffs((way & open_)[q], (mount & open_)[q], [(44, 14, (190, 164, 134)), (32, 11, (158, 130, 106)), (20, 8, (132, 104, 86)), (10, 5, (104, 78, 68))])
     q = s.win(98, 0, 118, 36)
-    s.on(q).cliffs(way[q], (marl & open_)[q], [(52, 16, (236, 208, 158)), (40, 13, (210, 172, 118)), (26, 9, (184, 142, 92)), (12, 6, (150, 110, 70))])
+    s.on(q).cliffs(way[q], (marl & open_)[q], [(h, d, c) for (h, d), c in zip(((52, 16), (40, 13), (26, 9), (12, 6)), MARL_WALL)])
     rest = ~(red | mount | marl | base) & (x < shore - 1.2)
     rest &= (x > 1.8) | (yy / C > 20 - 0.32 * x)                            # the bank begins flat at the seam
     s.cliffs(way, rest, [(17, 9, (216, 180, 120)), (8, 5, (190, 148, 94))], None)
@@ -1063,8 +1025,8 @@ def paint():
     for q in (s.win(18, 0, 40, 20), s.win(70, 0, 82, 36)):
         o, m = s.on(q), chasm[q]
         o.ring(m, 3)
-        o.fill(m, (150, 96, 64))
-        for k, dy, c in ((8, 10, (118, 74, 56)), (16, 22, (88, 56, 52)), (26, 34, (60, 42, 48))):
+        o.fill(m, CHASM[0])
+        for (k, dy), c in zip(((8, 10), (16, 22), (26, 34)), CHASM[1:]):
             e = ~dilate(~m, k)
             o.fill(e & shift(e, 0, dy) & m, c)
 
@@ -1078,7 +1040,7 @@ def paint():
     s.tint(inside & (n150 > 0.57), (112, 100, 124), 1)
     s.rim(inside, 7, (98, 86, 110), 1)
     # daylight falls in at both ends
-    for cx, cy, rx, ry, dx, dy in ((86.5, 13.9, 2.6, 0.9, 0.0, 0.62), (103.9, 4.5, 0.9, 2.6, 0.62, 0.0)):
+    for cx, cy, rx, ry, dx, dy in ((86.5, 13.7, 2.3, 0.7, 0.0, 0.5), (103.4, 4.5, 0.7, 2.3, 0.5, 0.0)):
         for i in range(3, -1, -1):
             e = ((x - cx) / (rx + i * dx)) ** 2 + ((yy / C - cy) / (ry + i * dy)) ** 2 < 1
             k = (4 - i) / 4.5
@@ -1086,7 +1048,7 @@ def paint():
     s.drop(~way, way, 0, 9, 0.16)
     trodden(s, way & open_ & ~up(fort | pier))
 
-    fortress(s, floor & fort, way, base & ~chasm, chasm, rng)
+    fortress(s, floor & fort, way, base & ~dilate(chasm, 4), chasm, rng)
     gorge(s, chasm)
     canyon(s, rng)
     oasis(s, pool, rng)
@@ -1154,33 +1116,33 @@ def trodden(s, m):
 
 def canyon(s, rng):
     # in from the gardens
-    s.put(sign_camels(), 2.6, 17.7)
+    s.put(sign_camels(), 2.6, 17.3)
     s.put(sign_snake(), 2.4, 25.4)
     s.put(dune(190, 104), 2.6, 5.2)
     s.put(dune(120, 64, True), 6.2, 9.6)
     s.put(dune(150, 84), 2.0, 12.2)
     s.put(dune(140, 76, True), 1.8, 32.4)
-    s.put(cairn(), 6.8, 18.6)
+    s.put(cairn(), 5.2, 17.2)
     # the red rock
     s.put(acacia(rng), 31.0, 2.4)
     s.put(rock(rng, 92, 74), 12.2, 1.6)
-    s.put(rock(rng, 46, 38), 13.6, 2.2)
+    s.put(rock(rng, 46, 38), 10.7, 2.5)
     s.put(sabra(rng), 10.0, 15.4)
-    s.put(sabra(rng), 24.2, 12.2)
-    s.put(rock(rng, 84, 70), 15.6, 21.4)
-    s.put(rock(rng, 40, 32), 16.9, 22.4)
+    s.put(sabra(rng), 37.0, 8.2)
+    s.put(bush(rng, (150, 142, 78)), 22.2, 12.5)
+    s.put(rock(rng, 84, 70), 15.2, 21.4)
+    s.put(rock(rng, 40, 32), 14.6, 19.9)
     s.put(bush(rng, (150, 142, 78)), 14.4, 23.2)
     s.put(rock(rng, 60, 50), 18.1, 9.8)
     s.put(bush(rng, (142, 146, 80)), 19.2, 11.8)
-    s.put(sabra(rng), 24.0, 27.2)
-    s.put(rock(rng, 66, 52), 24.4, 20.6)
+    s.put(rock(rng, 50, 40), 24.5, 20.6)
     s.put(ribs(), 23.6, 31.4)
     s.put(skull(), 24.1, 33.6)
     s.put(rock(rng, 74, 60), 8.6, 33.4)
     s.put(bush(rng, (150, 142, 78)), 10.6, 34.2)
-    s.put(sabra(rng), 6.7, 24.6)
+    s.put(sabra(rng), 5.6, 25.0)
     s.put(rock(rng, 78, 64), 37.6, 13.6)
-    s.put(bush(rng, (142, 146, 80)), 38.0, 9.4)
+    s.put(bush(rng, (142, 146, 80)), 38.0, 12.2)
     s.put(rock(rng, 58, 48), 31.6, 18.2)
     s.put(tuft(rng, (150, 122, 56)), 15.0, 29.0)
 
@@ -1221,14 +1183,15 @@ def oasis(s, pool, rng):
         s.cell(reeds(rng), x, y)
     s.cell(lily(), 33.2, 28.4)
     s.cell(lily(None), 33.8, 28.8)
-    # the Bedouins
-    s.put(tent(206, 118), 37.4, 19.6)
-    s.put(rug(112, 58), 36.6, 22.3)
-    s.put(tray(), 36.6, 22.3)
-    for x, y, c in ((35.2, 21.9, (60, 110, 170)), (38.0, 22.0, (70, 140, 90)), (38.0, 22.9, (226, 150, 50))):
+    # the Bedouins (two cells of bare sand along the way, for Saul to stand
+    # on; and no red rug, his saddle cloth is red)
+    s.put(tent(206, 118), 36.6, 19.0)
+    s.put(rug(112, 58, (44, 88, 140), (236, 200, 110)), 36.5, 21.35)
+    s.put(tray(), 36.5, 21.35)
+    for x, y, c in ((35.0, 21.0, (226, 150, 50)), (37.95, 20.95, (70, 140, 90)), (37.95, 21.75, (150, 90, 170))):
         s.put(cushion(c), x, y)
-    s.put(jar_tall(rng), 40.0, 21.6)
-    s.put(jar_tall(rng, lid=False), 39.5, 22.0)
+    s.put(jar_tall(rng), 39.0, 20.6)
+    s.put(jar_tall(rng, lid=False), 38.75, 21.2)
     s.put(bush(rng), 27.0, 33.2)
 
 
@@ -1282,35 +1245,39 @@ def fortress(s, floor, way, base, chasm, rng):
         s.put(jar_tall(rng, [(204, 128, 78), (190, 150, 100)][i % 2]), x, y)
     s.put(no_harps(), 44.95, 15.3)
     s.put(signpost(), 43.4, 4.8)
-    # the rope: from the wall, over the target's window, around to the drawbridge
-    p = Pic(46, 62)
-    p.box(0, 0, 44, 60, (150, 100, 58)).box(5, 6, 39, 54, (92, 66, 50))
-    p.disc(22, 30, 17, (224, 60, 49)).disc(22, 30, 12, (250, 248, 240)).disc(22, 30, 7, (224, 60, 49)).disc(22, 30, 2, (250, 220, 80), None)
-    s.put(p, 67.02, 26.0)
-    x0, x1, y0, y1 = 67.5, 74.5, 25.2, 32.32
-    line = [(x0, y0), (x0, y1), (x1, y1), (x1, 31.8)]
-    rope_line(s, line)
-    for x, y in ((x0, y0), (x0, y1), (x1, y1)):
-        s.paste(pulley(), x * C, y * C)
-    s.put(tower_square(38), 74.05, 28.0)
+    # what holds the drawbridge: one piece of rope, in front of a target he
+    # practises on, and from there an iron chain, which no spear cuts
+    p = Pic(50, 88)
+    p.box(0, 0, 46, 84, (150, 100, 58)).box(5, 6, 41, 78, (92, 66, 50))
+    p.disc(23, 42, 18, (224, 60, 49)).disc(23, 42, 13, (250, 248, 240)).disc(23, 42, 8, (224, 60, 49))
+    for y in (12, 72):
+        p.disc(23, y, 7, (132, 134, 146)).disc(23, y, 3, (60, 50, 54))
+    s.put(p, 67.04, 26.04)
+    chain_line(s, [(67.5, 27.16), (67.5, 32.34), (74.4, 32.34)])
+    s.paste(pulley(), 67.5 * C, 32.34 * C)
+    s.put(tower_square(40), 74.05, 27.95)                                   # the gate's two posts
+    s.put(tower_square(40), 74.05, 32.05)
     s.take(67, 24, 67, 33)
+    niche(s, 40, 10)
+    niche(s, 49, 20)
 
 
-def rope_line(s, pts):
-    """A rope as thick as the one that can be cut (sprites.rope)."""
-    rope = (201, 166, 107)
-    for w, c in ((10, BLACK), (8, rope)):
-        for (a, b), (c0, d) in zip(pts, pts[1:]):
-            X0, X1 = sorted((a, c0))
-            Y0, Y1 = sorted((b, d))
-            s.a[int(Y0 * C - w / 2):int(Y1 * C + w / 2), int(X0 * C - w / 2):int(X1 * C + w / 2)] = c[:3]
-    for (a, b), (c0, d) in zip(pts, pts[1:]):
-        n = int((abs(a - c0) + abs(b - d)) * C / 7)
-        for i in range(1, n):
-            x, y = (a + (c0 - a) * i / n) * C, (b + (d - b) * i / n) * C
-            for k in range(-3, 3):
-                X, Y = (int(x + k), int(y - k)) if b == d else (int(x + k), int(y + k))
-                s.a[Y:Y + 1, X:X + 1] = (142, 112, 66)
+def niche(s, x, y):
+    """A stone with a dark hollow, for a gong to hang in."""
+    p = Pic(64, 66)
+    p.box(5, 7, 63, 64, (0, 0, 0, 60), None)
+    p.box(0, 0, 57, 57, shade(STONE, 1.35)).box(5, 4, 52, 53, (74, 54, 62))
+    p.line([(6, 6), (6, 52)], (50, 36, 44), 2).line([(6, 5), (51, 5)], (50, 36, 44), 2)
+    s.put(p, x + 0.07, y + 0.08)
+
+
+def chain_line(s, pts):
+    """An iron chain from point to point (cells)."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        ox, oy = min(x0, x1) * C - 12, min(y0, y1) * C - 12
+        p = Pic(int(abs(x1 - x0) * C + 24), int(abs(y1 - y0) * C + 24))
+        art.chain(p, x0 * C - ox, y0 * C - oy, x1 * C - ox, y1 * C - oy)
+        s.paste(p, ox + p.im.size[0] / 2, oy + p.im.size[1] / 2)
 
 
 def pulley():
@@ -1341,7 +1308,7 @@ def gorge(s, chasm):
     foot = lip + STEP[1] + 3 * np.sin(xx / 11 + 2)
     w = s.win(72, 0, 84, 36)
     o, m, y, a, b = s.on(w), chasm[w], yy[w], lip[w], foot[w]
-    deep = (o.a[:, :, 0] == 60) & (o.a[:, :, 1] == 42) & m
+    deep = (np.abs(o.a[:, :, :3] - np.array(CHASM[3], np.float32)).sum(axis=2) < 1) & m
     o.fill(deep & (y < a), (88, 62, 58))                                    # the upper floor
     n = 4
     for k, c in enumerate(((82, 56, 54), (74, 50, 50), (66, 45, 48), (58, 39, 45))):
@@ -1412,29 +1379,26 @@ def painting(kind):
 
 def caves(s, way, inner, rng):
     blue, pink, green = (110, 160, 240), (226, 120, 200), (110, 220, 170)
-    for x, y, c in ((85.5, 3.2, blue), (79.95, 7.6, pink), (88.8, 11.6, green), (101.6, 6.6, blue), (91.2, 13.05, pink), (98.2, -0.1, pink),
-                    (83.4, -0.1, green), (81.2, 13.0, blue)):
+    for x, y, c in ((83.5, 3.4, pink), (84.0, 12.2, blue), (89.0, 5.3, green), (79.9, 8.2, blue), (99.5, 6.6, blue), (92.2, 9.9, pink), (90.2, 2.1, blue)):
         s.put(crystal(rng, c), x, y)
-    for x, y in ((88.9, 3.3), (85.5, 8.3), (97.4, 13.1), (100.6, 1.0), (91.6, -0.1), (79.95, 3.0)):
+    for x, y in ((83.4, 7.6), (88.3, 10.2), (79.95, 2.6), (99.3, 1.9), (97.0, 10.0), (90.2, 7.6)):
         s.put(mushrooms(rng), x, y)
-    s.put(painting(0), 87.2, 3.3)
-    s.put(painting(1), 87.3, 8.3)
-    s.put(painting(2), 94.6, 0.0 - 0.1)
+    s.put(painting(0), 86.0, 7.75)
+    s.put(painting(2), 94.4, 1.9)
     s.take(80, 0, 103, 13)
 
 
 def qumran(s, rng):
-    for x, y in ((102.0, 24.4), (108.9, 15.3), (111.7, 3.0), (104.4, 29.2)):
+    # (nothing on the narrow tongue between the ways: Saul stands there)
+    for x, y in ((111.7, 3.0), (104.0, 29.4)):
         s.put(hole(), x, y)
-    s.put(psalm(), 109.0, 19.0)
-    s.put(jar_tall(rng, scroll=True), 109.9, 15.8)
-    s.put(jar_tall(rng), 108.7, 20.8)
-    s.put(jar_tall(rng, lid=False), 109.5, 21.0)
-    s.put(jar_lying(), 109.4, 1.0)
-    s.put(jar_tall(rng, scroll=True), 107.6, 0.6)
-    s.put(jar_tall(rng), 106.8, 0.9)
-    s.put(jar_lying(), 106.6, 30.3)
-    s.put(jar_tall(rng, scroll=True), 108.6, 30.6)
+    s.put(jar_lying(), 109.4, 0.6)
+    s.put(jar_tall(rng, scroll=True), 107.6, 0.4)
+    s.put(jar_tall(rng), 106.8, 0.5)
+    s.put(psalm(), 107.0, 31.5)
+    s.put(jar_tall(rng, scroll=True), 109.2, 30.9)
+    s.put(jar_tall(rng, lid=False), 110.1, 30.8)
+    s.put(jar_lying(), 105.0, 31.3)
     long_snake(s, [(93.0, 21.0), (96.0, 20.0), (98.6, 21.6), (98.0, 24.6), (94.6, 26.0), (92.6, 28.6), (94.4, 31.8), (98.0, 31.8), (100.4, 33.0), (102.4, 35.4)])
     s.take(90, 19, 100, 27)
     s.take(91, 27, 102, 35)
@@ -1475,7 +1439,7 @@ def beach(s, way, pier, rng):
     s.put(castle(), 114.0, 9.4)
     s.put(shell(), 114.6, 11.3)
     s.put(starfish(), 113.5, 11.7)
-    s.put(umbrella((47, 107, 224)), 113.4, 31.8)
+    s.put(umbrella((47, 107, 224)), 113.6, 32.1)
     s.put(towel((240, 150, 60), (250, 250, 240), 50, 92), 111.9, 34.4)
     s.put(matkot(), 114.0, 34.4)
     s.put(cooler(), 114.9, 32.6)

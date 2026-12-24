@@ -63,15 +63,20 @@ class JourneyView(context: Context, private val version: String, private val spe
             return
         }
         val wall = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
-        // a run keeps its shape; the limits are for windows that are no lying phone
-        val aspect = (width.toDouble() / height).coerceIn(1.5, 2.4)
-        run = JourneySession(zones, Random.nextInt(), aspect, at, version, wall, lab).also {
+        run = JourneySession(zones, Random.nextInt(), shape(), at, version, wall, lab).also {
             it.scene.hebrew = hebrew
             it.onMark = { buzz() }
         }
         best = bestLamp
         won = 0.0
     }
+
+    /** The shape of a new run, which it keeps: the window's, within limits
+     *  for windows that are no lying phone. */
+    private fun shape() = (width.toDouble() / height).coerceIn(1.5, 2.4)
+
+    /** [r] has the shape that a run started now would have. */
+    fun fits(r: JourneySession) = abs(r.game.viewW / r.game.viewH - shape()) < 0.01
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)

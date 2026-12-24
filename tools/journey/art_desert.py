@@ -2,12 +2,13 @@
 import math
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import sprites as base
 from sprites import BLACK, Pic, shade
 
 FUR = (206, 156, 92)            # camels, as the one Saul rides
+CLOAK, HEM = (120, 60, 150), (206, 170, 226)
 CLEAR = (0, 0, 0, 0)
 
 
@@ -333,11 +334,9 @@ def crab(step=0):
 
 # ------------------------------------------------------------------- people
 
-def asleep(step=0):
-    """King Saul in his cave, seen from above: his own crown and arms, a rug,
-    the royal blanket, slippers, and the corner David will need."""
+def bed():
+    """The rug, the mattress, the pillow; he sleeps with his head at the left."""
     p = Pic(196, 148)
-    # the rug
     p.box(8, 14, 187, 139, (150, 34, 44))
     p.box(14, 20, 181, 133, (222, 178, 74)).box(18, 24, 177, 129, (166, 42, 52))
     for x in range(26, 176, 14):
@@ -345,10 +344,23 @@ def asleep(step=0):
         p.poly([(x, 118), (x + 4, 122), (x, 126), (x - 4, 122)], (236, 200, 110), None)
     for y in range(16, 139, 6):
         p.line([(3, y), (8, y)], (222, 178, 74), 2).line([(187, y), (192, y)], (222, 178, 74), 2)
-    # mattress, pillow
     p.box(34, 44, 160, 109, (232, 222, 200))
     p.oval(24, 46, 70, 107, (250, 246, 236))
     p.line([(33, 60), (40, 66)], (206, 198, 184)).line([(33, 92), (40, 87)], (206, 198, 184))
+    p.oval(20, 24, 36, 40, (204, 128, 78)).oval(24, 28, 32, 36, (70, 42, 32))
+    p.line([(35, 30), (40, 27)], BLACK, 4).line([(35, 30), (39, 28)], (204, 128, 78), 2)
+    slipper(p, 32)
+    return p
+
+
+def slipper(p, x):
+    p.oval(x, 112, x + 9, 129, (226, 150, 50)).oval(x + 2, 121, x + 7, 127, (120, 60, 30), None)
+
+
+def asleep(step=0):
+    """King Saul in his cave, seen from above: his own crown and arms, a rug,
+    the royal blanket, slippers, and the corner David will need."""
+    p = bed()
     # Saul's own head, crown and all, lying on it; he faces left
     q = base.originals()["saul_steady"].rotate(90, Image.NEAREST)
     b = [0, 2, 3, 2][step % 4]
@@ -357,24 +369,141 @@ def asleep(step=0):
     p.paste(q, 14, 76 - int(24 * k))
     # the blanket: it rises and falls
     x0, y0, x1, y1 = 70, 38 - b, 170 + b // 2, 115 + b
-    c = (120, 60, 150)
-    # one corner is cut off
-    p.poly([(x0, y0), (x1, y0), (x1, y1 - 24), (x1 - 8, y1 - 21), (x1 - 12, y1 - 13), (x1 - 21, y1 - 9), (x1 - 24, y1), (x0, y1)], c)
-    p.box(x0, y0, x0 + 12, y1, (206, 170, 226))
+    c = CLOAK
+    p.box(x0, y0, x1, y1, c)
+    p.box(x0, y0, x0 + 12, y1, HEM)
     for i, y in enumerate(range(y0 + 12, y1 - 6, 17)):
-        for x in range(x0 + 24 + (i % 2) * 9, x1 - 6, 19):
-            if x > x1 - 28 and y > y1 - 30:
-                continue
+        for x in range(x0 + 24 + (i % 2) * 9, 134, 19):
             p.poly(base.star_points(x, y, 5, 2), (240, 200, 50), None)
-    # his feet make a hill
-    p.d.arc([x1 - 40, y0 + 16, x1 - 14, y0 + 42], 200, 20, fill=shade(c, 0.6), width=2)
-    p.d.arc([x1 - 40, y1 - 62, x1 - 14, y1 - 36], 200, 20, fill=shade(c, 0.6), width=2)
     p.line([(x0 + 20, 70), (x0 + 44, 74)], shade(c, 0.72), 2)
-    p.oval(20, 24, 36, 40, (204, 128, 78)).oval(24, 28, 32, 36, (70, 42, 32))
-    p.line([(35, 30), (40, 27)], BLACK, 4).line([(35, 30), (39, 28)], (204, 128, 78), 2)
-    for x in (152, 164):
-        p.oval(x, 112, x + 9, 129, (226, 150, 50)).oval(x + 2, 121, x + 7, 127, (120, 60, 30), None)
+    slipper(p, 44)
     return p
+
+
+def left_bed():
+    """The same bed once the corner is cut: he is up and gone (outside the
+    camel waits). The blanket is thrown back, one slipper is missing, and
+    now one sees whom he sleeps with."""
+    p = bed()
+    crease = (206, 196, 174)
+    # where his head lay, and he
+    p.oval(36, 62, 58, 92, (228, 220, 204), None)
+    for a, m, b in (((40, 66), (50, 58), (57, 68)), ((40, 88), (50, 96), (57, 86))):
+        p.line(curve(a, m, b, 8), (196, 188, 172), 2)
+    for a, m, b in (((74, 52), (88, 58), (98, 50)), ((72, 100), (86, 94), (96, 104)), ((78, 66), (82, 76), (76, 88))):
+        p.line(curve(a, m, b, 8), crease, 2)
+    # his teddy bear
+    fur, dark = (176, 122, 72), (134, 88, 50)
+    x, y = 88, 76
+    for ex, ey in ((x - 13, y - 13), (x - 13, y + 5)):
+        p.oval(ex, ey, ex + 9, ey + 9, fur).oval(ex + 3, ey + 3, ex + 6, ey + 6, dark, None)
+    for lx, ly in ((x + 2, y - 15), (x + 2, y + 6), (x + 15, y - 12), (x + 15, y + 3)):
+        p.oval(lx, ly, lx + 9, ly + 9, fur)
+    p.oval(x - 1, y - 10, x + 21, y + 10, fur).oval(x + 5, y - 5, x + 16, y + 5, (214, 170, 118), None)
+    p.oval(x - 15, y - 10, x + 5, y + 10, fur).oval(x - 14, y - 4, x - 7, y + 4, (232, 204, 160), None)
+    p.oval(x - 13, y - 2, x - 10, y + 2, BLACK, None)
+    p.oval(x - 8, y - 7, x - 5, y - 4, BLACK, None).oval(x - 8, y + 4, x - 5, y + 7, BLACK, None)
+    # the blanket, thrown back: its edge turned over shows the lining
+    ys = range(38, 118, 3)
+    edge = [(119 + 5 * math.sin((y - 38) * 0.105) + 2 * math.sin((y - 38) * 0.05), min(y, 115)) for y in ys]
+    inner = [(135 + 4 * math.sin((y - 38) * 0.105 + 0.9), min(y, 115)) for y in ys]
+    p.poly([(px - 4, py + 4) for px, py in edge] + [(140, 115), (140, 40)], (0, 0, 0, 60), None)
+    p.poly(edge + [(170, 115), (170, 38)], CLOAK)
+    p.poly(edge + inner[::-1], HEM)
+    for i in (5, 13, 21):
+        p.line([(edge[i][0] + 3, edge[i][1]), (inner[i][0] - 5, inner[i][1] + 1)], shade(HEM, 0.78))
+    for a, m, b in (((138, 52), (152, 58), (166, 50)), ((140, 78), (154, 72), (168, 80)), ((138, 102), (152, 108), (166, 100))):
+        p.line(curve(a, m, b, 8), shade(CLOAK, 0.66), 2)
+    for sx, sy in ((150, 45), (161, 64), (147, 66), (150, 90), (163, 93), (156, 108)):
+        p.poly(base.star_points(sx, sy, 5, 2), (240, 200, 50), None)
+    return p
+
+
+def cloak(cut=False):
+    """The end of his cloak: it hangs over the foot of the bed and lies on
+    the way, with a button on its corner. Once that is pressed the corner is
+    cut off, as in the Bible."""
+    p = Pic(170, 134)
+    main = [(0, 8), (34, 7), (58, 12), (84, 32), (118, 46), (156, 52), (161, 88), (156, 124), (118, 121), (78, 108), (44, 90), (28, 85), (0, 85)]
+    hem = [(118, 46), (156, 52), (161, 88), (156, 124), (118, 121), (78, 108), (44, 90)]
+    p.poly([(x + 5, y + 7) for x, y in main[3:-2]], (0, 0, 0, 60), None)
+    p.poly(main, CLOAK, None)
+    inner = [(118, 46), (147, 51), (151, 88), (147, 114), (118, 111), (80, 98), (48, 82)]
+    p.poly(hem + inner[::-1], HEM, None)
+    for i in range(2):
+        p.line([(x, y + i) for x, y in main], BLACK).line([(x - i, y) for x, y in main], BLACK)
+    p.line(inner, shade(CLOAK, 0.6))
+    # folds where it falls over the edge
+    for a, b, m in (((36, 12), (30, 82), (46, 46)), ((60, 18), (50, 80), (70, 52)), ((92, 40), (84, 96), (100, 70))):
+        p.line(curve(a, m, b, 10), shade(CLOAK, 0.66), 2)
+    for x, y in ((20, 26), (16, 58), (72, 74), (78, 42), (108, 58), (106, 98)):
+        p.poly(base.star_points(x, y, 5, 2), (240, 200, 50), None)
+    if cut:
+        # a neat zigzag, as with shears
+        z = [(96, 28), (90, 44), (99, 56), (88, 68), (97, 82), (86, 94), (94, 108), (86, 128)]
+        band = z + [(x + 9, y) for x, y in z[::-1]]
+        m = Image.new("L", p.im.size, 0)
+        ImageDraw.Draw(m).polygon(band, fill=255)
+        a = np.array(p.im)
+        q = np.asarray(m) > 0
+        solid = a[..., 3] > 200
+        a[q] = 0
+        edge = np.zeros_like(q)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            edge |= np.roll(q, (dy, dx), (0, 1))
+        a[edge & ~q & solid] = BLACK
+        p.im = Image.fromarray(a)
+    return p
+
+
+def drawbridge():
+    """The bridge while its rope holds it: nearly upright, seen from above,
+    chained to the gate's two posts. It covers the first cells of the gap."""
+    p = Pic(96, 220)
+    x0, y0, y1 = 26, 37, 180                      # the hinge, and the cells it closes
+    p.poly([(x0 + 40, y0 + 2), (x0 + 60, y0 + 14), (x0 + 60, y1 + 12), (x0 + 6, y1 + 12), (x0 + 6, y1)], (0, 0, 0, 80), None)
+    p.box(x0 - 4, y0 - 1, x0 + 2, y1 + 1, (110, 72, 42))
+    cols = [(150, 102, 56), (164, 112, 60), (176, 122, 66), (164, 112, 60), (186, 132, 74)]
+    x = x0 + 2
+    for i, c in enumerate(cols):
+        w = 6 + i // 2
+        p.box(x, y0 - i // 2, x + w, y1 + i // 2, c)
+        p.line([(x + 1, y0 + 1), (x + 1, y1 - 1)], shade(c, 1.2))
+        x += w
+    p.box(x, y0 - 4, x + 9, y1 + 4, (206, 152, 88))                 # its end stands highest
+    p.line([(x + 2, y0 - 3), (x + 2, y1 + 3)], shade((206, 152, 88), 1.25), 2)
+    iron = (120, 122, 134)
+    for y in (y0 + 22, (y0 + y1) // 2, y1 - 22):
+        p.box(x0 - 2, y - 4, x + 11, y + 4, iron)
+        p.line([(x0, y - 3), (x + 9, y - 3)], shade(iron, 1.35))
+        for k in range(x0 + 4, x + 9, 9):
+            p.dot(k, y, BLACK)
+    for (a, b), (c, d) in (((x + 5, y0 + 2), (4, y0 - 24)), ((x + 5, y1 - 2), (4, y1 + 24))):
+        chain(p, a, b, c, d)
+        p.disc(a, b, 5, iron).disc(a, b, 2, (60, 50, 54), None)
+    return p
+
+
+def chain(p, x0, y0, x1, y1, iron=(132, 134, 146)):
+    """Links, by turns from the front and from the side."""
+    d = math.hypot(x1 - x0, y1 - y0)
+    n = max(2, int(d / 8))
+    ux, uy = (x1 - x0) / d, (y1 - y0) / d
+    for flat in (0, 1):
+        for i in range(n + 1):
+            if i % 2 != flat:
+                continue
+            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n
+            if flat:
+                p.line([(x - ux * 5, y - uy * 5), (x + ux * 5, y + uy * 5)], BLACK, 5)
+                p.line([(x - ux * 4, y - uy * 4), (x + ux * 4, y + uy * 4)], shade(iron, 1.25), 2)
+            else:
+                pts = []
+                for k in range(12):
+                    a = k * math.pi / 6
+                    u, v = 7 * math.cos(a), 4.6 * math.sin(a)
+                    pts.append((x + ux * u - uy * v, y + uy * u + ux * v))
+                p.line(pts + pts[:2], BLACK, 5).line(pts + pts[:2], iron, 2)
 
 
 def zzz(step=0):
@@ -594,6 +723,10 @@ def sprites():
         s[f"desert_flag{i}"] = flag(i)
         s[f"desert_laundry{i}"] = laundry(i)
         s[f"desert_glint{i}"] = glint(i)
+    s["desert_bed"] = left_bed()
+    s["desert_cloak"] = cloak()
+    s["desert_cloak_cut"] = cloak(True)
+    s["desert_drawbridge"] = drawbridge()
     s["desert_wave"] = wave()
     s["desert_wave_small"] = wave(56)
     v = bird((104, 78, 58), (138, 106, 78), (62, 48, 42))

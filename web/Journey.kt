@@ -179,7 +179,10 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
         val i0 = kotlin.math.floor((a + 0.5) / Scene.SLICE).toInt()
         val i1 = kotlin.math.floor((a + 0.5 + run.game.viewW) / Scene.SLICE).toInt()
         gfx.keep(maxOf(0, i0 - 1), i1 + 1)
-        run.scene.draw(gfx, (canvas.width as Number).toFloat(), (canvas.height as Number).toFloat(), run.part)
+        val w = (canvas.width as Number).toFloat(); val h = (canvas.height as Number).toFloat()
+        // no things on bare ground while the first pictures of the world are on their way
+        if (run.game.now == 0 && !gfx.ready(maxOf(0, i0), i1)) return gfx.box(0f, 0f, w, h, Scene.BLUE)
+        run.scene.draw(gfx, w, h, run.part)
     }
 
     /** The scenery in view has been loaded. */

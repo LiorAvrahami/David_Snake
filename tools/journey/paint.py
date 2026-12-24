@@ -89,6 +89,48 @@ def shift(m, dx, dy):
     return out
 
 
+def fewer(im, colors=256):
+    """The picture in [colors] colours. Of the two colours told apart least
+    (weighed by how much there is of them) the rarer goes, until few enough
+    are left: what is there in plenty keeps its exact colour, and a small
+    thing its own."""
+    v = np.asarray(im.convert("RGB")).astype(np.uint32)
+    key = (v[..., 0] << 16) | (v[..., 1] << 8) | v[..., 2]
+    u, n = np.unique(key, return_counts=True)
+    rgb = np.stack([u >> 16, (u >> 8) & 255, u & 255], 1).astype(np.float64)
+    d = ((rgb[:, None] - rgb[None]) ** 2 * (2, 4, 3)).sum(2)
+    w = n.astype(np.float64) ** 0.5
+    cost = np.minimum(w[:, None], w[None]) * d
+    np.fill_diagonal(cost, np.inf)
+    left = np.ones(len(u), bool)
+    near = cost.argmin(1)                      # each colour's nearest, and how near
+    least = cost[np.arange(len(u)), near]
+    for _ in range(len(u) - colors):
+        i = int(least.argmin())
+        j = int(near[i])
+        if w[i] < w[j]:
+            i, j = j, i
+        left[j] = False
+        w[i] = (w[i] ** 2 + w[j] ** 2) ** 0.5
+        cost[j] = cost[:, j] = np.inf
+        row = np.where(left, np.minimum(w[i], w) * d[i], np.inf)
+        row[i] = np.inf
+        cost[i] = cost[:, i] = row
+        for k in np.nonzero(left & ((near == i) | (near == j)))[0]:
+            near[k] = cost[k].argmin()
+            least[k] = cost[k, near[k]]
+        better = row < least
+        near[better], least[better] = i, row[better]
+        near[i] = row.argmin()
+        least[i] = row[near[i]]
+        least[j] = np.inf
+    keep = np.nonzero(left)[0]
+    to = np.argmin(d[:, keep], axis=1).astype(np.uint8)
+    out = Image.fromarray(to[np.searchsorted(u, key)])
+    out.putpalette(rgb[keep].astype(np.uint8).tobytes())
+    return out
+
+
 class Scenery:
     def __init__(self, zone, base):
         self.z = zone
@@ -255,7 +297,7 @@ class Scenery:
     def save(self, colors=256):
         """Writes the slices, all with one palette, and returns the whole picture."""
         im = self.image()
-        q = im.quantize(colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        q = fewer(im, colors)
         os.makedirs(ASSETS, exist_ok=True)
         for f in glob.glob(os.path.join(ASSETS, f"{self.z.name}_*.png")):
             os.remove(f)

@@ -448,15 +448,35 @@ def everything():
     for f in sorted(glob.glob(os.path.join(here, "art_*.py"))):
         try:
             mod = importlib.import_module(os.path.basename(f)[:-3])
-            s.update({k: (v.im if isinstance(v, Pic) else v) for k, v in mod.sprites().items()})
+            # (a Pic from there isn't this Pic when this file is run by itself)
+            s.update({k: v if isinstance(v, Image.Image) else v.im for k, v in mod.sprites().items()})
         except Exception as e:      # another zone's art must not stop this one
             print("SKIPPED", os.path.basename(f), repr(e))
     return s
 
 
+def trim(im):
+    """Without its empty border, as far as the middle stays the middle."""
+    b = im.getchannel("A").getbbox()
+    if not b:
+        return im.crop((0, 0, 1, 1))
+    w, h = im.size
+    x, y = min(b[0], w - b[2]), min(b[1], h - b[3])
+    return im.crop((x, y, w - x, h - y))
+
+
 def pack(sprites, width=2048):
-    """Shelves, tallest first, two clear pixels around each picture."""
-    items = sorted(sprites.items(), key=lambda kv: (-kv[1].size[1], kv[0]))
+    """Shelves, tallest first, two clear pixels around each picture; the
+    same picture under two names is there once."""
+    first, same = {}, {}
+    for name, im in sprites.items():
+        im = trim(im)
+        k = (im.size, im.tobytes())
+        if k in first:
+            same[name] = first[k][0]
+        else:
+            first[k] = (name, im)
+    items = sorted(first.values(), key=lambda kv: (-kv[1].size[1], kv[0]))
     x = y = shelf = 0
     place = {}
     for name, im in items:
@@ -469,6 +489,8 @@ def pack(sprites, width=2048):
     atlas = Image.new("RGBA", (width, y + shelf), (0, 0, 0, 0))
     for name, im in items:
         atlas.paste(im, place[name][:2])
+    for name, other in same.items():
+        place[name] = place[other]
     return atlas, place
 
 

@@ -424,10 +424,11 @@ class Scene(private val g: JourneyGame) {
         val col = colorOf(w.ch.color)
         val src = w.ch.sources.firstOrNull { abs(sx(it) - w.pts[0].first) + abs(sy(it) - w.pts[0].second) < 0.1 }
         val on = src?.on ?: w.ch.on
-        for (pass in 0..1) for (i in 0 until w.pts.size - 1) {
+        // a light edge to see it by in the dark, a dark one for light ground, and the wire
+        for (pass in 0..2) for (i in 0 until w.pts.size - 1) {
             val a = w.pts[i]; val b = w.pts[i + 1]
-            c.line(px(a.first), px(a.second), px(b.first), px(b.second), if (pass == 0) 11f else 5f,
-                if (pass == 0) 0x5A000000 else if (on) col else withAlpha(col, 0.38))
+            c.line(px(a.first), px(a.second), px(b.first), px(b.second), when (pass) { 0 -> 14f; 1 -> 10f; else -> 5f },
+                when (pass) { 0 -> 0x38FFFFFF; 1 -> 0x78000000; else -> if (on) col else withAlpha(col, 0.5) })
         }
         val at = src?.onAt ?: -1
         if (on && at >= 0) {

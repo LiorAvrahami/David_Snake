@@ -297,6 +297,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     private val want = ArrayList<Int>()
     private var wantUntil = 0
+    private var fold = -1               // where on his way he turned back in a blind lane, while his tail still comes towards him
 
     /** The heading the next swipe is judged against: the last turn waiting,
      *  or the way he goes. */
@@ -330,6 +331,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         prog = 0; dir = d; turnedAt = -1
         notes = n
         want.clear()
+        fold = -1
         offX = 0.0; offY = 0.0
         headX = x.toDouble(); headY = y.toDouble(); headAng = d * 90.0
         bodyS = trS[i].toDouble()
@@ -394,7 +396,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     fun portalSize(x: Double, y: Double): Double {
         for (p in portals) {
             val d = abs(x - p.x) + abs(y - p.y)
-            if (d < 1.0) return max(0.12, d)
+            if (d < 1.0) return max(0.3, d)
         }
         return 1.0
     }
@@ -405,10 +407,16 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     fun turn(d: Int) {
         if (state == State.WAIT) state = State.PLAY
         if (state != State.PLAY) return
-        if (want.isEmpty() || d == intendedDir) wantUntil = now + WANT
-        if (d == intendedDir) return
+        if (d == intendedDir) {
+            if (want.size == 1) wantUntil = now + WANT
+            return
+        }
         if (want.size == 2) want.removeAt(1)
-        want.add(d)
+        // the turn that waits is not wanted any more: he asks for the opposite
+        // one, or it was one back along his own tail
+        if (want.size == 1 && (want[0] == (d + 2) % 4 || want[0] == (dir + 2) % 4)) want.clear()
+        if (want.isEmpty() || want[0] == d) wantUntil = now + WANT
+        if (want.isEmpty() || want[0] != d) want.add(d)
         steer()
     }
 
@@ -443,9 +451,19 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                     continue
                 }
             }
-            if (t != (dir + 2) % 4 && !aheadOpen && stuck(x, y) && canEnter(x + dx(t), y + dy(t), t)) {
-                bend(last, t)      // nowhere else to go: over his own notes
-                continue
+            val back = (dir + 2) % 4
+            if (!aheadOpen && stuck(x, y)) {
+                // nowhere else to go: over his own notes
+                if (t != back && canEnter(x + dx(t), y + dy(t), t)) { bend(last, t); continue }
+                if (want.last() == back && canEnter(x + dx(back), y + dy(back), back) &&
+                    (1..3 step 2).none { val o = (dir + it) % 4; canEnter(x + dx(o), y + dy(o), o) }) {
+                    // the end of a lane one cell wide: he turns on the spot, and
+                    // his tail comes after him, past itself
+                    while (want.size > 1) want.removeAt(0)
+                    fold = trS[last and (CAP - 1)]
+                    bend(last, back)
+                    continue
+                }
             }
             return
         }
@@ -520,9 +538,10 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     /** He is in a new cell. */
     private fun arrive(x: Int, y: Int) {
         val fx = x.toDouble(); val fy = y.toDouble()
-        // over his own tail: it is cut there
+        // over his own tail: it is cut there, except on the way back out of a blind lane
         val n = noteOn(x, y)
-        if (n >= 0) {
+        if (fold >= 0 && n != 2 * (trS[last and (CAP - 1)] - fold) - 1) fold = -1
+        if (n >= 0 && fold < 0) {
             scatter(n)
             emit("cut", fx, fy, n = n)
         }
@@ -925,12 +944,29 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     /** What Saul stands on there, over a gap ("-": nothing would carry him). */
     fun onGap(x: Double, y: Double): String = gaps.lastOrNull { it.has(x, y) }?.what ?: map.zoneAt(x.toInt()).onGap
 
-    /** Saul would be seen there, not on top of David, of another Saul, or
-     *  of something that hangs there. */
+    /** What lies around the path, not in the middle of it as a table or a
+     *  fountain does: from there Saul attacks. */
+    private val outside: BooleanArray = BooleanArray(map.w * map.h).also { out ->
+        val q = ArrayDeque<Int>()
+        fun see(x: Int, y: Int) {
+            if (!map.inside(x, y) || map.at(x, y) == FLOOR || out[id(x, y)]) return
+            out[id(x, y)] = true
+            q.addLast(id(x, y))
+        }
+        for (x in 0 until map.w) { see(x, 0); see(x, map.h - 1) }
+        for (y in 0 until map.h) { see(0, y); see(map.w - 1, y) }
+        while (q.isNotEmpty()) {
+            val c = q.removeFirst()
+            for (k in 0..3) see(c % map.w + dx(k), c / map.w + dy(k))
+        }
+    }
+
+    /** Saul would be seen there, around the path, not on top of David, of
+     *  another Saul, or of something that hangs there. */
     private fun good(l: Lane): Boolean {
         val x = l.sx.toDouble(); val y = l.sy.toDouble()
         if (abs(l.sx - ox) + abs(l.sy - oy) < 3) return false
-        if (!camera.shows(x, y) || darks.any { it.has(x, y) }) return false
+        if (!outside[id(l.sx, l.sy)] || !camera.shows(x, y) || darks.any { it.has(x, y) }) return false
         if (map.at(l.sx, l.sy) == GAP && onGap(x, y) == "-") return false
         if (id(l.sx, l.sy) in targetAt) return false
         if (map.at(l.sx, l.sy) == SOLID && towers.any { it.saul != null && abs(it.px - l.sx) < 1.5 && abs(it.py - l.sy) < 1.5 }) return false

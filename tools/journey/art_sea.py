@@ -1458,6 +1458,226 @@ def carved(text, c, k=1.0):
     return p
 
 
+# ------------------------------------------- Noah's ark, and who missed it
+
+def elephant(c=(150, 160, 178), bow=None):
+    p = Pic(66, 62)
+    for k in (-1, 1):
+        p.oval(33 + k * 17 - 13, 6, 33 + k * 17 + 13, 38, c)
+        p.oval(33 + k * 17 - 8, 11, 33 + k * 17 + 8, 33, (222, 170, 178), None)
+    p.oval(17, 4, 49, 40, c)
+    p.poly(ribbon(curve((33, 30), (33, 50), (43, 56), 8), [13, 12, 11, 11, 10, 9, 9, 8, 8]), c)
+    p.d.rectangle([28, 26, 38, 33], fill=c)
+    for y in (40, 45, 50):
+        p.line([(30, y), (36, y + 1)], shade(c, 0.75))
+    for k in (-1, 1):
+        p.poly([(33 + k * 8, 34), (33 + k * 12, 34), (33 + k * 13, 43)], (250, 246, 230))
+        p.oval(33 + k * 7 - 3, 17, 33 + k * 7 + 3, 24, (255, 255, 255)).box(33 + k * 7 - 1, 20, 33 + k * 7 + 1, 22, BLACK, None)
+    if bow:
+        p.poly([(33, 5), (24, 0), (24, 11)], bow).poly([(33, 5), (42, 0), (42, 11)], bow).disc(33, 5, 3, bow)
+    return p
+
+
+def lion(mane=True):
+    p = Pic(40, 38)
+    c = (240, 188, 92)
+    if mane:
+        p.poly(base.star_points(20, 18, 18, 14, 11, 0.2), (190, 106, 40))
+    else:
+        for k in (-1, 1):
+            p.disc(20 + k * 9, 9, 5, c)
+    p.disc(20, 19, 11, c)
+    p.oval(14, 21, 26, 30, (252, 232, 190), None)
+    p.poly([(17, 21), (23, 21), (20, 25)], (96, 50, 40))
+    for k in (-1, 1):
+        p.box(20 + k * 5 - 1, 15, 20 + k * 5 + 1, 18, BLACK, None)
+        p.line([(20, 25), (20 + k * 4, 27)], (96, 50, 40))
+    return p
+
+
+def ark():
+    """Seen like the ship, with a little of its side: a house on a hull,
+    two of everything on board."""
+    p = Pic(460, 236)
+    w = (176, 120, 70)
+    top = curve((12, 96), (58, 22), (200, 22), 14) + curve((200, 22), (366, 20), (446, 92), 16)[1:]
+    low = curve((446, 92), (378, 166), (212, 166), 16)[1:] + curve((212, 166), (62, 166), (12, 96), 14)[1:]
+    deck = top + low
+    for dy in range(34, 0, -1):
+        p.poly([(x, y + dy) for x, y in deck], shade(w, 0.72), None)
+    for dy in (11, 22):
+        p.line([(x, y + dy) for x, y in low], shade(w, 0.5), 2)
+    for x in range(40, 440, 34):                            # nails, tar
+        y = min(b for a, b in [(a, b) for a, b in low if abs(a - x) < 24] or [(0, 0)])
+        for dy in (16, 27):
+            p.dot(x, y + dy, shade(w, 0.4)).dot(x + 1, y + dy, shade(w, 0.4))
+    p.outline()
+    dark = Pic(460, 236)
+    dark.d.polygon([(x + 6, y + 48) for x, y in deck], fill=(0, 0, 0, 50))
+    dark.d.line([(x, y + 38) for x, y in low], fill=(214, 238, 250), width=5)
+    p.im = Image.alpha_composite(dark.im, p.im)
+    p.d = ImageDraw.Draw(p.im)
+    p.poly(deck, (214, 160, 100))
+    mx, my = 229, 94
+    inner = [(mx + (x - mx) * 0.965, my + (y - my) * 0.88) for x, y in deck]
+    p.poly(inner, (190, 138, 88), shade(w, 0.5))
+    im = Image.new("L", p.im.size, 0)
+    ImageDraw.Draw(im).polygon(inner, fill=255)
+    a = np.array(p.im)
+    m = np.asarray(im) > 0
+    m = m & np.roll(m, 1, 0) & np.roll(m, -1, 0)
+    xx = np.mgrid[0:a.shape[0], 0:a.shape[1]][1]
+    a[m & (xx % 16 == 0)] = (*shade((190, 138, 88), 0.78)[:3], 255)
+    p.im = Image.fromarray(a)
+    p.d = ImageDraw.Draw(p.im)
+    # the house: its front, then the roof, from above
+    dark = Pic(460, 236)
+    dark.d.polygon([(126, 70), (356, 70), (362, 124), (350, 124), (350, 152), (128, 152)], fill=(0, 0, 0, 50))
+    p.paste(dark, 0, 0)
+    p.box(122, 112, 338, 146, (222, 176, 116))
+    for x in range(134, 338, 12):
+        p.line([(x, 113), (x, 145)], (180, 134, 82))
+    for x in (148, 189, 271, 312):
+        p.disc(x, 129, 11, (142, 96, 56)).disc(x, 129, 8, (40, 30, 44))
+    p.poly([(112, 78), (348, 78), (354, 118), (106, 118)], (214, 104, 70))
+    p.poly([(112, 78), (348, 78), (336, 42), (124, 42)], (176, 78, 56))
+    for i, y in enumerate((88, 98, 108)):
+        p.line([(110 - i, y), (350 + i, y)], (166, 74, 52))
+        for x in range(118 + i % 2 * 9, 346, 18):
+            p.line([(x, y), (x, y + 9)], (166, 74, 52))
+    for i, y in enumerate((52, 65)):
+        p.line([(120 - 5 * i, y), (340 + 5 * i, y)], (140, 58, 44))
+        for x in range(128 + i % 2 * 9, 336, 18):
+            p.line([(x, y), (x, y + 11)], (140, 58, 44))
+    p.poly([(108, 75), (352, 75), (352, 81), (108, 81)], (236, 142, 96))
+    # two hatches, and who looks out
+    for x, im in ((172, lion()), (286, lion(False))):
+        p.box(x - 21, 86, x + 21, 112, (62, 34, 40))
+        p.paste(im, x - 20, 74)
+        p.box(x - 21, 106, x + 21, 113, (236, 142, 96))
+    # the elephants at the stern, their two sheep behind them
+    p.paste(elephant((166, 174, 190), (240, 110, 150)), 54, 48)
+    p.paste(elephant(), 28, 76)
+    # the giraffes' backs at the bow (their necks move)
+    for x, y in ((372, 98), (404, 90)):
+        p.oval(x - 17, y - 9, x + 13, y + 11, (246, 204, 100))
+        for dx, dy, r in ((-10, 0, 3), (-3, 5, 3), (-2, -4, 3), (5, 2, 3)):
+            p.oval(x + dx - r, y + dy - r, x + dx + r, y + dy + r, (178, 108, 50), None)
+        p.line([(x - 17, y), (x - 24, y + 7)], BLACK, 3).line([(x - 17, y), (x - 24, y + 7)], (178, 108, 50), 1)
+    return p
+
+
+def giraffe(k=1.0):
+    """Neck and head; it turns about the neck's foot, the picture's middle."""
+    h = int(70 * k)
+    p = Pic(80, 2 * h + 20)
+    x, y = 40, h + 10
+    c, s = (246, 204, 100), (178, 108, 50)
+    neck = ribbon([(x, y + 3), (x + 3, y - h * 0.4), (x + 8, y - h * 0.82)], [15, 11, 10])
+    p.poly(neck, c)
+    for i in range(4):
+        q = 0.12 + 0.18 * i
+        p.oval(x + 8 * q - 3 + i % 2 * 2 - 1, y - h * q - 4, x + 8 * q + 3 + i % 2 * 2 - 1, y - h * q + 2, s, None)
+    p.line([(x - 5, y - h * 0.1), (x + 3, y - h * 0.80)], s, 3)
+    hx, hy = x + 9, y - h * 0.88
+    for dx in (-3, 4):
+        p.line([(hx + dx, hy - 5), (hx + dx - 1, hy - 14)], BLACK, 3)
+        p.disc(hx + dx - 1, hy - 15, 3, s)
+    p.poly([(hx - 7, hy - 1), (hx - 16, hy - 6), (hx - 8, hy - 7)], c)
+    p.poly([(hx - 8, hy - 7), (hx + 5, hy - 8), (hx + 20, hy), (hx + 22, hy + 7), (hx + 14, hy + 10), (hx - 5, hy + 8), (hx - 9, hy + 1)], c)
+    p.poly([(hx + 14, hy - 2), (hx + 20, hy), (hx + 22, hy + 7), (hx + 14, hy + 10)], (232, 172, 96))
+    p.dot(int(hx + 18), int(hy + 3), BLACK).dot(int(hx + 18), int(hy + 4), BLACK)
+    p.oval(hx - 2, hy - 6, hx + 5, hy + 1, (255, 255, 255)).box(hx + 2, hy - 4, hx + 3, hy - 2, BLACK, None)
+    return p
+
+
+def noah(f=0):
+    """Is it raining still?"""
+    p = Pic(64, 84)
+    p.oval(12, 68, 52, 82, (0, 0, 0, 56), None)
+    p.poly([(24, 40), (42, 40), (46, 76), (20, 76)], (250, 214, 70))
+    p.line([(33, 44), (33, 75)], (206, 160, 40), 2)
+    p.box(22, 72, 31, 78, (190, 60, 52)).box(35, 72, 44, 78, (190, 60, 52))
+    # the hand held out
+    y = 46 - 2 * f
+    p.poly(ribbon([(41, 46), (50, y + 2), (57, y)], [9, 8, 6]), (250, 214, 70)).disc(58, y, 4, (222, 168, 122))
+    p.disc(33, 32, 10, (222, 168, 122))
+    p.poly([(23, 32), (43, 32), (42, 46), (33, 54), (24, 46)], (244, 244, 240))
+    p.line([(29, 38), (37, 38)], (150, 90, 80))
+    ey = 27 if f else 29
+    for k in (-1, 1):
+        p.box(33 + 4 * k - 1, ey, 33 + 4 * k, ey + 1, BLACK, None)
+    p.poly([(22, 30), (24, 21), (33, 18), (42, 21), (44, 30), (38, 25), (28, 25)], (250, 214, 70))
+    # the umbrella in the other
+    p.line([(17, 50), (17, 14)], BLACK, 4).line([(17, 49), (17, 14)], (120, 84, 54), 2)
+    p.poly(ribbon([(26, 46), (20, 48)], [8, 7]), (250, 214, 70)).disc(17, 47, 4, (222, 168, 122))
+    p.d.pieslice([0, 2, 36, 38], 180, 360, fill=(226, 72, 66), outline=BLACK)
+    p.d.pieslice([9, 2, 27, 38], 180, 360, fill=(250, 240, 226), outline=BLACK)
+    p.line([(18, 2), (18, 0)], BLACK, 2)
+    return p
+
+
+def dove(f=0):
+    """With a twig from somewhere."""
+    p = Pic(62, 48)
+    up = f % 2 == 0
+    c = (252, 252, 250)
+    if up:
+        p.poly([(22, 24), (14, 4), (32, 10), (34, 24)], (226, 232, 240))
+    p.poly([(4, 26), (12, 20), (30, 18), (42, 20), (44, 27), (32, 33), (16, 31), (2, 33)], c)
+    p.disc(42, 20, 6, c)
+    p.poly([(47, 19), (53, 22), (47, 23)], (250, 170, 70))
+    p.box(43, 18, 44, 19, BLACK, None)
+    if up:
+        p.poly([(18, 25), (6, 6), (26, 8), (34, 25)], c)
+    else:
+        p.poly([(18, 24), (12, 42), (28, 40), (34, 25)], c)
+    p.line([(50, 23), (54, 31)], (96, 74, 40), 2)
+    for x, y in ((49, 27), (55, 27), (51, 32), (55, 33)):
+        p.oval(x - 3, y - 2, x + 2, y + 2, (96, 176, 72))
+    return p
+
+
+def peek(f=0):
+    """Two pairs of eyes in the dark of a porthole."""
+    p = Pic(18, 18)
+    if f == 3:
+        p.line([(5, 9), (8, 9)], (250, 240, 140), 1).line([(11, 9), (14, 9)], (250, 240, 140), 1)
+    else:
+        dx = (0, 1, 0, 0, -1, 0)[f % 6]
+        for x in (6, 12):
+            p.oval(x - 2, 6, x + 2, 11, (250, 240, 140), None).box(x + dx, 8, x + dx, 10, BLACK, None)
+    return p
+
+
+def unicorns(f=0):
+    """Late."""
+    p = Pic(112, 84)
+    p.oval(4, 52, 108, 82, (44, 118, 184), None)
+    for y in (58, 66, 74):                                  # a few logs
+        p.box(14, y - 5, 98, y + 3, (190, 134, 80))
+        p.oval(9, y - 5, 19, y + 3, (226, 180, 122)).oval(12, y - 3, 16, y + 1, None, (150, 100, 58))
+    for x in (34, 76):
+        p.box(x, 53, x + 4, 77, (226, 206, 150))
+    for i, (x, mane) in enumerate(((26, (240, 120, 180)), (62, (130, 110, 220)))):
+        dy = -1 if (f + i) % 2 else 0
+        c = (252, 250, 252)
+        p.poly(ribbon(curve((x - 8, 42 + dy), (x - 20, 42 + dy), (x - 18, 60), 6), [6, 8, 9, 9, 8, 6, 3]), mane)
+        for lx in (-5, 1, 12, 18):
+            p.box(x + lx, 46, x + lx + 4, 64, c)
+            p.box(x + lx, 61, x + lx + 4, 64, (240, 200, 80))
+        p.oval(x - 9, 34 + dy, x + 25, 54 + dy, c)
+        p.poly([(x + 10, 42 + dy), (x + 17, 20 + dy), (x + 28, 22 + dy), (x + 25, 46 + dy)], c)
+        p.poly([(x + 15, 22 + dy), (x + 22, 12 + dy), (x + 30, 14 + dy), (x + 43, 23 + dy), (x + 42, 30 + dy), (x + 34, 31 + dy), (x + 25, 30 + dy)], c)
+        p.d.line([(x + 13, 40 + dy), (x + 24, 40 + dy)], fill=c, width=5)
+        p.poly([(x + 28, 14 + dy), (x + 33, 15 + dy), (x + 39, -1 + dy)], (252, 206, 70))
+        p.poly([(x + 22, 12 + dy), (x + 28, 11 + dy), (x + 20, 24 + dy), (x + 14, 42 + dy), (x + 6, 40 + dy), (x + 12, 22 + dy)], mane)
+        # not amused
+        p.box(x + 30, 20 + dy, x + 31, 22 + dy, BLACK, None).line([(x + 27, 17 + dy), (x + 32, 19 + dy)], BLACK)
+        p.line([(x + 36, 29 + dy), (x + 40, 27 + dy)], BLACK).dot(x + 40, 24 + dy, BLACK)
+    return p
+
+
 def sprites():
     s = {}
     for f in range(4):
@@ -1483,6 +1703,7 @@ def sprites():
         s[f"sea_orange{f}"] = face(0, f)
         s[f"sea_yellow{f}"] = face(1, f)
         s[f"sea_scope{f}"] = periscope(f)
+        s[f"sea_peek{f}"] = peek(f)
     for f in range(5):
         s[f"sea_jump{f}"] = fish_jump(f)
     for f in range(2):
@@ -1492,9 +1713,13 @@ def sprites():
         s[f"sea_serpent{f}"] = serpent(f)
         s[f"sea_crab{f}"] = crab(f)
         s[f"sea_school{f}"] = school(f)
+        s[f"sea_noah{f}"] = noah(f)
+        s[f"sea_dove{f}"] = dove(f)
+        s[f"sea_unicorns{f}"] = unicorns(f)
     s["sea_shark"] = shark()
     s["sea_duck"] = duck()
     s["sea_flipper_a"], s["sea_flipper_b"] = flipper(), flipper(True)
+    s["sea_giraffe_a"], s["sea_giraffe_b"] = giraffe(1.0), giraffe(0.86)
     s["sea_beam"] = beam()
     s["sea_lookout"] = lookout()
     s["sea_buoy"] = buoy()

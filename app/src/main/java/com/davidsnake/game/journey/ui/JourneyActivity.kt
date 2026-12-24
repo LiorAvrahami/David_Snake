@@ -132,7 +132,7 @@ class JourneyActivity : Activity() {
         message.text = if (paused) "" else getString(R.string.swipe_hint)
         panel.addView(message, wrap())
         panel.addView(Panels.playButton(this, getString(if (paused) R.string.go_on else R.string.play)) {
-            if (!paused && run.game.now > 0) fresh(-1)
+            if (!paused && (run.game.now > 0 || !view.fits(run))) fresh(-1)
             go()
         }, wrap(top = 10))
 
