@@ -218,6 +218,13 @@ def build():
            oval(29.2, 28.8, 1.5, 2.7), oval(30.4, 33.6, 2.8, 1.8), oval(38.8, 33.2, 1.7, 2.0),
            oval(64.8, 29.4, 2.3, 3.8), oval(58, 34, 5.6, 1.6), oval(55.4, 24.8, 2.5, 1.2))
     z.g[bridges] = GAP
+    # The beaches the painter draws around the sand, and the ship's bow, stern
+    # and barrels: Saul stands there, too; a boat would lie on dry land.
+    for x, y in ((10, 8), (16, 8), (10, 9), (16, 9), (11, 7), (12, 7), (13, 7), (14, 7), (15, 7), (10, 20), (16, 20), (10, 21), (16, 21), (11, 22), (15, 22),
+                 (5, 13), (6, 13), (7, 13), (11, 26), (6, 26), (6, 27), (4, 33), (5, 33), (6, 33), (28, 4), (25, 12), (53, 2), (53, 10), (49, 12), (49, 16),
+                 (28, 27), (28, 31), (29, 32), (37, 34), (63, 26), (63, 27), (63, 32)):
+        assert z.g[y, x] == GAP, (x, y)
+        z.g[y, x] = SOLID
 
     moving(z)
     return z

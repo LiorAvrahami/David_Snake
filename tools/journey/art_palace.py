@@ -9,7 +9,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from sprites import BLACK, Pic, shade, star_points, tiny_note
+from sprites import BLACK, Pic, shade, star_points
 
 SKIN, TAN, BROWN = (244, 204, 160), (222, 172, 124), (164, 112, 78)
 GOLD, BRASS = (246, 206, 60), (206, 158, 66)
@@ -272,26 +272,27 @@ def david(p, x, y, r=10, eye="dots", lips="smile", look=0):
 
 # ------------------------------------------------------------ the music room
 
-def window(w=80, h=100, sky=(170, 216, 250)):
+def window(w=80, h=100, sky=(170, 216, 250), hills=True, frame=CREAM):
     """A tall window: a hill, a cloud, crossbars."""
     p = Pic(w + 8, h + 8)
-    p.box(0, h, w + 7, h + 7, CREAM)
+    p.box(0, h, w + 7, h + 7, frame)
     p.box(3, 0, w + 4, h, shade(BRASS, 1.05))
     p.d.rectangle([8, 0, w - 1, h - 4], fill=sky, outline=BLACK)
-    p.d.ellipse([-10, h - 34, w * 0.7, h + 30], fill=(134, 190, 112))
-    p.d.ellipse([w * 0.4, h - 26, w + 30, h + 30], fill=(112, 172, 96))
+    if hills:
+        p.d.ellipse([-10, h - 34, w * 0.7, h + 30], fill=(134, 190, 112))
+        p.d.ellipse([w * 0.4, h - 26, w + 30, h + 30], fill=(112, 172, 96))
     for x, y, r in ((24, h - 58, 9), (35, h - 62, 11), (47, h - 57, 8)):
         p.d.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7], fill=WHITE)
     p.d.rectangle([0, h - 3, w + 7, h], fill=BLACK)
-    p.box(0, h, w + 7, h + 7, CREAM)
-    p.d.rectangle([3, 0, 8, h - 1], fill=CREAM, outline=BLACK)
-    p.d.rectangle([w - 1, 0, w + 4, h - 1], fill=CREAM, outline=BLACK)
-    p.d.rectangle([w // 2 + 1, 0, w // 2 + 5, h - 1], fill=CREAM, outline=BLACK)
-    p.d.rectangle([8, h - 40, w - 1, h - 36], fill=CREAM, outline=BLACK)
+    p.box(0, h, w + 7, h + 7, frame)
+    p.d.rectangle([3, 0, 8, h - 1], fill=frame, outline=BLACK)
+    p.d.rectangle([w - 1, 0, w + 4, h - 1], fill=frame, outline=BLACK)
+    p.d.rectangle([w // 2 + 1, 0, w // 2 + 5, h - 1], fill=frame, outline=BLACK)
+    p.d.rectangle([8, h - 40, w - 1, h - 36], fill=frame, outline=BLACK)
     return p
 
 
-def curtain(w=34, h=112, c=(70, 96, 176), side=1):
+def curtain(w=34, h=112, c=(70, 96, 176), side=1, tie=GOLD):
     """Half a pair of curtains, tied up on its [side]."""
     p = Pic(w, h)
     q = h - 40
@@ -301,8 +302,8 @@ def curtain(w=34, h=112, c=(70, 96, 176), side=1):
     for k in (0.2, 0.42, 0.66):
         p.line(curve((w * k * 1.35, 0), (w * k * 1.2, q - 12), (w * k * 0.5, q), 6), shade(c, 0.72))
         p.line([(w * k * 0.5, q + 6), (w * k * 0.86, h - 3)], shade(c, 0.72))
-    p.d.polygon([(0, q - 1), (w * 0.44, q - 2), (w * 0.44, q + 5), (0, q + 5)], fill=GOLD, outline=BLACK)
-    p.d.rectangle([1, h - 6, w * 0.6, h - 4], fill=GOLD)
+    p.d.polygon([(0, q - 1), (w * 0.44, q - 2), (w * 0.44, q + 5), (0, q + 5)], fill=tie, outline=BLACK)
+    p.d.rectangle([1, h - 6, w * 0.6, h - 4], fill=tie)
     return p if side < 0 else flipped(p)
 
 
@@ -347,8 +348,7 @@ def throne(h=62):
     p.box(21, h - 24, 75, h - 14, (206, 60, 92)).box(21, h - 14, 75, h - 3, d)
     for x in (4, 78):
         p.box(x, h - 30, x + 14, h - 1, g)
-        p.d.ellipse([x - 3, h - 38, x + 17, h - 24], fill=(236, 188, 86), outline=BLACK)
-        p.disc(x + 7, h - 31, 2, RED, None)
+        p.box(x - 3, h - 36, x + 17, h - 28, (206, 60, 92))           # (no round knobs: Saul's crown is round)
     p.poly(star_points(48, 8, 8, 4, 6), GOLD)
     return p
 
@@ -437,20 +437,11 @@ def pipes():
     return p
 
 
-def cymbal():
-    p = Pic(38, 38)
-    p.disc(18, 18, 17, (226, 186, 96)).disc(18, 18, 11, None, shade(BRASS, 0.8)).disc(18, 18, 5, BRASS)
-    p.d.line([(18, 18), (18, 18)], fill=BLACK)
-    return p
-
-
-def bells():
-    p = Pic(38, 44)
-    p.box(2, 2, 35, 6, DARKWOOD)
-    for i, h in enumerate((16, 13, 10)):
-        x = 8 + 11 * i
-        p.line([(x, 6), (x, 12)], BLACK)
-        p.poly([(x - 3, 12), (x + 3, 12), (x + 5, 12 + h), (x - 5, 12 + h)], (222, 178, 80)).disc(x, 14 + h, 2, DARKWOOD)
+def scrolls():
+    """Sheets of music, rolled up."""
+    p = Pic(38, 34)
+    for x, y in ((7, 24), (18, 24), (29, 24), (12, 15), (23, 15), (18, 6)):
+        p.disc(x, y + 3, 6, (226, 206, 166)).disc(x, y + 3, 2, (150, 116, 84), None)
     return p
 
 
@@ -504,6 +495,9 @@ def back_of_head(kind, c=RED, hair=(110, 70, 40), skin=SKIN):
             p.oval(x + k * 21 - 6, y - 4, x + k * 21 + 6, y + 4, (92, 82, 82))
         p.poly([(x, y + 12), (x - 11, y + 6), (x - 11, y + 18)], c).poly([(x, y + 12), (x + 11, y + 6), (x + 11, y + 18)], c).disc(x, y + 12, 3, GOLD)
     return p
+
+
+STALLS = (44, 18, 44)                       # the dark of the music hall, away from the stage
 
 
 def dimmed(p, k=0.80, c=(70, 24, 56)):
@@ -651,6 +645,24 @@ def potplant(c=(206, 110, 70), leaf=(86, 158, 84), h=64):
         nx, ny = math.cos(t) * 5, math.sin(t) * 5
         p.poly([(28, h - 20), ((28 + x) / 2 - nx, (h - 20 + y) / 2 - ny), (x, y), ((28 + x) / 2 + nx, (h - 20 + y) / 2 + ny)], shade(leaf, 0.85 + 0.12 * (abs(a) % 3)))
     p.poly([(16, h - 24), (40, h - 24), (36, h - 1), (20, h - 1)], c).box(14, h - 28, 42, h - 22, shade(c, 1.15))
+    return p
+
+
+def palm(h=92):
+    """In a tub, tall enough to fill a nook."""
+    p = Pic(72, h)
+    x = 36
+    p.poly([(x - 4, h - 22), (x - 2, 34), (x + 3, 34), (x + 5, h - 22)], (170, 120, 76))
+    for y in range(42, h - 24, 8):
+        p.d.line([(x - 3, y), (x + 3, y - 2)], fill=(128, 86, 54), width=1)
+    for k, (a, l) in enumerate(((-100, 30), (100, 30), (-62, 33), (62, 33), (-24, 31), (24, 31))):
+        t = math.radians(a)
+        u, v = x + l * math.sin(t), 34 - l * 0.9 * math.cos(t) + 6
+        m, n = x + l * 0.6 * math.sin(t), 34 - l * math.cos(t) * 0.75 - 7
+        p.poly([(x, 36)] + curve((x, 36), (m, n - 3), (u, v), 6) + curve((u, v), (m, n + 7), (x, 38), 6), (84 + 10 * (k // 2), 156 + 8 * (k // 2), 92))
+        p.line(curve((x, 36), (m, n + 1), (u, v), 6), (58, 118, 70), 1)
+    p.poly([(x - 16, h - 26), (x + 16, h - 26), (x + 12, h - 2), (x - 12, h - 2)], (70, 118, 196)).box(x - 18, h - 31, x + 18, h - 24, (96, 146, 216))
+    p.d.line([(x - 14, h - 15), (x + 13, h - 15)], fill=WHITE, width=3)
     return p
 
 
@@ -1804,11 +1816,6 @@ def king_table(w, h, guests):
     return p
 
 
-def table_seat(w, n, k):
-    """The middle of guest k's picture on the table of king_table (pixels)."""
-    return 36 + k * (w - 72) / (n - 1), 80 - 37
-
-
 def jester(i=0):
     """Dances and juggles."""
     p = Pic(104, 120)
@@ -2028,7 +2035,7 @@ def mouse(i=0, load="coin", c=(170, 168, 180)):
 
 def treasury(w, h):
     p = room(w, h, (120, 70, 120), tiled((w, h), (196, 136, 130), (184, 122, 118), 32, (164, 104, 102)), 60, stripes=(130, 80, 130))
-    for x, y, a, b in ((430, 240, 220, 90), (640, 170, 150, 60), (250, 400, 150, 60), (610, 420, 200, 80)):
+    for x, y, a, b in ((430, 240, 220, 90), (640, 170, 150, 60), (352, 404, 150, 60), (610, 420, 200, 80)):
         put(p, coins(a, b, x), x, y)
     for x, y, c in ((250, 150, (150, 86, 50)), (560, 132, (90, 110, 150)), (340, 300, (150, 86, 50))):
         ground(p, x, y - 2, 38, 6)
@@ -2889,8 +2896,8 @@ def sprites():
             s[f"palace_{name}{i}"] = make(i)
     # the music room
     frames("flame", flame, 3)
-    frames("cat", napping_cat, 4)
-    frames("metronome", metronome, 4)
+    frames("cat", lambda i: dimmed(napping_cat(i), 0.86, STALLS), 4)
+    frames("metronome", lambda i: dimmed(metronome(i), 0.72, STALLS), 4)
     frames("zzz", zzz, 4)
     frames("old", lambda i: seated(courtier("old", i)), 4)
     for n in ("glasses", "sheep", "eater", "lady"):

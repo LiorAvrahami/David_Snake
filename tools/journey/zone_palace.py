@@ -10,11 +10,11 @@ the great door counts the notes he brings.
 
 The painter takes the furniture, the bends and the rooms from here."""
 import art_palace
-from worldlib import Zone, FLOOR, SOLID
+from worldlib import Zone, SOLID
 
 # furniture he walks around (cells, both corners included)
 ISLES = [(50, 5, 52, 5), (50, 7, 52, 7), (62, 6, 66, 9), (70, 6, 72, 8), (81, 15, 84, 15), (81, 19, 84, 19),
-         (71, 28, 81, 30), (101, 16, 104, 18)]
+         (71, 28, 81, 30), (101, 16, 104, 18), (108, 14, 108, 15), (108, 19, 108, 20)]
 # the bends: the stairs, and the terrace above the court
 STAIRS = [(33.8, 18), (36.2, 18), (39.6, 17.1), (42.3, 14.6), (43.4, 11.0), (45.0, 7.6), (47.4, 6.1), (50, 6)]
 TERRACE = [(89, 26), (92.4, 26.6), (95.4, 29.4), (99.4, 30.6), (102.6, 28.2), (102.5, 23)]
@@ -62,6 +62,8 @@ def shape(z):
     z.ellipse(HALL[0], HALL[1], HALL[2], HALL[2])
     z.rect(101, 16, 104, 18, SOLID)
     z.rect(108, 16, 119, 18)
+    z.rect(108, 14, 108, 15, SOLID)     # palms beside the great door: in these nooks
+    z.rect(108, 19, 108, 20, SOLID)     # a long tail would wall him in
 
 
 # the rooms around the way: from edge to edge (cell c lies between c and c + 1)
@@ -261,12 +263,12 @@ def build():
     z.wire("green1", (67, 32), (67, 25), (88, 25))
     z.wire("green1", (86, 32), (87, 32), (87, 27), (88, 27))
     z.harps((68, 28), (72, 32), (80, 32), (84, 29))
-    z.put("frame", 66, 25, 87, 33, 77.3, 28)
+    z.put("frame", 66, 25, 87, 33, 75.7, 28)
     z.put("attack", 66, 25, 87, 33, every=2.3, max=2, lead="1-5", along=0.4, first=1.5)
 
     # ---- the round hall: the great door counts his notes
     z.put("lamp", 91, 26, "R")
-    z.way((98, 17), (102, 12), (107, 17), (98, 17), (102, 12), (107, 17), (118, 17))
+    z.way((98, 17), (102, 12), (107, 13), (107, 21), (118, 17))
     z.harps((96, 30), (102, 28))
     z.put("attack", 91, 24, 105, 34, every=2.6, max=1, lead="2-6", along=0.2, first=1)
     z.harps((102, 12), (98, 17), (107, 17), regrow=True)

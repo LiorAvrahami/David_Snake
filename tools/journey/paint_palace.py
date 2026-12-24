@@ -11,10 +11,10 @@ from PIL import Image, ImageDraw
 
 import art_palace as art
 import zone_palace
-from art_palace import (BLACK, BLUE, BRASS, CREAM, DARKWOOD, GOLD, GREEN, IRON, LILAC, NAVY, PINK, PURPLE, RED, SKIN, STEEL,
-                        STONE, STRAW, TAN, TEAL, WHITE, WINE, WOOD, Pic, curve, flipped, rope, shade, turned)
-from paint import C, SLICE, Scenery, blur, dilate, noise, shift, up
-from sprites import star_points, tiny_note
+from art_palace import (BLACK, BRASS, DARKWOOD, GOLD, RED, SKIN,
+                        STRAW, TAN, TEAL, WHITE, WINE, Pic, curve, rope, shade, turned)
+from paint import C, SLICE, Scenery, dilate, shift, up
+from sprites import star_points
 from worldlib import ASSETS, spline
 
 FLOORBLUE = (166, 202, 240)              # the original's floor
@@ -312,10 +312,11 @@ def music_room(s):
     w.d.rectangle([0, w.h - 16, C + 148, w.h], fill=(62, 20, 34))
     w.d.line([(0, w.h - 16), (w.w, w.h - 16)], fill=BLACK)
     w.d.line([(C + 149, w.h - 13), (w.w, w.h - 13)], fill=BRASS, width=2)
-    for x in WINDOWS:
-        stand(w, art.window(64, 126), C + x, w.h - 12)
+    w = art.dimmed(w, 0.80, art.STALLS)
+    for x in WINDOWS:                                       # the light comes from here: only they are bright
+        stand(w, art.window(64, 126, (176, 220, 250), False, (226, 208, 186)), C + x, w.h - 12)
         for k in (-1, 1):
-            stand(w, art.curtain(30, 140, (62, 90, 176), k), C + x + k * 41, w.h - 6)
+            stand(w, art.dimmed(art.curtain(30, 140, (62, 90, 176), k, (44, 62, 130)), 0.86, art.STALLS), C + x + k * 41, w.h - 6)
     return w
 
 
@@ -323,23 +324,26 @@ WINDOWS = (214, 380, 628, 794)           # their middles, from the board's left 
 
 
 def music_props(s, w):
-    """The wall strips around the board."""
+    """The wall strips around the board. Saul stands here when he throws, a
+    small ring from above: so it is half dark, as in a theatre, with nothing
+    yellow, white or round where he may be; the stage is bright."""
     W = 21 * C
+    dark = lambda p, k=0.66: art.dimmed(picture(p), k, art.STALLS)
     s.at(w, 5, 9)
     base = 12 * C - 2                    # where things on the far side stand
     def put(p, x, y=base):
         im = picture(p)
         s.paste(im, 6 * C + x, y - im.height / 2)
-    put(art.throne(), W / 2)
+    put(dark(art.throne(), 0.74), W / 2)
     for x in zone_palace.CANDLES:
-        put(art.candelabrum(3), x)
-    put(art.drum(RED, 58), 884)
-    put(turned(art.lute(0.74), 58), 962, base + 1)
+        put(dark(art.candelabrum(3)), x)
+    put(dark(art.drum(RED, 58), 0.6), 884)
+    put(dark(turned(art.lute(0.74), 58)), 962, base + 1)
 
     # ---- left: a cabinet of instruments
     p = Pic(50, 13 * C + 8)
     p.d.rectangle([0, 0, 49, p.h - 1], fill=(120, 74, 44), outline=BLACK)
-    things = [None, art.tambourine(16), art.trumpet(), art.shofar(), Pic(2, 2), art.cymbal(), art.pipes(), art.drum(TEAL, 38)]
+    things = [None, art.tambourine(16), art.trumpet(), art.shofar(), Pic(2, 2), art.scrolls(), art.pipes(), art.drum(TEAL, 38)]
     n = len(things)
     for i, t in enumerate(things):
         y0 = 4 + i * (p.h - 8) / n
@@ -354,20 +358,20 @@ def music_props(s, w):
         if im.height > y1 - y0 - 14:
             im = im.resize((im.width, int(y1 - y0 - 14)), Image.NEAREST)
         p.im.alpha_composite(im, (int(25 - im.width / 2), int(y1 - 8 - im.height)))
-    s.paste(p, 6 * C - 28, 18.5 * C)
+    s.paste(dark(p, 0.72), 6 * C - 28, 18.5 * C)
 
     # ---- in front: the audience, seen from behind
     y0 = 25 * C + 3
     board = s.a[25 * C - 40:25 * C + 3, 5 * C:28 * C].copy()
-    s.fill(s.rect(5, 25, 28, 27), (108, 28, 46))
-    s.a[y0:y0 + 9, 5 * C:28 * C] = (170, 60, 74)
+    s.fill(s.rect(5, 25, 28, 27), (74, 22, 42))
+    s.a[y0:y0 + 9, 5 * C:28 * C] = (124, 44, 62)
     s.a[y0 + 9:y0 + 11, 5 * C:28 * C] = 0
     who = [("feather", TEAL), ("bun", (214, 110, 150)), ("bald", (90, 120, 90)), ("helmet", (200, 60, 60)), ("turban", (90, 90, 170)), ("", (226, 160, 70)),
-           ("tall", (70, 90, 170)), ("sheep", RED), ("bun", (120, 170, 110)), ("feather", (150, 70, 150)), ("", (90, 150, 170)), ("crown", (170, 50, 90)),
+           ("tall", (70, 90, 170)), ("sheep", RED), ("bun", (120, 170, 110)), ("feather", (150, 70, 150)), ("", (90, 150, 170)), ("bun", (170, 50, 90)),
            ("bald", (200, 130, 70)), ("turban", TEAL), ("helmet", (200, 60, 60)), ("bun", (110, 100, 190)), ("tall", (60, 60, 70)), ("feather", (200, 90, 70))]
     hairs = [(110, 70, 40), (60, 44, 40), (206, 160, 80), (150, 74, 40), (130, 130, 132)]
     for i, (k, c) in enumerate(who):
-        s.paste(art.back_of_head(k, c, hairs[(i * 3) % 5], (SKIN, TAN, art.BROWN)[(i * 2) % 3]), 6 * C + 28 + i * 56, y0 + 20 + (i % 2) * 3)
+        s.paste(dark(art.back_of_head(k, c, hairs[(i * 3) % 5], (SKIN, TAN, art.BROWN)[(i * 2) % 3]), 0.52), 6 * C + 28 + i * 56, y0 + 20 + (i % 2) * 3)
     s.a[25 * C - 40:25 * C + 3, 5 * C:28 * C] = board       # tall hats stay below the board
 
     # ---- right: the wall with the door
@@ -379,7 +383,7 @@ def music_props(s, w):
     for y in (16.62, 20.38):                                # the door's posts
         q = Pic(62, 38)
         q.box(1, 1, 60, 36, (226, 210, 180)).box(7, 7, 54, 30, (240, 228, 204))
-        q.poly(star_points(31, 19, 9, 4, 6), GOLD)
+        q.poly(star_points(31, 19, 9, 4, 6), (190, 154, 104))
         s.paste(q, 27.5 * C, y * C)
 
 
@@ -627,6 +631,9 @@ def isles(s, way):
     lay(art.reading_table(4 * C, C, "sleep"), 5)
     lay(art.king_table(11 * C, 3 * C, zone_palace.GUESTS), 6)
     lay(art.carousel_floor(4 * C, 3 * C), 7)
+    for x, y in ((108.52, 15.9), (108.34, 20.72)):          # two palms beside the great door
+        s.shadow(x - 0.5, y - 0.56, 0.42, 0.15, 0.22)
+        s.feet(art.palm(), x, y)
 
 
 def faces(s, way, face):
@@ -651,10 +658,10 @@ def faces(s, way, face):
         s.torches = getattr(s, "torches", []) + [(x, round(y / C, 2))]
     # the kitchen's far side is a room of its own; the pantry's shelves
     fill((75.8, 3, 77, 6), (176, 118, 68), None, (120, 78, 46))              # a beam over the pantry's door
-    s.through(face & s.rect(76.9, 2.9, 81, 4), art.pantry_wall(4 * C + 4, FACE), 77 - 2 / C, 4 - FACE / C)
+    s.through(face & s.rect(76.9, 2.9, 81, 4), art.dimmed(art.pantry_wall(4 * C + 4, FACE), 0.8, (60, 50, 60)), 77 - 2 / C, 4 - FACE / C)
     # books
-    s.through(face & s.rect(75, 14.9, 78, 16), art.shelf_wall(3 * C, FACE), 75, 16 - FACE / C)
-    s.through(face & s.rect(77.9, 11.9, 89, 13), art.shelf_wall(11 * C + 4, FACE), 78 - 2 / C, 13 - FACE / C)
+    s.through(face & s.rect(75, 14.9, 78, 16), art.dimmed(art.shelf_wall(3 * C, FACE), 0.76, (56, 40, 50)), 75, 16 - FACE / C)
+    s.through(face & s.rect(77.9, 11.9, 89, 13), art.dimmed(art.shelf_wall(11 * C + 4, FACE), 0.76, (56, 40, 50)), 78 - 2 / C, 13 - FACE / C)
     # the hall
     fill((66, 23, 72, 25), (74, 96, 160), (82, 105, 170), (222, 168, 62))
     m = face & s.rect(88.9, 23, 101, 32)
@@ -704,7 +711,7 @@ def hall_wall(s):
     p.d.line([(0, h - 10), (w, h - 10)], fill=BLACK)
     p.d.line([(0, 9), (w, 9)], fill=BLACK, width=5)
     p.d.line([(0, 9), (w, 9)], fill=(222, 168, 62), width=3)
-    stand(p, art.tapestry(592, 100), w / 2, h - 16)
+    stand(p, art.dimmed(art.tapestry(592, 100), 0.82, (74, 70, 110)), w / 2, h - 16)      # wool, not paint: and Saul stands before it
     s.at(p, x0, y0)
     s.ring(s.rect(x0, y0, x1, y1), 2)
 

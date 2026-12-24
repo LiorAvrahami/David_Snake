@@ -262,7 +262,7 @@ class Scene(private val g: JourneyGame) {
         c.save()
         c.move(44 * u, 40 * u)
         c.scale(0.95f * u * pop, 0.95f * u * pop)
-        c.sprite("note1", 0f, 0f)
+        c.sprite("note_count", 0f, 0f)
         c.restore()
         outlined(c, "${g.notes}", 74 * u, 53 * u, 38 * u, 0xFFFFFFFF.toInt(), 1.0, -1)
     }

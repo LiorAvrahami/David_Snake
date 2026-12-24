@@ -436,6 +436,7 @@ def everything():
     s["star_off"], s["star_on"] = star(0), star(1)
     s["spark"], s["crown"] = spark(), crown()
     s["note_small"] = tiny_note((32, 128, 128)).im
+    s["note_count"] = lit(s["note1"])
     # Saul's costumes: what is drawn under him and over him ("plain" has neither)
     s["over_bush"] = bush()
     s["under_camel"] = camel()
@@ -453,6 +454,20 @@ def everything():
         except Exception as e:      # another zone's art must not stop this one
             print("SKIPPED", os.path.basename(f), repr(e))
     return s
+
+
+def lit(im, r=3):
+    """With a light edge, to be seen on dark ground too."""
+    o = Image.new("RGBA", (im.width + 2 * r, im.height + 2 * r), (255, 255, 255, 0))
+    a = Image.new("L", o.size)
+    shape = im.getchannel("A").point(lambda v: 255 if v > 90 else 0)
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            if dx * dx + dy * dy <= r * r + 1:
+                a.paste(255, (r + dx, r + dy), shape)
+    o.putalpha(a)
+    o.alpha_composite(im, (r, r))
+    return o
 
 
 def trim(im):

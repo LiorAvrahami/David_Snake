@@ -24,6 +24,7 @@ def shape(z):
     z.rect(0, 19, 3, 20, SOLID)
     z.ellipse(22, 16, 4.6, 4.6)
     z.path([(22, 19), (20.6, 23.5), (21.5, 28)], 4.4)
+    z.rect(19, 20, 19, 20)
     z.rect(21, 15, 23, 17, SOLID)
     z.rect(10, 25, 16, 30)
     z.rect(12, 27, 14, 28, SOLID)
@@ -50,30 +51,35 @@ def shape(z):
     z.rect(48, 12, 49, 13)
     z.rect(45, 9, 45, 9, SOLID)
     z.rect(45, 11, 45, 11, SOLID)
-    z.path([(57.5, 17.5), (60, 15.5), (59.6, 10.5), (61.6, 6.6), (66, 5.6)], 4.4)
     z.rect(52, 17, 55, 19, GAP)
-    z.rect(56, 17, 60, 19)
-    z.rect(56, 20, 62, 22, SOLID)
 
-    # the walled garden: in through a door one cell wide
-    z.path([(69, 14), (68.7, 18), (69.5, 23.6), (72.6, 28.4), (78, 29.6), (83, 27.4), (84.6, 23.6), (81.5, 20.2), (77, 18.8), (75, 15)], 4.4)
-    z.rect(63, 4, 69, 7)
-    z.rect(63, 8, 72, 12, SOLID)
-    z.rect(71, 13, 73, 16, SOLID)
-    z.rect(69, 8, 69, 8)
-    z.rect(68, 9, 70, 12)
-    # up past the rose beds, with a walk around them, to the long lane above
-    z.rect(77, 5, 90, 17, SOLID)
-    z.rect(74, 3, 76, 17)
+    # the gatehouse: a neck one cell wide, and its gate four steps further
+    z.path([(61, 7.2), (62.6, 5.4), (66, 5.2), (68.6, 6.2), (69, 9)], 4.4)
+    z.rect(56, 17, 61, 19)
+    z.rect(56, 10, 66, 16, SOLID)
+    z.rect(61, 14, 61, 16)
+    z.rect(59, 7, 59, 8, SOLID)
+    z.rect(60, 8, 62, 13)
+
+    # the rose garden: in under an arch, around the lawn, and up again
+    z.path([(69, 9), (69, 14), (68.7, 18), (69.5, 23.6), (72.6, 28.4), (78, 29.6), (83, 27.4), (84.6, 23.6), (81.2, 20.4), (77.6, 19.4)], 4.4)
+    z.rect(63, 8, 73, 8, SOLID)
+    z.rect(71, 7, 71, 7, SOLID)
+    z.rect(68, 8, 70, 8)
+    z.rect(72, 9, 73, 16, SOLID)
+    # a walk around the sundial, one cell wide above it and below it, so that nobody
+    # misses the harps in there; over it the long lane, its neck in the corner. All these
+    # narrow places are next to a wall: who runs against it is where he wants to be
+    z.rect(77, 1, 90, 17, SOLID)
     z.rect(74, 6, 88, 16)
+    z.rect(76, 17, 78, 18)
     z.rect(77, 9, 85, 13, SOLID)
-    z.path([(91, 3), (94, 4.5), (95, 9), (93.5, 14), (95, 19.5), (94, 25), (94.5, 29)], 4.4)
-    z.rect(77, 1, 91, 5, SOLID)
-    z.rect(77, 3, 77, 3)
-    z.rect(78, 2, 91, 4)
-
-    z.ellipse(95.4, 16, 4.0, 4.4)       # around a well
-    z.rect(95, 15, 96, 17, SOLID)
+    z.rect(80, 7, 82, 15, SOLID)
+    z.rect(79, 8, 83, 14, SOLID)
+    z.path([(91, 3), (94, 4.6), (95, 9), (93.6, 13), (94, 17), (95, 21), (94, 25.4), (94.5, 29)], 4.4)
+    z.rect(73, 0, 91, 5, SOLID)
+    z.rect(74, 5, 74, 5)
+    z.rect(74, 2, 91, 4)
 
     # the sheep: a lane one cell wide, and a lawn with a way out on its right
     z.rect(92, 28, 96, 31)
@@ -97,14 +103,27 @@ def shape(z):
     z.rect(115, 13, 117, 20)
     z.rect(115, 20, 119, 23)
 
+    # the mill pond between the two, and its brook, which goes under the planks and the wall
+    z.ellipse(104.1, 17.6, 4.4, 1.95, GAP)
+    z.path([(91, 17), (96, 17), (101, 17)], 2.3, GAP, over=SOLID)
+
+
+def glide(z, *frames):
+    """Where the view stands, for one part of the way after the other: it moves on in small steps."""
+    for f in frames:
+        z.put("frame", *f)
+
 
 def build():
     z = Zone("gardens", "The king's gardens", "גני המלך", 120, saul="bush boat")
     shape(z)
 
+    # (the way holds only what he has to touch: for a point in the open the checks'
+    # bot turns round, and cuts its own tail)
+
     # ---- the hedge garden: easy bends, Saul in the bushes
     z.put("lamp", 6, 17, "R")
-    z.way((11, 10), (18, 4), (22, 10), (25, 16), (21, 22), (21, 28), (25, 30))
+    z.way((25, 30))
     z.harps((12, 10), (22, 9))
     z.harps((10, 26), (13, 25))
     z.put("attack", 7, 1, 17, 20, every=2.6, max=1, lead="2-6", along=0.15, first=1.5)
@@ -113,50 +132,56 @@ def build():
     # the first bridge: its button cannot be missed
     z.put("button", "red21", 25, 30)
     z.put("bridge", "red21", 28, 29, 30, 31, "R")
-    z.wire("red21", (25, 30), (28, 30))
+    z.wire("red21", (25, 30), (27.45, 30))
     z.put("attack", 9, 26, 31, 32, every=0)
 
     # the pond: an island, and an islet with the button of the bridge that leads on
     z.put("lamp", 33, 27, "U")
-    z.way((34, 20), (42, 18), (42, 14), (45, 10), (49, 13), (50, 17), (57, 18))
+    z.way((45, 10))
     z.harps((40, 24), (46, 21))
     z.put("button", "yellow22", 45, 10)
     z.put("bridge", "yellow22", 52, 17, 55, 19, "R")
-    z.wire("yellow22", (45, 10), (53.5, 10), (53.5, 17))
+    z.wire("yellow22", (45, 10), (48.5, 10), (48.5, 18), (51.4, 18))
     z.put("attack", 32, 16, 39, 32, every=2.3, max=1, lead="2-6", along=0.2, first=1)
     z.put("attack", 40, 8, 51, 22, every=3.2, max=1, lead="2-6", along=0.2, first=3)
-    z.put("frame", 40, 9, 51, 22, 45, 15.5)
+    glide(z, (19, 27, 21, 30, 22.6, 27.4), (22, 27, 24, 30, 24.6, 27.9), (25, 29, 27, 31, 27, 27.9), (32, 20, 36, 21, 36.6, 19.6), (34, 17, 36, 19, 38.4, 18.4), (37, 17, 39, 19, 40.8, 17.4),
+          (40, 14, 41, 22, 42.8, 16.6), (42, 9, 43, 22, 44.6, 15.9), (44, 9, 47, 22, 46.2, 15.5), (48, 9, 51, 14, 47.5, 15.5), (48, 15, 51, 22, 49.5, 15.7),
+          (52, 17, 55, 19, 53.8, 15.8), (56, 17, 59, 19, 57, 15.2),
+          (60, 17, 61, 19, 58.2, 14.6), (61, 15, 61, 16, 59.2, 13.5), (61, 14, 61, 14, 60, 12.4), (60, 11, 62, 13, 60.8, 11), (60, 8, 62, 10, 61.8, 9.2))
 
-    # ---- the walled garden: a plate under the tail
-    z.put("lamp", 60, 13, "U")
-    z.way((60, 9), (64, 6), (68, 6), (69, 8), (69, 13))
-    z.harps((64, 6), (66, 6), (68, 6), regrow=True)
-    z.put("plate", "purple23", 69, 8)
-    z.put("gate", "purple23", 68, 12, 70, 12)
-    z.wire("purple23", (69, 8), (67.05, 8), (67.05, 12), (68, 12))
-    z.put("attack", 56, 1, 62, 20, every=2.2, max=1, lead="2-6", along=0.2, first=1)
-    z.put("attack", 63, 1, 72, 14, every=0)
+    # ---- the gatehouse: a plate under the tail. The way goes on in sight of it,
+    # so that he sees the gate shut behind him
+    z.put("lamp", 57, 18, "R")
+    z.way((61, 14))
+    z.harps((61, 17), (61, 16), (61, 15), regrow=True)
+    z.put("plate", "purple23", 61, 14)
+    z.put("gate", "purple23", 60, 10, 62, 10)
+    z.wire("purple23", (61, 14), (63, 14), (63, 10), (62, 10))
+    z.put("attack", 57, 1, 71, 8, every=2.2, max=1, lead="2-6", along=0.2, first=1)
+    z.put("attack", 52, 9, 64, 20, every=0)
 
-    z.way((69, 22), (76, 29), (84, 25), (80, 19))
+    # ---- the rose garden
     z.harps((75, 29), (84, 23))
-    z.put("attack", 65, 15, 87, 34, every=1.9, max=2, lead="2-6", along=0.25, first=1.2)
+    z.put("attack", 65, 9, 87, 34, every=1.9, max=2, lead="2-6", along=0.25, first=1.2)
 
-    # the ring of roses: harps that grow back, and the plate far from its gate
-    z.put("lamp", 80, 19, "L")
-    z.way((75, 16), (79, 15), (85, 15), (87, 11), (83, 7), (79, 7), (75, 4), (77, 3), (89, 3))
-    z.harps((79, 15), (81, 15), (83, 15), (85, 15), (87, 11), (83, 7), (81, 7), (79, 7), regrow=True)
-    z.put("plate", "orange24", 77, 3)
-    z.put("gate", "orange24", 88, 2, 88, 4)
-    z.wire("orange24", (77, 3), (77, 4.85), (88, 4.85), (88, 4))
-    z.put("attack", 74, 5, 90, 22, every=4.2, max=1, lead="2-6", along=0.2, first=3)
-    z.put("attack", 74, 1, 90, 4, every=0)
-    z.put("frame", 74, 2, 88, 16, 80, 9)
+    # the walk around the sundial: harps that grow back, and the plate far from its gate
+    z.put("lamp", 77, 17, "U")
+    z.way((81, 16), (81, 6), (81, 16), (81, 6), (74, 5))
+    z.harps((80, 16), (81, 16), (82, 16), (82, 6), (81, 6), (80, 6), regrow=True)
+    z.put("plate", "orange24", 74, 5)
+    z.put("gate", "orange24", 86, 2, 86, 4)
+    z.wire("orange24", (74, 5), (86, 5), (86, 4))
+    z.put("attack", 74, 9, 88, 17, every=4.6, max=1, lead="2-6", along=0.2, first=4)      # up there he has enough to look at
+    z.put("attack", 74, 1, 90, 8, every=0)
+    # plate and gate and all, a little lower for who is down there
+    glide(z, (74, 5, 88, 8, 80, 9), (74, 9, 88, 13, 80, 9.7), (74, 14, 88, 16, 80, 10.6),
+          (74, 2, 79, 4, 80, 9), (80, 2, 83, 4, 81.5, 8.8), (84, 2, 87, 4, 84.5, 8.4), (88, 2, 91, 4, 88.6, 8))
 
     # ---- the sheep: one in the way
     z.put("lamp", 92, 3, "R")
-    z.way((94, 10), (93, 16), (94, 24), (98, 31))
-    z.put("push", "R", 6)
-    z.harps((93, 16), (98, 16))
+    z.way((98, 31))
+    z.put("push", "R", 7)
+    z.harps((93, 16))
     z.put("sheep", 99, 31)
     z.put("plate", "blue25", 105, 31)
     z.put("gate", "blue25", 104, 30, 104, 30, "h")
@@ -164,7 +189,7 @@ def build():
     z.put("attack", 91, 1, 99, 25, every=2.1, max=2, burst=2, lead="2-6", along=0.3, first=1)
     z.put("attack", 90, 26, 108, 32, every=0)
 
-    # and one to be led to its place: no tail is long enough for that gate
+    # and one to be led to its place: the gate is 24 steps from the plate, far for a tail
     z.put("sheep", 104, 25)
     z.put("plate", "red26", 99, 21)
     z.put("gate", "red26", 110, 20, 112, 20)
@@ -173,32 +198,31 @@ def build():
     z.put("push", "U", 5)
     z.way((106, 22), (106, 21), (105, 21))
     z.put("push", "L", 6)
-    z.way((106, 27), (111, 27), (111, 19))
-    z.harps((112, 24))
     z.put("attack", 99, 20, 109, 29, every=0)
     z.put("attack", 110, 20, 112, 29, every=2.6, max=1, lead="2-6", along=0.5, first=0.6)
-    z.put("frame", 99, 21, 112, 29, 104, 25.5)
+    glide(z, (99, 21, 108, 29, 104, 25.5), (109, 26, 112, 29, 105, 24.6), (110, 22, 112, 25, 106, 21.8), (110, 18, 112, 21, 107, 18.2))
 
     # ---- the meadow: a gate with two gems, one for the sheep and one for the tail
     z.put("lamp", 111, 17, "U")
-    z.way((111, 14), (104, 14), (101, 13))
-    z.put("push", "U", 8)
-    z.way((103, 6), (108, 6), (112, 8), (116, 11), (116, 14))
+    z.way((101, 12))
+    z.put("push", "U", 7)
+    z.way((117, 12), (117, 15))
     z.harps((105, 6), (108, 6), regrow=True)
     z.put("sheep", 101, 10)
     z.put("plate", "green27", 101, 5)
-    z.put("plate", "green27", 116, 11)
-    z.put("gate", "green27", 115, 15, 117, 15)
-    z.wire("green27", (101, 5), (101, 2.95), (118.4, 2.95), (118.4, 15), (117, 15))
-    z.wire("green27", (116, 11), (116, 15))
-    z.put("attack", 105, 3, 117, 14, every=2.6, max=1, lead="2-6", along=0.3, first=2.2)
-    z.put("attack", 98, 3, 104, 14, every=0)
+    z.put("plate", "green27", 117, 12)
+    z.put("gate", "green27", 115, 16, 117, 16)
+    z.wire("green27", (101, 5), (101, 2.95), (118.4, 2.95), (118.4, 16), (117, 16))
+    z.wire("green27", (117, 12), (117, 16))
+    # Saul only while he is among the harps: at the gate he has to think, and who steps
+    # aside there with a long tail bars his own way
+    z.put("attack", 102, 3, 110, 9, every=2.6, max=1, lead="2-6", first=0.6)
+    z.put("attack", 111, 3, 117, 15, every=0)
+    z.put("attack", 98, 3, 101, 14, every=0)
     z.put("attack", 100, 13, 112, 19, every=0)
-    z.put("frame", 110, 15, 112, 19, 108, 13)
-    z.put("frame", 98, 3, 117, 14, 108, 10)
-
-    z.put("lamp", 116, 17, "D")
-    z.way((116, 21), (118, 21))
+    glide(z, (110, 15, 112, 17, 107.6, 14.6), (98, 3, 110, 14, 108, 10), (111, 3, 113, 14, 108.6, 10.4), (114, 3, 117, 11, 110.2, 11.1),
+          (115, 12, 117, 13, 111.8, 12), (115, 14, 117, 15, 113.4, 13.6), (115, 16, 117, 17, 115.2, 15.6), (115, 18, 117, 19, 116.8, 17.6),
+          (115, 20, 118, 21, 118, 19.2))
     z.put("attack", 113, 16, 119, 24, every=2.3, max=1, lead="1-4", along=0.2, first=1)
     alive(z)
     return z
@@ -231,11 +255,17 @@ def alive(z):
     d("pinwheel", 61.1, 32.9, spin=190)
     d("bees", 63.5, 10.8, spin=170)
     d("bees", 64.1, 13.0, spin=140)
-    d("dog", 102.62, 18.82, frames=2, ms=950)
+    d("arbour", 69.42, 8.0, "top")
+    d("wheel", 97.38, 15.2, spin=-50)
+    d("splash", 97.38, 16.05, frames=4, ms=170)
+    d("ducks", 104.3, 17.05, spin=26)
+    for i, (x, y) in enumerate(((97.45, 20.9), (97.5, 23.2), (97.3, 24.3), (97.6, 26.6), (97.4, 28.7))):
+        d("rust" if i % 3 == 1 else "hen", x, y, frames=4, ms=460 + 70 * i)
+    d("dog", 111.6, 32.0, frames=2, ms=950)
     d("goat", 115.4, 29.4, frames=4, ms=600)
     d("tumble", 118.0, 25.4, drift=1.0, spin=50)
     for i, (x, y) in enumerate(((16.6, 7.6), (8.2, 32.0), (16.0, 33.0), (25.2, 12.6), (36.2, 12.0), (63.0, 16.4), (76.0, 22.2), (72.6, 19.4), (81.0, 9.4), (87.4, 28.4),
-                                (98.2, 8.6), (101.0, 16.4), (110.0, 19.4), (99.0, 26.0))):
+                                (98.2, 8.6), (90.6, 23.4), (104.8, 10.4), (108.8, 19.6))):
         d("fly" if i % 2 else "moth", x, y, frames=3, ms=100 + 10 * (i % 3), drift=0.9)
 
 

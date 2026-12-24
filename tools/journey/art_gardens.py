@@ -557,6 +557,69 @@ def fish(i):
     return p
 
 
+def wheel(n=98):
+    """The mill's; it turns."""
+    p = Pic(n, n)
+    c = n / 2
+    for k in range(10):
+        a = k * math.pi / 5
+        ux, uy = math.cos(a), math.sin(a)
+        p.poly([(c + ux * r - uy * w, c + uy * r + ux * w) for r, w in ((30, -5), (47, -5), (47, 5), (30, 5))], shade(WOOD, 1.25 if k % 2 else 1.05))
+    for r, w, col in ((39, 10, BLACK), (38, 8, shade(WOOD, 0.86))):
+        p.d.ellipse([c - r, c - r, c + r, c + r], outline=col, width=w)
+    for k in range(5):
+        a = k * math.pi / 5 + 0.3
+        q = [(c - 31 * math.cos(a), c - 31 * math.sin(a)), (c + 31 * math.cos(a), c + 31 * math.sin(a))]
+        p.line(q, BLACK, 7).line(q, shade(WOOD, 1.1), 5)
+    p.disc(c, c, 9, shade(WOOD, 0.7)).disc(c, c, 4, (190, 196, 206))
+    return p
+
+
+def splash(i):
+    """The brook in front of the wheel, which so seems to stand in it, and the foam it makes."""
+    p = Pic(118, 62)
+    w = (82, 164, 218)
+    p.d.chord([7, -34, 111, 60], 8, 172, fill=w)
+    p.d.rectangle([7, 14, 111, 22], fill=w)
+    f = (232, 246, 252)
+    for k in range(9):
+        x = 9 + k * 12.4
+        r = (5, 7, 4, 6)[(k + i) % 4]
+        y = 17 - (2 if (k + i) % 2 else 0)
+        p.d.ellipse([x - r, y - r, x + r, y + r], fill=f)
+    for k in range(3):
+        x = (14 + 34 * k + 11 * i) % 96
+        p.line([(x + 8, 31 + 8 * k), (x + 26, 31 + 8 * k)], (176, 216, 240), 2)
+    for k, (x, y) in enumerate(((22, 6), (46, 3), (74, 5), (96, 7))):
+        if (k + i) % 4 < 2:
+            p.d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=f)
+    return p
+
+
+def hen(i, c=WHITE):
+    """Two looks, two pecks."""
+    p = Pic(44, 42)
+    p.oval(8, 30, 36, 40, (0, 0, 0, 46), None)
+    p.line([(19, 31), (19, 37)], (240, 160, 40), 2).line([(24, 31), (24, 37)], (240, 160, 40), 2)
+    p.poly([(28, 22), (38, 8), (41, 18), (36, 28)], shade(c, 0.86))
+    p.oval(9, 14, 35, 34, c)
+    p.d.arc([14, 16, 30, 30], 20, 150, fill=shade(c, 0.7), width=2)
+    down = i >= 2
+    x, y = (6, 29) if down else (12, 10)
+    p.poly([(12, 26), (20, 15), (x + 5, y - 2), (x - 3, y + 3)], c, None)
+    p.poly([(x - 1, y - 5), (x + 1, y - 10), (x + 4, y - 6), (x + 7, y - 9), (x + 7, y - 3)], RED)
+    p.disc(x + 2, y, 6, c)
+    if down:
+        p.poly([(x - 4, y + 2), (x - 5, y + 9), (x + 1, y + 5)], (246, 170, 40))
+    else:
+        p.poly([(x - 3, y - 2), (x - 11, y + 1), (x - 3, y + 3)], (246, 170, 40)).disc(x - 1, y + 7, 2, RED, None)
+    if i == 1:
+        p.line([(x - 1, y - 1), (x + 2, y - 1)], BLACK)
+    else:
+        p.dot(x, y - 1, BLACK).dot(x, y, BLACK).dot(x + 1, y - 1, BLACK)
+    return p
+
+
 def sprites():
     s = {}
     for i in range(3):
@@ -588,6 +651,12 @@ def sprites():
     s["gardens_shirt"] = hanging(shirt, 60, 58)
     s["gardens_socks"] = hanging(socks, 46, 38)
     s["gardens_arch"] = arch()
+    s["gardens_arbour"] = picture(np.array(arch().im.transpose(Image.Transpose.ROTATE_90)))
+    s["gardens_wheel"] = wheel()
+    for i in range(4):
+        s[f"gardens_splash{i}"] = splash(i)
+        s[f"gardens_hen{i}"] = hen(i, (240, 190, 96))                      # white is for sheep
+        s[f"gardens_rust{i}"] = hen((i + 1) % 4, (206, 122, 66))
     s["gardens_tumble"] = tumbleweed()
     s["gardens_flag"] = flag()
     return {k: v.im for k, v in s.items()}      # sprites.py, run by itself, does not know this Pic
