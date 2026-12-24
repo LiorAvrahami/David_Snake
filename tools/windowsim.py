@@ -76,19 +76,19 @@ PHANTOM = 2             # cells of phantom tail behind the real tail's end (Davi
 JOIN_MS = 250           # a gesture starting this soon after a window's start belongs to it
 READ_MS = 250           # the input read from the window's start
 SLOT_LAG_MS = 5         # a touch sample is handled ~5 ms after its time stamp
-TURNED = {"turn", "queued", "step", "flush", "re-aim", "rotate"}
+TURNED = {"turn", "queued", "step", "flush", "re-aim", "rotate", "now"}
 MODELS = ["S2F", "S2", "S", "P28", "P", "O"]
 
 
 def samples_of(p):
-    """Every finger sample of the game in time order:
-    (t, x, y, first, last, up)."""
+    """Every finger sample of the game in the order the game read them:
+    (t, x, y, first, last, up). One finger is followed at a time; from v1.26
+    on, one that takes over comes with all it did until then."""
     out = []
-    for s in p.strokes:
+    for s in sorted(p.strokes, key=lambda s: s.no):
         n = len(s.samples)
         for i, (t, x, y) in enumerate(s.samples):
             out.append((t, x, y, i == 0, i == n - 1, i == n - 1 and s.end == "up"))
-    out.sort(key=lambda a: a[0])
     return out
 
 
@@ -278,6 +278,7 @@ def run_window(real, k0, inputs, watch=None, ref=None):
     taken and the death decay are counted from it)."""
     ref = k0 if ref is None else ref
     sim = real.copy()
+    sim.now = getattr(inputs, "now", sim.now)
     sim.throw_limit = ref + AIM_TICKS
     sim.harp_next = lambda: None
     # the phantom tail's cells, nearest the real tail first: at the start, the cells David
@@ -310,6 +311,8 @@ def run_window(real, k0, inputs, watch=None, ref=None):
                     break
             if turned:
                 inputs.turned(t)
+                if sim.now:
+                    inputs.stepped()        # the turn's own step, made at once
             elif (sim.hx, sim.hy) != pos:
                 inputs.stepped()            # a flushed step, with no turn after it
             if (sim.hx, sim.hy) != pos and stepped(end0):
@@ -369,6 +372,8 @@ class Recorded:
 
     def __init__(self, inner):
         self.inner = inner
+        if hasattr(inner, "now"):
+            self.now = inner.now
         self.log = []                   # [(slot, t, [(dir, hold), ...])]
 
     def slot(self, k, sim):
@@ -387,8 +392,10 @@ class Schedule(Inputs):
     """Replays recorded commands, every slot moved by `shift` ticks (no
     deciding, no reading rules); `first` = [(slot, t, cmds)] run before them."""
 
-    def __init__(self, t0, log, shift, first=()):
+    def __init__(self, t0, log, shift, first=(), now=None):
         super().__init__(t0)
+        if now is not None:
+            self.now = now              # a turn's step at once (STEP_NOW), as when they were recorded
         self.by_slot = defaultdict(list)
         for k, t, cmds in first:
             self.by_slot[k].append((t, cmds))
@@ -414,6 +421,7 @@ def run_window_tolerant(real, k0, t0, inputs, shifts=(-1, 0, 1), anchor=None, wa
     if not rec.log:
         return plain, {0: plain}
     first = rec.log[0][0]
+    now = getattr(inputs, "now", real.now)
     out = {}
     for d in shifts:
         move = d if anchor is None else anchor + d - first
@@ -421,12 +429,12 @@ def run_window_tolerant(real, k0, t0, inputs, shifts=(-1, 0, 1), anchor=None, wa
         if move == 0:
             out[d] = plain
         elif at >= k0:
-            out[d] = run_window(real, k0, Schedule(t0, rec.log, move))
+            out[d] = run_window(real, k0, Schedule(t0, rec.log, move, (), now))
         elif k0 - at <= len(prev):
             j = k0 - at                 # start j slots early, the live game's commands of those slots first
             state = prev[j - 1][1]
             before = [(slot, t0, cmds) for slot, _, cmds in reversed(prev[:j]) if cmds]
-            out[d] = run_window(state, k0 - j, Schedule(t0, rec.log, move, before), ref=k0)
+            out[d] = run_window(state, k0 - j, Schedule(t0, rec.log, move, before, now), ref=k0)
     return plain, out or {0: plain}
 
 
@@ -443,6 +451,7 @@ def tolerant_score(plain, placements, alpha=1.0):
 
 class RecInputs(Inputs):
     """A recognizer reading the recorded finger samples."""
+    now = False                         # its turns' steps come with the tick (STEP_SAFE), whatever the game did
 
     def __init__(self, t0, cls, rec, samples, slots, i0):
         super().__init__(t0)
@@ -464,11 +473,13 @@ class RecInputs(Inputs):
 
 
 class LogInputs(Inputs):
-    """The commands the game logged (with their exact tick)."""
+    """The commands the game logged (with their exact tick), and the steps
+    it held up (waits: the play's, v1.26 on)."""
 
-    def __init__(self, t0, cmds, j0):
+    def __init__(self, t0, cmds, j0, waits=()):
         super().__init__(t0)
         self.cmds, self.j = cmds, j0
+        self.waits = waits
 
     def slot(self, k, sim):
         while self.j < len(self.cmds) and self.cmds[self.j][0]["tk"] <= k:
@@ -484,6 +495,9 @@ class LogInputs(Inputs):
             if self.finishing(t):
                 self.done = True
             yield t, group
+        for w in self.waits:
+            if w["tk"] == k:
+                yield w["t"], [(E.HELP[w["why"]], False)]
 
 
 def evaluate_play(p, models=MODELS):
@@ -502,7 +516,7 @@ def evaluate_play(p, models=MODELS):
     for k in range(0, last_tk + 1):
         if k in wins:
             t0 = wins[k]
-            out["as played"].append(run_window(real, k, LogInputs(t0, cmds, bisect.bisect_left(cmd_tk, k))))
+            out["as played"].append(run_window(real, k, LogInputs(t0, cmds, bisect.bisect_left(cmd_tk, k), p.waits)))
             for m in models:
                 out[m].append(run_window(real, k, RecInputs(t0, classes[m], shadow[m], samples, slots, i)))
         # the real game: this slot's samples (shadow recognizers read them

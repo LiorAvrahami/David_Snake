@@ -27,8 +27,9 @@ interface Recognizer {
     fun move(t: Long, x: Float, y: Float, g: GameInfo): List<Cmd>
     fun up(t: Long, x: Float, y: Float, g: GameInfo): List<Cmd>
 
-    /** For recognizers that decide once per game tick: the commands to run
-     *  just before the next tick, decided on the finger sample at [tickT]. */
+    /** For recognizers that decide when asked, once per game tick or once
+     *  per display frame ([Arm.perFrame]): the commands to run just before
+     *  the next tick, decided on the finger sample at [tickT]. */
     fun tick(g: GameInfo): List<Cmd> = NONE
     val tickT: Long get() = 0L
     /** Called once [tick]'s commands have run. */
@@ -292,8 +293,9 @@ interface TurnModel {
     /** Reads the finger-speed input (18 inputs) or not (17). */
     val speed: Boolean
 
-    /** 0 none, 1 right, 2 left, 3 back: the highest score, ties to the first. */
-    fun best(f: DoubleArray): Int
+    /** 0 none, 1 right, 2 left, 3 back: the highest score, ties to the
+     *  first; none unless that score is above [margin]. */
+    fun best(f: DoubleArray, margin: Double = 0.0): Int
 }
 
 /** The linear model (ML-1 to ML-4): none = 0, right = wSide . f, left =
@@ -303,7 +305,7 @@ class LinearTurnModel(private val wSide: DoubleArray, private val wBack: DoubleA
     override val speed = true
     private val isSide = LearnedRecognizer.sideMask(speed)
 
-    override fun best(f: DoubleArray): Int {
+    override fun best(f: DoubleArray, margin: Double): Int {
         var r = 0.0
         var l = 0.0
         var b = 0.0
@@ -314,7 +316,7 @@ class LinearTurnModel(private val wSide: DoubleArray, private val wBack: DoubleA
             b += wBack[i] * (if (side) 0.0 else f[i])
         }
         var a = 0
-        var v = 0.0
+        var v = margin
         if (r > v) { a = 1; v = r }
         if (l > v) { a = 2; v = l }
         if (b > v) a = 3
@@ -346,13 +348,13 @@ class MlpTurnModel(
         return s
     }
 
-    override fun best(f: DoubleArray): Int {
+    override fun best(f: DoubleArray, margin: Double): Int {
         val r = score(f)
         val m = f.copyOf()
         for (i in m.indices) if (isSide[i]) m[i] = -m[i]
         val l = score(m)
         var a = 0
-        var best = 0.0
+        var best = margin
         if (r > best) { a = 1; best = r }
         if (l > best) a = 2
         return a
@@ -360,18 +362,64 @@ class MlpTurnModel(
 }
 
 /**
+ * How a [LearnedRecognizer] is read when it is asked on every display frame
+ * (3 times as often as the game ticks it was trained to be asked at), with
+ * its weights unchanged. Every number was chosen on recorded games; see
+ * README, "Reading the finger every frame". Python twin:
+ * tools/framereader.py.
+ */
+class Reading(
+    /** After a turn, the next one in the same touch needs a score above
+     *  this much, falling to 0 over [settleMs]: asked this often, a model
+     *  would otherwise answer the end of the same bend twice. */
+    val settle: Double = 8.0,
+    val settleMs: Long = 100L,
+    /** The side step. A swipe along David's heading that leans to one side
+     *  asks to change lanes, and the model alone misses a third of them:
+     *  a touch that has turned nothing yet and got [leanDp] from where it
+     *  landed, [LEAN_FROM] to [LEAN_TO] (20 to 60 degrees) off the heading,
+     *  turns to that side. */
+    val leanDp: Double = 20.0,
+    /** A light drag can lose contact and land again. A touch landing this
+     *  soon after the last one lifted, this near, goes on with it: any
+     *  touch within [blinkMs] and [blinkDp] (no real second swipe comes
+     *  that soon), and one that had turned nothing and got nowhere (under
+     *  [stubDp] from its landing) within [stubMs] and [stubNearDp]. */
+    val blinkMs: Long = 55L,
+    val blinkDp: Double = 60.0,
+    val stubMs: Long = 120L,
+    val stubNearDp: Double = 45.0,
+    val stubDp: Double = 40.0
+) {
+    fun describe(): String = Json().s("asked", "every display frame, on the touch's latest sample")
+        .f("settle", settle.toFloat()).n("settle_ms", settleMs)
+        .f("lean_dp", leanDp.toFloat()).n("lean_from_deg", 20).n("lean_to_deg", 60)
+        .n("blink_ms", blinkMs).f("blink_dp", blinkDp.toFloat())
+        .n("stub_ms", stubMs).f("stub_near_dp", stubNearDp.toFloat()).f("stub_dp", stubDp.toFloat())
+        .toString()
+
+    companion object {
+        /** Tangents of the side step's 20 and 60 degrees. */
+        const val LEAN_FROM = 0.36397023426620234
+        const val LEAN_TO = 1.7320508075688772
+    }
+}
+
+/**
  * A trained model ([MlModel]: the linear formula of ML-1 to ML-4, or the
  * one-hidden-layer model of MNL1) over finger movement only, relative to
- * David's heading. It decides once per game tick, just before it (the
- * engine acts on a turn at the next tick anyway), on the latest finger
- * sample: none, right, left or (the linear models only) back. Positions
- * are rounded to 0.1 dp as the test file logs them, and all math is in
- * doubles as in the Python twin, so a recorded game replays exactly
- * (tools/mlparity.py). The full rule is in [MlModel.SPEC].
+ * David's heading: none, right, left or (the linear models only) back, on
+ * the latest finger sample. Without a [reading] it is asked once per game
+ * tick, just before it, as it was trained; with one, on every display
+ * frame, with that reading's rules around it. Positions are rounded to
+ * 0.1 dp as the test file logs them, and all math is in doubles as in the
+ * Python twin, so a recorded game replays exactly (tools/mlparity.py). The
+ * full rule is in [MlModel.SPEC].
  */
 class LearnedRecognizer(
     private val model: TurnModel = MlModel.MODEL,
-    private val spec: String = MlModel.SPEC
+    private val spec: String = MlModel.SPEC,
+    private val reading: Reading? = null
 ) : Recognizer {
     private val nf = if (model.speed) NF else NF - 1
 
@@ -408,6 +456,7 @@ class LearnedRecognizer(
 
     private var cur: Stroke? = null         // the finger on the screen
     private val ended = ArrayDeque<Stroke>() // lifted or replaced, last samples undecided
+    private var lifted: Stroke? = null      // the touch before, if it ended by lifting
     private var decided: Stroke? = null     // stroke of this tick's commands
     private var decidedH = 0
     private var decidedK = 0
@@ -416,7 +465,31 @@ class LearnedRecognizer(
 
     override fun down(t: Long, x: Float, y: Float) {
         cur?.let { if (it.fresh) ended.addLast(it) }
-        cur = Stroke().also { it.add(t, x, y) }
+        val before = lifted
+        lifted = null
+        cur = if (before != null && continues(before, t, x, y)) {
+            ended.remove(before)
+            before
+        } else {
+            Stroke()
+        }.also { it.add(t, x, y) }
+    }
+
+    /** A touch landing at (x, y) goes on with [s], the one that just lifted
+     *  ([Reading.blinkMs]). */
+    private fun continues(s: Stroke, t: Long, x: Float, y: Float): Boolean {
+        val r = reading ?: return false
+        val k = s.n - 1
+        val gap = t - s.ts[k]
+        val dx = Math.round(x * 10f) / 10.0 - s.xs[k]
+        val dy = Math.round(y * 10f) / 10.0 - s.ys[k]
+        val away = dx * dx + dy * dy
+        if (gap < 0) return false               // it was there before that one lifted
+        if (gap <= r.blinkMs && away <= r.blinkDp * r.blinkDp) return true
+        if (gap > r.stubMs || away > r.stubNearDp * r.stubNearDp || s.lt > 0) return false
+        val sx = s.xs[k] - s.xs[0]
+        val sy = s.ys[k] - s.ys[0]
+        return sx * sx + sy * sy < r.stubDp * r.stubDp
     }
 
     override fun move(t: Long, x: Float, y: Float, g: GameInfo): List<Cmd> {
@@ -429,20 +502,22 @@ class LearnedRecognizer(
             it.add(t, x, y)
             ended.addLast(it)
         }
+        lifted = cur
         cur = null
         return NONE
     }
 
     override fun tick(g: GameInfo): List<Cmd> {
         decided = null
-        // a lifted stroke's last samples first, one stroke per tick; the
-        // finger now on the screen waits for the next tick
+        // a lifted stroke's last samples first, one stroke per tick (or
+        // frame); the finger now on the screen waits for the next one
         val s = ended.removeFirstOrNull() ?: cur ?: return NONE
         if (!s.fresh) return NONE
         s.fresh = false
         val k = s.n - 1
         val h = g.heading
-        val a = model.best(features(s, k, h))
+        val f = features(s, k, h)
+        val a = if (reading == null) model.best(f) else read(reading, s, k, h, f, g)
         if (a == 0) return NONE
         tickT = s.ts[k]
         decided = s
@@ -460,13 +535,49 @@ class LearnedRecognizer(
         }
     }
 
+    /** The model's answer with the [reading]'s rules around it. */
+    private fun read(r: Reading, s: Stroke, k: Int, h: Int, f: DoubleArray, g: GameInfo): Int {
+        val since = s.ts[k] - s.ts[s.lt]
+        val margin = if (s.lt > 0 && since < r.settleMs) r.settle * (1.0 - since.toDouble() / r.settleMs) else 0.0
+        var a = model.best(f, margin)
+        val right = (h + 1) % 4
+        val left = (h + 3) % 4
+        if (a == 0 && s.lt == 0) {
+            // the side step: a first swipe forward that leans to one side
+            val dx = s.xs[k] - s.xs[0]
+            val dy = s.ys[k] - s.ys[0]
+            val fwd = dx * dirXd(h) + dy * dirYd(h)
+            val side = dy * dirXd(h) - dx * dirYd(h)
+            if (dx * dx + dy * dy >= r.leanDp * r.leanDp &&
+                abs(side) >= Reading.LEAN_FROM * fwd && abs(side) <= Reading.LEAN_TO * fwd &&
+                g.room(if (side > 0) right else left) > 0
+            ) {
+                a = if (side > 0) 1 else 2
+            }
+        }
+        if (a == 1 && g.room(right) == 0 || a == 2 && g.room(left) == 0) {
+            // no way there: a swipe back that begins at a wall (or along his
+            // tail) starts its U-turn on the other side; else nothing is
+            // turned, and the question stays open for the next sample
+            val j = s.firstAtOrAfter(s.ts[k] - 160, s.n)
+            val dx = s.xs[k] - s.xs[j]
+            val dy = s.ys[k] - s.ys[j]
+            val back = -(dx * dirXd(h) + dy * dirYd(h))
+            val side = dy * dirXd(h) - dx * dirYd(h)
+            val other = if (a == 1) left else right
+            a = if (back > 0 && abs(side) <= Reading.LEAN_TO * back && g.room(other) > 0) 3 - a else 0
+        }
+        return a
+    }
+
     override fun ticked(g: GameInfo) {
         val s = decided ?: return
         if (g.heading != decidedH) s.lt = decidedK
         decided = null
     }
 
-    override fun describe(): String = spec
+    override fun describe(): String =
+        if (reading == null) spec else spec.dropLast(1) + ",\"reading\":" + reading.describe() + "}"
 
     private fun features(s: Stroke, k: Int, h: Int): DoubleArray {
         val f = DoubleArray(nf)

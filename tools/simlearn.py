@@ -254,6 +254,7 @@ class PolicyInputs(WS.Inputs):
     """The model reading the recorded finger samples in a window, deciding
     once per tick on the latest sample. force = {tick: action} overrides
     its decision there; record collects (tick, features, action)."""
+    now = False                         # its turns' steps come with the tick (STEP_SAFE), whatever the game did
 
     def __init__(self, t0, pol, samples, slots, i0, stroke, force=None, record=None):
         super().__init__(t0)
@@ -391,7 +392,7 @@ class Game:
                 break
         cmd_tk = [c["tk"] for c, _ in cmds]
         for spec in self.specs:                     # the live game's first command in each window
-            rec = WS.Recorded(WS.LogInputs(spec.t0, cmds, bisect.bisect_left(cmd_tk, spec.k)))
+            rec = WS.Recorded(WS.LogInputs(spec.t0, cmds, bisect.bisect_left(cmd_tk, spec.k), p.waits))
             WS.run_window(spec.real, spec.k, rec)
             spec.anchor = rec.log[0][0] if rec.log else None
         base = WS.evaluate_play(p, models=["S2F"])

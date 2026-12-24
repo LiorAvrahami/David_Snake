@@ -21,15 +21,23 @@ plain run times 1 - A: timing counts for little, the score shows the
 accuracy of the turns. A turn placed one tick before the window runs from
 the real state one tick earlier.
 
+--frames adds two rows per model, the same weights as the game asks them
+from v1.26 on (tools/framereader.py): NAME-f, the finger read on every
+display frame, with the reading rules; NAME-F, the same with the waits the
+game makes for a turn a little too early or late, as the app plays it. The
+simulation goes by ticks, so it shows which turns are made and in which
+cell, not that they are made sooner within a tick.
+
 Usage: python3 tools/compare_models.py FILE... --models tools/models/ml-1.json,tools/models/ml-2.json
                                        [--holdout FRAC] [--seed S] [--never-test FILE,...]
-                                       [--tolerance N] [--alpha A] [--anchored] [--ref MODEL]"""
+                                       [--tolerance N] [--alpha A] [--anchored] [--ref MODEL] [--frames]"""
 import bisect, json, math, os, random, sys
 from collections import defaultdict
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lab_report import load, build
+import framereader as F
 import intentlearn as I
 import recognizers as R
 import simlearn as L
@@ -38,27 +46,37 @@ import windowsim as WS
 CAUSES = ("hit the wall", "speared", "ran into the tail")
 
 
+def _rows(models, frames):
+    return ["S2-FAST", "live"] + [m + end for m, _ in models for end in (("", "-f", "-F") if frames else ("",))]
+
+
 def _outcomes(args):
     """Per window and model: (harp, death, why, score): the plain run's, or with
     tolerance the best placement's outcome and the Final score."""
-    key, models, tol, alpha, anchored = args
+    key, models, tol, alpha, anchored, frames = args
     g = I.GAMES[key]
+    at = F.frames_of(g.play, g.samples) if frames else None
     shifts = tuple(range(-tol, tol + 1))
-    runs = {name: [] for name in ["S2-FAST", "live"] + [m for m, _ in models]}
+    runs = {name: [] for name in _rows(models, frames)}
     for spec in g.specs:
         inputs = {"S2-FAST": WS.RecInputs(spec.t0, R.ALL["S2F"], g.shadow[spec.k], g.samples, g.slots, spec.i),
-                  "live": WS.LogInputs(spec.t0, g.cmds, bisect.bisect_left(g.cmd_tk, spec.k))}
+                  "live": WS.LogInputs(spec.t0, g.cmds, bisect.bisect_left(g.cmd_tk, spec.k), g.play.waits)}
         for name, d in models:
-            inputs[name] = L.PolicyInputs(spec.t0, L.policy_from_json(d), g.samples, g.slots, spec.i, spec.stroke)
+            pol = L.policy_from_json(d)
+            inputs[name] = L.PolicyInputs(spec.t0, pol, g.samples, g.slots, spec.i, spec.stroke)
+            if frames:
+                for end, forgiving in (("-f", False), ("-F", True)):
+                    inputs[name + end] = F.FrameInputs(spec.t0, pol, g.samples, g.slots, spec.i, spec.stroke, at,
+                                                       forgiving=forgiving)
         for name, inp in inputs.items():
             if tol:
                 plain, outs = WS.run_window_tolerant(spec.real, spec.k, spec.t0, inp, shifts,
                                                      spec.anchor if anchored else None, prev=spec.prev)
                 sc, w = WS.tolerant_score(plain, outs, alpha)
-                runs.setdefault(name, []).append((w.harp, w.death, w.why, sc))
+                runs[name].append((w.harp, w.death, w.why, sc))
             else:
                 w = WS.run_window(spec.real, spec.k, inp)
-                runs.setdefault(name, []).append((w.harp, w.death, w.why, w.score))
+                runs[name].append((w.harp, w.death, w.why, w.score))
     return key, runs
 
 
@@ -98,7 +116,8 @@ def boot(res, keys, m, ref="S2-FAST", n=2000, seed=1):
 def main():
     argv = list(sys.argv)
     models, tol, alpha, ref, anchored = [], 0, 0.9, "S2-FAST", "--anchored" in argv
-    argv = [a for a in argv if a != "--anchored"]
+    frames = "--frames" in argv
+    argv = [a for a in argv if a not in ("--anchored", "--frames")]
     if "--models" in argv:
         i = argv.index("--models")
         for path in argv[i + 1].split(","):
@@ -123,12 +142,12 @@ def main():
     with Pool(os.cpu_count(), initializer=I._init, initargs=(args,)) as pool:
         arms = {k: arm for k, arm, _ in pool.map(I._info, keys)}
         trn, test = L.split(keys, arms, o["holdout"], o["seed"], o["never_test"])
-        res = dict(pool.map(_outcomes, [(k, models, tol, alpha, anchored) for k in keys]))
+        res = dict(pool.map(_outcomes, [(k, models, tol, alpha, anchored, frames) for k in keys]))
     if tol:
         where = "from the live game's first command" if anchored else "from where the model made it"
         print(f"Final score: each window's turns moved together to land -{tol}..{tol} ticks {where}, "
               f"{alpha:g} times the best plus {1 - alpha:g} times the plain run")
-    names = ["S2-FAST", "live"] + [m for m, _ in models]
+    names = _rows(models, frames)
     nw = lambda ks: sum(len(res[k]["S2-FAST"]) for k in ks)
     for title, ks in (("Training games", trn), ("Test games", test)):
         if not ks:

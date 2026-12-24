@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lab_report import load, build, score_at, DIR
 
 V = {"U": (0, -1), "R": (1, 0), "D": (0, 1), "L": (-1, 0)}
-TURNED = {"turn", "queued", "step", "flush", "re-aim", "rotate"}
+TURNED = {"turn", "queued", "step", "flush", "re-aim", "rotate", "now"}
 WIN_MS = 350        # how long after onset a turn still counts as on time
 
 

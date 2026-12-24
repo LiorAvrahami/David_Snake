@@ -45,6 +45,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
          *  Set HEAD_START_TAIL to 0 to undo. The normal game is unchanged. */
         private const val HEAD_START_TAIL = 10
         private const val HEAD_START_TICKS = 580
+
+        /** [GameEngine.ANIM_INTERVAL_MS] as it came out up to v1.25 (see
+         *  [GameEngine.TICK_NS]). */
+        private const val ANIM_NS = 114_583_333L
+        /** After a stall the game goes on from where it was. */
+        private const val MAX_FRAME_NS = 100_000_000L
     }
 
     val engine = GameEngine()
@@ -77,8 +83,8 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     // fixed-step frame loop
     private var lastFrameNanos = 0L
-    private var tickAccMs = 0L
-    private var animAccMs = 0L
+    private var tickAcc = 0L
+    private var animAcc = 0L
 
     // the input path: recognizer, engine commands and test-file lines
     val session = InputSession(engine) { lab.line(it) }.also {
@@ -119,12 +125,12 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
         canvas.drawCircle(markX, markY, (18f + 40f * k) * density, markPaint)
     }
 
-    // the one finger being followed (the latest to land), in px
-    private var activeId = -1
-    private var downX = 0f
-    private var downY = 0f
-    private var strokeT0 = 0L
-    private var topBand = false     // debug-toggle drag along the top edge
+    private val fingers = Fingers(session::down, session::move, session::end)
+
+    // the first finger down, for the debug toggle (a drag along the top edge), in px
+    private var firstId = -1
+    private var firstX = 0f
+    private var topBand = false
 
     // debug mode (toggled by dragging along the top edge, end to end):
     // records every game to a file
@@ -143,23 +149,24 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
 
     override fun doFrame(frameTimeNanos: Long) {
         if (lastFrameNanos != 0L) {
-            var dtMs = (frameTimeNanos - lastFrameNanos) / 1_000_000L
-            if (dtMs > 100L) dtMs = 100L  // don't fast-forward after long stalls
+            val dt = min(frameTimeNanos - lastFrameNanos, MAX_FRAME_NS)
             val phase = engine.phase
             if (phase == GameEngine.Phase.PLAYING || phase == GameEngine.Phase.LOST) {
-                tickAccMs += dtMs
-                val tickMs = GameEngine.TICK_MS
-                while (tickAccMs >= tickMs) {
+                // the finger first (its samples of this frame are in): a
+                // turn read now is on the screen with this very frame
+                session.frame(frameTimeNanos / 1_000_000L)
+                tickAcc += dt
+                while (tickAcc >= GameEngine.TICK_NS) {
                     session.tick(SystemClock.uptimeMillis())
-                    tickAccMs -= tickMs
+                    tickAcc -= GameEngine.TICK_NS
                 }
             } else {
-                tickAccMs = 0L
+                tickAcc = 0L
             }
-            animAccMs += dtMs
-            while (animAccMs >= GameEngine.ANIM_INTERVAL_MS) {
+            animAcc += dt
+            while (animAcc >= ANIM_NS) {
                 engine.animTick()
-                animAccMs -= GameEngine.ANIM_INTERVAL_MS
+                animAcc -= ANIM_NS
             }
         }
         lastFrameNanos = frameTimeNanos
@@ -275,61 +282,53 @@ class GameView(context: Context) : View(context), Choreographer.FrameCallback {
     // ----------------------------------------------------------- touch
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        val t = e.eventTime
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> begin(e, 0)
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                // the newest finger takes over; the old stroke ends here
-                if (activeId >= 0) session.end(e.eventTime, "steal", 0f, 0f)
-                begin(e, e.actionIndex)
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val i = e.actionIndex
+                if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                    fingers.cancel(t)       // nothing can be left from before
+                    firstId = e.getPointerId(i)
+                    firstX = e.getX(i)
+                    topBand = e.getY(i) < height * 0.1f
+                }
+                fingers.down(e.getPointerId(i), t, e.getX(i) / density, e.getY(i) / density)
             }
             MotionEvent.ACTION_MOVE -> {
-                val i = e.findPointerIndex(activeId)
-                if (i >= 0) {
-                    for (h in 0 until e.historySize) {
-                        val y = e.getHistoricalY(i, h)
-                        if (y >= height * 0.1f) topBand = false
-                        session.move(e.getHistoricalEventTime(h), e.getHistoricalX(i, h) / density, y / density)
+                for (h in 0 until e.historySize) {
+                    for (i in 0 until e.pointerCount) {
+                        moved(e.getPointerId(i), e.getHistoricalEventTime(h), e.getHistoricalX(i, h), e.getHistoricalY(i, h))
                     }
-                    if (e.getY(i) >= height * 0.1f) topBand = false
-                    session.move(e.eventTime, e.getX(i) / density, e.getY(i) / density)
                 }
+                for (i in 0 until e.pointerCount) moved(e.getPointerId(i), t, e.getX(i), e.getY(i))
             }
             MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
+                // a tap or a swipe here starts nothing: the panel's button does
                 val i = e.actionIndex
-                if (e.getPointerId(i) == activeId) finish(e.eventTime, e.getX(i), e.getY(i))
+                val id = e.getPointerId(i)
+                fingers.up(id, t, e.getX(i) / density, e.getY(i) / density)
+                if (id == firstId) {
+                    firstId = -1
+                    // debug toggle: a drag along the top edge from one side to the other
+                    if (topBand && e.getY(i) < height * 0.1f &&
+                        minOf(firstX, e.getX(i)) < width * 0.1f && maxOf(firstX, e.getX(i)) > width * 0.9f
+                    ) {
+                        toggleDebug()
+                    }
+                }
             }
             MotionEvent.ACTION_CANCEL -> {
-                if (activeId >= 0) session.end(e.eventTime, "cancel", 0f, 0f)
-                activeId = -1
+                fingers.cancel(t)
+                firstId = -1
             }
         }
         return true
     }
 
-    private fun begin(e: MotionEvent, idx: Int) {
-        val t = e.eventTime
-        activeId = e.getPointerId(idx)
-        downX = e.getX(idx)
-        downY = e.getY(idx)
-        strokeT0 = t
-        topBand = downY < height * 0.1f
-        session.down(t, downX / density, downY / density)
-    }
-
-    /** The followed finger lifted at (x, y) px. */
-    private fun finish(t: Long, x: Float, y: Float) {
-        activeId = -1
-        session.end(t, "up", x / density, y / density)
-
-        // debug toggle: a drag along the top edge from one side to the other
-        if (topBand && y < height * 0.1f &&
-            minOf(downX, x) < width * 0.1f && maxOf(downX, x) > width * 0.9f
-        ) {
-            toggleDebug()
-            return
-        }
-
-        // a tap or a swipe here starts nothing: the panel's button does
+    /** A finger's sample, in px. */
+    private fun moved(id: Int, t: Long, x: Float, y: Float) {
+        if (id == firstId && y >= height * 0.1f) topBand = false
+        fingers.move(id, t, x / density, y / density)
     }
 
     /** MainActivity refreshes its buttons when debug mode flips. */

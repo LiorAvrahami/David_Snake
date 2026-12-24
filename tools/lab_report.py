@@ -22,10 +22,9 @@ import recognizers as R
 FLAG_WINDOW_MS = 1500     # a flag blames inputs this far back
 SILENT_DP = 15.0          # a stroke this long that fired nothing is "silent"
 DEATH_WINDOW_MS = 1000    # input this close before a death may have caused it
-TURNED = {"turn", "queued", "step", "flush", "re-aim", "rotate"}
+TURNED = {"turn", "queued", "step", "flush", "re-aim", "rotate", "now"}
 BLOCKED = {"rev-block", "wall-block", "tail-block", "flush-tail-block"}
 ARM_REC = {"O-ORIGINAL": "O", "O-PLUS": "P", "O-PLUS-28": "P28", "S-STEP": "S", "S-SCHED": "S", "S2-STEP": "S2", "O-HOLD-UTURN": "P", "O-HOLD-ALL": "P", "S2-FAST": "S2F"}
-PER_TICK = {"ML-1"}       # trained models decide per tick: tools/mlparity.py checks them
 DIR = {c: i for i, c in enumerate(R.LETTER)}
 
 
@@ -43,6 +42,15 @@ def load(path):
     return recs
 
 
+def counts(k, deltas):
+    """A logged count per sample, from the first one and the increases (a digit, or (n))."""
+    out = []
+    for m in re.finditer(r"\((\d+)\)|(\d)", deltas):
+        k += int(m.group(1) or m.group(2))
+        out.append(k)
+    return out
+
+
 class Stroke:
     def __init__(self, r):
         self.play = r["play"]
@@ -58,12 +66,11 @@ class Stroke:
         # game ticks done when each sample was handled (v1.15+ recordings)
         self.tks = None
         if "tk0" in r and "tkd" in r:
-            k, self.tks = r["tk0"], []
-            for m in re.finditer(r"\((\d+)\)|(\d)", r["tkd"]):
-                k += int(m.group(1) or m.group(2))
-                self.tks.append(k)
+            self.tks = counts(r["tk0"], r["tkd"])
             if len(self.tks) != len(self.samples):
                 self.tks = None
+        # display frames begun when each sample was handled (arms read every frame, v1.26+)
+        self.frs = counts(r["fr0"], r["frd"]) if "frd" in r else None
         self.cmds = []          # logged cmd records within this stroke
 
     @property
@@ -87,6 +94,7 @@ class Play:
     def __init__(self, r):
         self.n = r["n"]
         self.arm = r["arm"]
+        self.mode = r.get("mode")
         self.arm_n = r.get("arm_n")
         self.t = r["t"]
         self.wall = r.get("wall")
@@ -97,11 +105,29 @@ class Play:
         self.spears = []        # throws (v1.6+ recordings)
         self.model = None       # the input in full (v1.15+ recordings)
         self.marks = []         # the player's double taps (v1.20+ recordings)
+        self.waits = []         # steps held up for a finger on its way (v1.26+)
+        self.frames = None      # the display frames: {"ticks": a digit each, "t": first, "dt": ...} (v1.26+)
         self.start = r.get("start")   # debug head start: {"tail": "x,y;...", "ticks": n} (v1.21+)
 
     @property
     def rec(self):
         return ARM_REC.get(self.arm, "S")
+
+    @property
+    def trained(self):
+        """Played with a trained model, which decides per tick or per display frame: tools/mlparity.py checks those."""
+        r = self.model["spec"].get("recognizer", {}) if self.model else {}
+        return "w_side" in r or "w1" in r
+
+    def frame_at(self):
+        """The time of every display frame (ms), or None."""
+        if not self.frames:
+            return None
+        t, out = self.frames["t"], []
+        for m in re.finditer(r"\((-?\d+)\)|(.)", self.frames["dt"]):
+            t += int(m.group(1)) if m.group(1) else ord(m.group(2)) - 48
+            out.append(t)
+        return out
 
     @property
     def dur(self):
@@ -129,13 +155,19 @@ def build(recs):
             if p is None:
                 continue
             if k == "stroke":
-                p.strokes.append(Stroke(r))
+                s = Stroke(r)
+                s.no = len(p.strokes)       # the order they ended in
+                p.strokes.append(s)
             elif k == "cmd":
                 p.cmds.append(r)
             elif k == "step":
                 p.steps.append(r)
             elif k == "flag":
                 p.flags.append(r)
+            elif k == "wait":
+                p.waits.append(r)
+            elif k == "frames":
+                p.frames = r
             elif k == "harp":
                 p.harps.append(r)
             elif k == "spear":
@@ -229,6 +261,12 @@ def report(path, show_strokes=False, only_play=None):
         print(f"  silent strokes (>= {SILENT_DP:.0f}dp, no command) {len(silent)} "
               f"({pct(len(silent), len(strokes))} of strokes)   multi-command strokes "
               f"{sum(1 for s in strokes if len(s.cmds) > 1)}")
+        if any(p.frames for p in ps):
+            waits = Counter(w["why"] for p in ps for w in p.waits)
+            early = sum(1 for c in cmds if c.get("for") == "harp")
+            gaps = [b - a for p in ps for t in [p.frame_at() or []] for a, b in zip(t, t[1:])]
+            print(f"  the game waited for the finger {sum(waits.values())} times {dict(waits)}, and {early} turns for the "
+                  f"harp's line   display frames: median {med(gaps)} ms, over 40 ms {sum(g > 40 for g in gaps)} of {len(gaps)}")
         types = Counter(f.get("type", "?") for f in flags)
         print(f"  flags {len(flags)} ({len(flags) / mins:.1f}/min) {dict(types)}")
         for p in ps:
@@ -258,9 +296,7 @@ def report(path, show_strokes=False, only_play=None):
         # replay: parity of the active recognizer, and what the others do
         alt = Counter()
         for p in ps:
-            for s in p.strokes:
-                if p.arm in PER_TICK:
-                    continue
+            for s in p.strokes if not p.trained else ():
                 logged = [(c["t"], DIR[c["dir"]], c["kind"]) for c in s.cmds]
                 dead = p.death["t"] if p.death else float("inf")
                 mine = [m for m in replay_stroke(p.rec, p, s, True) if m[0] < dead]
@@ -280,8 +316,9 @@ def report(path, show_strokes=False, only_play=None):
                     n = len(replay_stroke(name, p, s, False))
                     alt[(name, "fires")] += n
                     alt[(name, "silent-fires")] += 1 if (s in silent and n) else 0
-        print("  replay over these strokes (commands / silent strokes it would have fired on): " +
-              "  ".join(f"{n} {alt[(n, 'fires')]}/{alt[(n, 'silent-fires')]}" for n in ("O", "P", "P28", "S", "S2", "A")))
+        if alt:
+            print("  replay over these strokes (commands / silent strokes it would have fired on): " +
+                  "  ".join(f"{n} {alt[(n, 'fires')]}/{alt[(n, 'silent-fires')]}" for n in ("O", "P", "P28", "S", "S2", "A")))
         if show_strokes:
             for p in ps:
                 for s in p.strokes:
@@ -289,9 +326,10 @@ def report(path, show_strokes=False, only_play=None):
                           f"{s.end:6} ih={s.ih[:1]} -> " +
                           (",".join(f"{c['kind']}:{c['dir']}:{c['res']}" for c in s.cmds) or "-"))
         print()
-    print(f"parity (active recognizer re-run on its own strokes): {parity_n - parity_bad}/{parity_n} identical")
-    if any(p.arm in PER_TICK for p in plays):
-        print("trained models decide per tick: check them with python3 tools/mlparity.py FILE")
+    if parity_n:
+        print(f"parity (active recognizer re-run on its own strokes): {parity_n - parity_bad}/{parity_n} identical")
+    if any(p.trained for p in plays):
+        print("games played with a trained model: check them with python3 tools/mlparity.py FILE")
     return parity_bad
 
 

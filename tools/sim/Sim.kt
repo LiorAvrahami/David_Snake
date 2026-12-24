@@ -1,5 +1,5 @@
 // Headless test-drive of the engine. Run from the repo root with:
-//   kotlinc app/src/main/java/com/davidsnake/game/{GameEngine,Recognizers}.kt tools/sim/Sim.kt -include-runtime -d sim.jar && java -jar sim.jar
+//   kotlinc app/src/main/java/com/davidsnake/game/{GameEngine,Recognizers,MlModel,LabLog,InputSession}.kt tools/sim/Sim.kt -include-runtime -d sim.jar && java -jar sim.jar
 
 package com.davidsnake.game
 
@@ -408,7 +408,7 @@ fun main() {
 
     // 10c) Random soak of both STEP modes: invariants hold; STEP_SAFE input
     //      itself never kills and never turns straight into the tail.
-    for (mode in listOf(GameEngine.TurnMode.STEP, GameEngine.TurnMode.STEP_SAFE, GameEngine.TurnMode.STEP_WAIT)) {
+    for (mode in listOf(GameEngine.TurnMode.STEP, GameEngine.TurnMode.STEP_SAFE, GameEngine.TurnMode.STEP_WAIT, GameEngine.TurnMode.STEP_NOW)) {
         val e = GameEngine(Random(5))
         e.turnMode = mode
         e.tapAction()
@@ -425,7 +425,7 @@ fun main() {
                     else if (abs(dx) >= abs(dy)) (if (dx > 0) GameEngine.RIGHT else GameEngine.LEFT)
                     else (if (dy > 0) GameEngine.DOWN else GameEngine.UP)
                 val r = e.onSwipe(d)
-                if (r.tag == "step" || r.tag == "flush" || r.tag == "re-aim" || r.tag == "rotate") turns++
+                if (r.tag in listOf("step", "flush", "re-aim", "rotate", "now")) turns++
                 if (mode != GameEngine.TurnMode.STEP) {
                     check(e.phase == GameEngine.Phase.PLAYING, "STEP_SAFE input killed (r=${r.tag})")
                     if (r.tag == "step" || r.tag == "re-aim" || r.tag == "flush") {
@@ -474,6 +474,61 @@ fun main() {
         check(e.onSwipe(GameEngine.LEFT).tag == "step", "after a beat step a turn should step again")
     }
     println("held turns OK (second quick turn waits for the first turn's step)")
+
+    // 10e) STEP_NOW (from v1.26): the turn's step comes at once, and the game
+    //      is after every tick exactly the one in which the next tick made it
+    //      (same seed, same turns, one a tick, into cells on the board).
+    run {
+        val e = GameEngine(Random(1))
+        e.turnMode = GameEngine.TurnMode.STEP_NOW
+        e.tapAction()
+        check(e.onSwipe(GameEngine.UP).tag == "same", "STEP_NOW same direction")
+        check(e.onSwipe(GameEngine.RIGHT).tag == "now" && e.headX == 11 && e.headY == 6, "STEP_NOW did not step at once")
+    }
+    run {
+        // at the wall: a turn into it is refused, a withheld step stays withheld, and there is still a way out
+        val e = GameEngine(Random(7))
+        e.turnMode = GameEngine.TurnMode.STEP_NOW
+        e.tapAction()
+        while (!e.doomed) { e.tick(); check(e.phase == GameEngine.Phase.PLAYING, "never came to the wall") }
+        repeat(3) { e.delayStep(); e.tick() }
+        check(e.phase == GameEngine.Phase.PLAYING && e.headY == 0, "the withheld step was made")
+        check(e.onSwipe(GameEngine.LEFT).tag == "now" && e.phase == GameEngine.Phase.PLAYING, "no way out after the wait")
+        e.tick()
+        check(e.onSwipe(GameEngine.UP).tag == "wall-block" && e.headDir == GameEngine.LEFT, "STEP_NOW turned into the wall")
+        repeat(3) { e.tick() }
+        check(e.phase == GameEngine.Phase.PLAYING, "died after the way out")
+    }
+    run {
+        fun state(e: GameEngine) = "${e.headX},${e.headY},${e.headDir} ${e.tail.map { "${it.x},${it.y}" }} harp ${e.harpX},${e.harpY} " +
+            "spears ${e.spears.map { "${it.x},${it.y},${it.dir}" }} wall ${e.wallSpears.map { "${it.x},${it.y}" }} " +
+            "score ${e.score} ${e.phase} next ${e.ticksToStep}"
+        var turns = 0
+        var ticks = 0
+        for (seed in 0 until 40) {
+            val a = GameEngine(Random(seed)); a.turnMode = GameEngine.TurnMode.STEP_SAFE
+            val b = GameEngine(Random(seed)); b.turnMode = GameEngine.TurnMode.STEP_NOW
+            val script = Random(100 + seed)
+            a.tapAction(); b.tapAction()
+            while (a.phase == GameEngine.Phase.PLAYING && ticks < 200000) {
+                if (script.nextInt(4) == 0) {
+                    val d = (a.headDir + (if (script.nextBoolean()) 1 else 3)) % 4
+                    val x = a.headX + intArrayOf(0, 1, 0, -1)[d]
+                    val y = a.headY + intArrayOf(-1, 0, 1, 0)[d]
+                    if (x in 0 until GameEngine.COLS && y in 0 until GameEngine.ROWS) {
+                        val ra = a.onSwipe(d).tag
+                        val rb = b.onSwipe(d).tag
+                        check((ra == "step") == (rb == "now"), "seed $seed: $ra against $rb")
+                        if (rb == "now") turns++
+                    }
+                }
+                a.tick(); b.tick(); ticks++
+                check(state(a) == state(b), "seed $seed, tick $ticks:\n${state(a)}\n${state(b)}")
+            }
+        }
+        check(turns > 500, "too few turns to compare: $turns")
+        println("STEP_NOW OK (at once; the same game after each of $ticks ticks and $turns turns as with the step on the next tick)")
+    }
 
     // 11) O-PLUS U-turn: with a tail, a straight backward drag turns to a
     //     side and back (two quick steps), instead of being blocked.

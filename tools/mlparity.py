@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Checks games played with a trained model (ML-1, ..., MNL1) decision by
+"""Checks games played with a trained model (ML-1, ..., MNW1-F) decision by
 decision. The model is rebuilt from each game's own model line alone; the
 game is replayed exactly (tools/enginesim.py); at every tick the model reads
 the recorded finger samples as the game does (LearnedRecognizer), and its
-commands are compared with the logged ones. Needs v1.15+ recordings (model
-lines, and the game tick of every finger sample).
+commands are compared with the logged ones. Games read every display frame
+(v1.26 on) are recomputed from the finger alone, frame by frame, the game's
+waits included (tools/framereader.py). Needs v1.15+ recordings (model lines,
+and the game tick of every finger sample).
 
 Usage: python3 tools/mlparity.py FILE..."""
 import bisect, os, sys
@@ -13,6 +15,7 @@ from collections import deque
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lab_report import load, build
 import enginesim as E
+import framereader as F
 import simlearn as L
 import windowsim as WS
 
@@ -34,6 +37,8 @@ def check_play(p):
     """(decisions that fired, identical, [mismatch descriptions])"""
     spec = p.model["spec"]["recognizer"]
     pol = L.policy_from_spec(spec)
+    if p.model["spec"].get("per_frame"):
+        return F.check_play(p, pol, dict(spec, arm_spec=p.model["spec"]))
     if any(s.tks is None for s in p.strokes):
         raise ValueError("no sample ticks in this recording (needs v1.15+)")
     samples = WS.samples_of(p)
@@ -97,17 +102,20 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(2)
-    tot = ok = 0
+    tot = ok = wrong = 0
     for path in sys.argv[1:]:
         _, plays = build(load(path))
         for p in plays:
             rec = p.model["spec"].get("recognizer", {}) if p.model else {}
             if "w_side" not in rec and "w1" not in rec:
                 continue
+            for b in E.check(p):
+                wrong += 1
+                print(f"  g{p.n}: replay: {b}")
             fired, same, bad = check_play(p)
             tot += fired
             ok += same
             for b in bad:
                 print("  " + b)
     print(f"trained-model decisions that turned: {ok}/{tot} identical to the game's")
-    sys.exit(0 if ok == tot else 1)
+    sys.exit(0 if ok == tot and not wrong else 1)

@@ -1,8 +1,9 @@
 """A Python port of GameEngine's movement for offline simulation: David's
-steps, turns (STEP_SAFE with the U-turn hold, the mode every recording
-from v1.7 on was played in), the tail, the harp, flying spears and the
-HARD difficulty's wall grace. Attackers are not simulated: spears enter
-from a list of throws (the recorded ones).
+steps, turns (STEP_SAFE with the U-turn hold, the mode of the recordings
+from v1.7 to v1.25, and STEP_NOW, a turn's step at once, from v1.26 on),
+the tail, the harp, flying spears and the HARD difficulty's wall grace.
+Attackers are not simulated: spears enter from a list of throws (the
+recorded ones).
 
 replay(play) re-runs a recorded game from its logged commands and spear
 throws; it must land every step exactly where the game logged it, which
@@ -15,6 +16,9 @@ DX = (0, 1, 0, -1)
 DY = (-1, 0, 1, 0)
 LET = "URDL"
 GRACE = -1          # HARD: a step into the wall waits until the counter reaches -1
+WAIT = -1           # in place of a turn's direction: the step due in the next tick waits one tick more
+REST = -2           # the same way: nothing moves in the next tick
+HELP = {"harp": WAIT, "save": WAIT, "spear": REST}      # what the game's logged waits (v1.26 on) are, by their "why"
 
 
 def inb(x, y):
@@ -46,6 +50,10 @@ class Sim:
         self.eaten = []                 # ticks a harp was eaten
         self.hist = []                  # the cells the head left, oldest first: the tail's cells and
                                         # a few before them (for the scorer's phantom tail)
+        self.now = False                # STEP_NOW: a turn's step is made at once, between two ticks
+        self.waits = {}                 # ticks done -> logged waits (WAIT) of the real game then
+        self.rests = ()                 # ticks done when the real game rested (REST)
+        self.resting = False
 
     def head_start(self, cells):
         """A game that began with a tail (the recorded head start): `cells`
@@ -63,6 +71,7 @@ class Sim:
         s.spears = [list(p) for p in self.spears]
         s.steps = []
         s.eaten = []
+        s.waits, s.rests = {}, ()       # the real game's own: another course has others
         return s
 
     # --- what a recognizer may ask
@@ -136,11 +145,29 @@ class Sim:
                 self.hd = d
 
     def swipe(self, d, hold=False):
-        """Engine onSwipe in STEP_SAFE; returns the engine's result tag."""
+        """Engine onSwipe in STEP_SAFE (now: STEP_NOW); returns the engine's
+        result tag. d = WAIT is delayStep, REST rest."""
         if self.lost:
             return "off"
+        if d == WAIT:
+            self.counter += 1
+            return "wait"
+        if d == REST:
+            self.resting = True
+            return "wait"
         if d == self.hd:
             return "same"
+        if self.now:
+            if self.tail and d == (self.hd + 2) % 4:
+                return "rev-block"
+            nx, ny = self.hx + DX[d], self.hy + DY[d]
+            if not inb(nx, ny):
+                return "wall-block"
+            if (nx, ny) in self.tails:
+                return "tail-block"
+            self.hd = d
+            self.step(flush=True)
+            return "now"
         if hold:
             if self.key:
                 self.pending = d
@@ -179,7 +206,17 @@ class Sim:
 
     def tick(self):
         """One base tick: movement, spears, then this tick's throws."""
+        self.counter += self.waits.get(self.tick_no, 0)
+        rest = self.resting or self.tick_no in self.rests
+        self.resting = False
         self.tick_no += 1
+        if not rest:
+            self.move()
+        if self.tick_no <= self.throw_limit:
+            for x, y, d in self.throws.get(self.tick_no, ()):
+                self.spears.append([x, y, d])
+
+    def move(self):
         due = self.counter <= 0 or self.key
         if due and not self.lost:
             if inb(self.hx + DX[self.hd], self.hy + DY[self.hd]) or self.counter <= GRACE:
@@ -198,9 +235,6 @@ class Sim:
                 self.speared_by(s[2])
             keep.append(s)
         self.spears = keep
-        if self.tick_no <= self.throw_limit:
-            for x, y, d in self.throws.get(self.tick_no, ()):
-                self.spears.append([x, y, d])
 
 
 def held_flags(cmds):
@@ -231,6 +265,12 @@ def start_sim(play):
         s.head_start([tuple(int(v) for v in c.split(",")) for c in start["tail"].split(";")])
     for th in play.spears:
         s.throws.setdefault(th["tk"], []).append((th["at"][0], th["at"][1], LET.index(th["d"])))
+    s.now = getattr(play, "mode", None) == "STEP_NOW"
+    waits = getattr(play, "waits", ())
+    s.rests = {w["tk"] for w in waits if HELP[w["why"]] == REST}
+    for w in waits:
+        if HELP[w["why"]] == WAIT:
+            s.waits[w["tk"]] = s.waits.get(w["tk"], 0) + 1
     nexts = iter([tuple(h["next"]) for h in play.harps if "next" in h])
     s.harp_next = lambda: next(nexts, None)
     return s

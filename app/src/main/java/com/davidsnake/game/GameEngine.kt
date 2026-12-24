@@ -33,8 +33,16 @@ import kotlin.random.Random
  *    that step (queued), and a turn after a turn's step, before the next
  *    regular one, only turns the head (David moves on the beat). Quick
  *    double turns then show every step instead of a diagonal jump.
- *  Any STEP mode can also hold a single turn this way ([onSwipe] hold),
- *  used for the second half of a U-turn.
+ *  - STEP_NOW: STEP_SAFE without the wait: a turn's step is made the
+ *    moment the turn comes, between two ticks. An armed step is the first
+ *    thing the next tick does anyway, so the game goes through the very
+ *    same states (steps, spears, the beat after the turn: 4 ticks); only
+ *    the wait for that tick, up to 45 ms and never twice the same, is
+ *    gone. A turn into a wall right beside David is refused too, like one
+ *    into the tail. [InputSession] keeps a turn's step apart from the step
+ *    before it, so that every step is seen.
+ *  STEP and STEP_SAFE can also hold a single turn this way ([onSwipe]
+ *  hold), used for the second half of a U-turn.
  *
  * Deliberately preserved quirks of the original:
  *  - at a wall the snake presses against it for a small, difficulty-based
@@ -65,11 +73,16 @@ class GameEngine(private val rng: Random = Random.Default) {
         const val MAX_ATTACKERS = 69
         const val ANIM_INTERVAL_MS = 110L   // original timer1.Interval
         const val TICK_MS = 45L             // mobile pace: 1.5x slower than the old Chill preset
+        /** The same tick as it came out on the phone up to v1.25, whose frame
+         *  loop counted a 60 Hz frame as 16 ms: 45 * (50 / 3) / 16 ms. Kept
+         *  as it is, now exactly and on any screen, because every recorded
+         *  game was played at this pace. */
+        const val TICK_NS = 46_875_000L
     }
 
     enum class Phase { READY, PLAYING, LOST }
 
-    enum class TurnMode { SCHED, STEP, STEP_SAFE, STEP_WAIT }
+    enum class TurnMode { SCHED, STEP, STEP_SAFE, STEP_WAIT, STEP_NOW }
 
     /** idx matches the original get_dificolty() mapping (200/320/400 -> 0/1/2). */
     enum class Difficulty(val idx: Int) { EASY(0), MEDIUM(1), HARD(2) }
@@ -173,6 +186,7 @@ class GameEngine(private val rng: Random = Random.Default) {
         attackerCountGoal = 60
         attackerCount = attackerCountGoal
         stepCounter = 4
+        resting = false
         rotatedSinceStep = false
         pendingDir = -1
         keyCommand = false
@@ -262,6 +276,7 @@ class GameEngine(private val rng: Random = Random.Default) {
      */
     fun onSwipe(dir: Int, hold: Boolean = false): SwipeResult {
         if (phase != Phase.PLAYING) return SwipeResult("off")
+        if (turnMode == TurnMode.STEP_NOW) return swipeNow(dir)
         if (turnMode != TurnMode.SCHED) return swipeStep(dir, hold)
         if (!rotatedSinceStep) {
             if (dir == headDir) return SwipeResult("same")
@@ -347,7 +362,100 @@ class GameEngine(private val rng: Random = Random.Default) {
         return SwipeResult("rotate")
     }
 
+    /** STEP_NOW: the turn and its step, at once. */
+    private fun swipeNow(dir: Int): SwipeResult {
+        if (dir == headDir) return SwipeResult("same")
+        if (tail.isNotEmpty() && dir == (headDir + 2) % 4) return SwipeResult("rev-block")
+        val nx = nextX(headX, dir)
+        val ny = nextY(headY, dir)
+        if (!inBounds(nx, ny)) return SwipeResult("wall-block")
+        if (isTailBlock(nx, ny)) return SwipeResult("tail-block")
+        headDir = dir
+        step(true)
+        turnStepped = true
+        return SwipeResult("now")
+    }
+
     data class SwipeResult(val tag: String)
+
+    /** Ticks still to come before the one that makes David's next regular
+     *  step (0 or less: the next tick makes it; at a wall it is withheld a
+     *  little longer, see [movementTick]). */
+    val ticksToStep: Int get() = stepCounter
+
+    /** The next tick kills David if nothing changes: it takes him into his
+     *  tail, or into a wall with the grace there used up. */
+    val doomed: Boolean
+        get() {
+            if (phase != Phase.PLAYING || keyCommand || stepCounter > 0) return false
+            val nx = nextX(headX, headDir)
+            val ny = nextY(headY, headDir)
+            return if (inBounds(nx, ny)) isTailBlock(nx, ny) else stepCounter <= -(3 - difficulty.idx)
+        }
+
+    /** The next tick brings David and a spear together if nothing changes. */
+    val speared: Boolean
+        get() {
+            if (phase != Phase.PLAYING) return false
+            var x = headX
+            var y = headY
+            if ((keyCommand || stepCounter <= 0) && inBounds(nextX(x, headDir), nextY(y, headDir))) {
+                x = nextX(x, headDir)
+                y = nextY(y, headDir)
+            }
+            return spears.any { it.x == x && it.y == y || nextX(it.x, it.dir) == x && nextY(it.y, it.dir) == y }
+        }
+
+    /** The regular step the next tick would make waits one tick more
+     *  ([InputSession]'s help at the last moment). */
+    fun delayStep() {
+        stepCounter++
+    }
+
+    /** Nothing at all moves in the next tick (the same help, for a spear
+     *  that is about to hit him). */
+    fun rest() {
+        resting = true
+    }
+    private var resting = false
+
+    /** The side (a direction) on which the harp lies once David is [ahead]
+     *  cells further on: its row or column crosses his way there. -1 if
+     *  that is not where it crosses. */
+    fun harpSide(ahead: Int): Int {
+        if (harpX < 0) return -1
+        val fx = nextX(0, headDir)
+        val fy = nextY(0, headDir)
+        val dx = harpX - headX
+        val dy = harpY - headY
+        val side = dy * fx - dx * fy             // > 0: to David's right
+        if (dx * fx + dy * fy != ahead || side == 0) return -1
+        return (headDir + (if (side > 0) 1 else 3)) % 4
+    }
+
+    /** A spear now in the air is in cell ([x], [y]) at the end of one of
+     *  the ticks [from]..[to] from now (0: it is there already). */
+    fun spearReaches(x: Int, y: Int, from: Int, to: Int): Boolean = spears.any { s ->
+        val n = when (s.dir) {
+            UP -> s.y - y
+            DOWN -> y - s.y
+            LEFT -> s.x - x
+            else -> x - s.x
+        }
+        n in from..to && (if (s.dir == UP || s.dir == DOWN) s.x == x else s.y == y)
+    }
+
+    /** The cell [n] cells ahead of David. */
+    fun aheadX(n: Int): Int = headX + nextX(0, headDir) * n
+    fun aheadY(n: Int): Int = headY + nextY(0, headDir) * n
+
+    /** The cell [n] cells ahead of David, or the one [side] cells from
+     *  there in direction [d], is on the board and free of his tail. */
+    fun free(n: Int, d: Int = headDir, side: Int = 0): Boolean {
+        val x = aheadX(n) + nextX(0, d) * side
+        val y = aheadY(n) + nextY(0, d) * side
+        return inBounds(x, y) && !isTailBlock(x, y)
+    }
 
     /** Direction of David's last actual step. */
     val movedDir: Int get() = lastMoveDir
@@ -398,6 +506,10 @@ class GameEngine(private val rng: Random = Random.Default) {
      *  (spears keep flying and attackers keep pelting the corpse). */
     fun tick() {
         if (phase != Phase.PLAYING && phase != Phase.LOST) return
+        if (resting) {
+            resting = false
+            return
+        }
         movementTick()
         attackerTick()
     }

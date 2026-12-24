@@ -164,6 +164,7 @@ class IGame(L.Game):
 
     def __init__(self, key, p):
         super().__init__(key, p)
+        self.play = p
         self.cmds = list(zip(p.cmds, E.held_flags(p.cmds)))
         self.cmd_tk = [c["tk"] for c, _ in self.cmds]
         self.targets, self.rejected = [], []
@@ -177,7 +178,7 @@ class IGame(L.Game):
             def watch(ev, sim, k, t, h0, turns=turns):
                 if ev == "cmd" and sim.heading != h0:
                     turns.append((t, sim.heading))
-            WS.run_window(spec.real, spec.k, WS.LogInputs(spec.t0, self.cmds, bisect.bisect_left(self.cmd_tk, spec.k)), watch)
+            WS.run_window(spec.real, spec.k, WS.LogInputs(spec.t0, self.cmds, bisect.bisect_left(self.cmd_tk, spec.k), p.waits), watch)
             targets, seen = [], {}
             sub_t = [sp[0] for sp in subs]
             answered = set()
@@ -462,7 +463,7 @@ def _evaluate(args):
             o, _, turns, extra = rollout(g, spec, pol, targets)
             out[name].append(row(o, targets, turns, extra))
         for name, inputs in (("S2-FAST", WS.RecInputs(spec.t0, R.ALL["S2F"], g.shadow[spec.k], g.samples, g.slots, spec.i)),
-                             ("live", WS.LogInputs(spec.t0, g.cmds, bisect.bisect_left(g.cmd_tk, spec.k)))):
+                             ("live", WS.LogInputs(spec.t0, g.cmds, bisect.bisect_left(g.cmd_tk, spec.k), g.play.waits))):
             o, turns, acc = traced(g, spec, inputs)
             o.acc = acc
             orc, extra = Oracle(list(targets)), [0, 0]

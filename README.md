@@ -29,6 +29,7 @@ Swipe anywhere to steer. A swipe is read relative to the way David is
 going: any clearly sideways move turns him that way, and a turn moves him
 a step right away. Fast flicks count after a few dp, slow drags need a
 little more, and a quick flick counts even when the finger lifts at once.
+A swipe along his way that leans to one side takes him one lane over.
 Keep dragging and bend sharply to make the next turn, so you can carve
 zigzags in one continuous drag. Swiping straight back the way he came
 makes a U-turn (a step to the side, then, on his next regular step,
@@ -45,7 +46,7 @@ And yes — after you fall, they keep throwing. The original did that too.
 ## Input test (debug mode)
 
 Debug mode is on when the app starts (for now): games are recorded, with
-the normal input (`MNW1`). Dragging along the very top
+the normal input (`MNW1-F`). Dragging along the very top
 edge of the screen from one side to the other turns it off, and on again. The top-right corner shows how many games are stored.
 A double tap during a recorded game, or on its lose screen (two taps
 within 300 ms of each other on the same spot, within 15 dp) marks the
@@ -120,8 +121,11 @@ it. The normal game is unchanged.
   with `--game` puts it in the game (`MlModel.kt`). `--tolerance 1
   --ref ML-1` in `compare_models.py` prints the accuracy score tables and
   differences against ML-1.
-- The input is `MNW1` (from v1.20, the start of the data set with the
-  player's marks; `tools/models/mnw1.json`). v1.19 played `MNW2`
+- The input is `MNW1-F` (from v1.26): MNW1's weights, read on every
+  display frame, with a game that waits a moment for a finger already on
+  its way; see "Reading the finger every frame" below. v1.20 to v1.25
+  played `MNW1` itself, asked once per game tick (the start of the data
+  set with the player's marks; `tools/models/mnw1.json`). v1.19 played `MNW2`
   (`tools/models/mnw2.json`): MNW1's training (below) repeated under the
   scoring rules above, with runs without a score left out. On the
   held-out games its final score is 378.7 per 1000 windows against
@@ -214,7 +218,50 @@ it. The normal game is unchanged.
   hashes.
 
 
-Earlier tests: test 1 (v1.1.50) found the original input best for long
+### Reading the finger every frame
+
+From v1.26 the trained model is asked on every display frame, not once per
+game tick (47 ms), and David makes the turn's step in that same frame. After
+every tick the game is exactly the one it was before the change: the turn is
+only seen sooner, 15 ms on average, 49 to 34 ms from the finger's first
+movement to David's step. The weights are MNW1's; a few rules stand around
+them (`Reading` in `Recognizers.kt`):
+
+- After a turn the next one in the same touch needs a clearer answer, less
+  and less so over 100 ms: asked this often, the model would otherwise
+  answer the same bend twice.
+- A touch that has turned nothing yet and got 20 dp from where it landed,
+  20 to 60 degrees off David's way, turns to that side: a change of lane,
+  which the model alone misses a third of the time.
+- A touch that lands again within 55 ms and 60 dp goes on with the one
+  before it (light drags lose contact now and then). A palm or a second
+  thumb that only comes to rest no longer breaks a swipe off (`Fingers.kt`).
+
+Two steps stay at least 45 ms apart, so that two quick turns don't look like
+one diagonal jump; only the next tick is never missed for it.
+
+The game also waits for the finger in a few narrow cases (`early` and `help`
+in `InputSession.kt`; `forgiving = false` in `Arms.ML_FRAME` turns that off):
+a turn read in the last tick before the harp's row or column waits for the
+step into it; the step out of that row or column waits up to 2 ticks for a
+finger already moving to the harp's side; the step into a wall or the tail
+waits up to 3 ticks, and a spear about to hit him 1 tick, for a finger that
+has just landed or is moving another way.
+
+On the held-out games the final score is 381.5 per 1000 windows read every
+frame, against MNW1's 375.1 (+6.3, 90% range +3.1 to +9.9), and 387.7 with
+the waits (+12.5, +8.9 to +16.3): `python3 tools/compare_models.py FILE...
+--models tools/models/mnw1.json --frames --tolerance 4 --holdout 0.3 --seed 1
+--ref MNW1`, where the rows `MNW1-f` and `MNW1-F` are the two.
+`docs/input_research.md` has the research behind it, what was tried and left
+out, and what to look for when playing. `tools/framereader.py` is the Python
+twin of all this, `tools/mlparity.py` recomputes a recorded game's turns and
+waits with it, `tools/sim/Play.kt` plays made-up games through the app's own
+input code for that comparison, and `tools/sim/InputTest.kt` checks each rule.
+
+### Earlier tests
+
+Test 1 (v1.1.50) found the original input best for long
 continuous drags and beat-timed movement worst; the original's only
 flagged failures were blocked backward swipes, now U-turns. Test 2
 (`O-HOLD-UTURN`, `O-HOLD-ALL`, `O-PLUS-28`, `S2-STEP`) and a replay of
@@ -231,7 +278,7 @@ and all UI built in code (no layout XML). The game logic lives in
 `GameEngine.kt`, a line-faithful port of the original's `Form1.cs`,
 `figure.cs`, `attaker.cs` and `math.cs`, preserving its tick structure
 (the snake steps every 4th tick and spears move every tick; a turn
-executes either as the original's immediate step or in a metronome mode
+executes as an immediate step, as in the original, or in a metronome mode
 with one instant rotation per movement plus one queued turn, see
 `TurnMode`) at a relaxed
 mobile pace, locked to the original's hard difficulty, and its quirks —
