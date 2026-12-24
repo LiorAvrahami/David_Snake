@@ -74,8 +74,9 @@ class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, v
 }
 
 /** A sheep: David pushes it one cell at a time. It walks home when it is
- *  left alone away from a plate. */
-class Sheep(val homeX: Int, val homeY: Int) {
+ *  left alone away from a plate. ([plateX], [plateY]): the plate it is there
+ *  for, or -1. */
+class Sheep(val homeX: Int, val homeY: Int, val plateX: Int = -1, val plateY: Int = -1) {
     var x = homeX
     var y = homeY
     var px = homeX          // where it hops from

@@ -127,7 +127,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 bridges.add(it)
                 for (y in it.y0..it.y1) for (x in it.x0..it.x1) bridgeAt[id(x, y)] = it
             }
-            "sheep" -> sheep.add(Sheep(s.cx(0), s.cy(1)))
+            "sheep" -> sheep.add(s.opts["plate"]?.split(',').let { p ->
+                if (p == null) Sheep(s.cx(0), s.cy(1)) else Sheep(s.cx(0), s.cy(1), p[0].toInt() + s.zone.x0, p[1].toInt())
+            })
             "gong", "rope" -> Target(s.cx(1), s.cy(2), channel(s), s.kind == "rope", s.has("v")).also {
                 targets.add(it); it.ch.sources.add(it); targetAt[id(it.x, it.y)] = it
             }
@@ -1111,7 +1113,11 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 harpRoom = null
                 gates[0].let { it.latched = true; it.target = true; it.open = 1.0; it.filled = it.need }
             }
-            // what he had to open on the way to it is as he left it
+            // what he had to do on the way to it is as he left it
+            for (s in sheep) if (s.plateX >= 0 && passed(s.plateX, s.plateY, s.plateX, s.plateY, l)) {
+                s.x = s.plateX; s.y = s.plateY; s.px = s.x; s.py = s.y
+                plates.first { it.x == s.x && it.y == s.y }.let { it.on = true; it.onAt = -9999 }
+            }
             for (g in gates) if (g.ch != null && passed(g.x0, g.y0, g.x1, g.y1, l) && done(g.ch)) { g.target = true; g.open = 1.0 }
             for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1, l) && done(b.ch)) b.out = b.len.toDouble()
             state = State.PLAY

@@ -77,7 +77,7 @@ def build():
     # ---------------------------------------- the pier and the ship moored at it
     z.lay("pier", box(0, 14, 9, 17))
     z.lay("deck", box(10, 11, 16, 19) | box(11, 20, 15, 20) | box(12, 21, 14, 21))
-    z.rock((5, 17), (13, 13))                            # a barrel of fish; the mast
+    z.rock((5, 17), (13, 13))                            # a crate of fish; the mast
     z.put("lamp", 5, 15, "R")
     z.put("button", "red41", 13, 11)
     z.put("bridge", "red41", 12, 22, 14, 25, "D")
@@ -95,7 +95,7 @@ def build():
     z.wire("blue42", (2, 30), (2, 31), (7, 31), (7, 32), (17, 32), (17, 30), (19.4, 30))
     z.way((2, 30))
     z.harps((5, 28), (10, 33), (18, 30))
-    z.put("attack", 0, 22, 22, 35, every=1.2, max=2, burst=2, lead="1-5", along=0.3, first=1)
+    z.put("attack", 0, 22, 22, 35, every=1.5, max=2, burst=2, lead="1-5", along=0.3, first=1)
 
     # up the sandbank; a plate lets a bridge out as long as his tail holds it
     # down. (One cell wide, or he could step aside on it with a single note,
@@ -109,7 +109,7 @@ def build():
     z.way((23, 18))
     z.rock((25, 26), (26, 26), (27, 26), (22, 23), (23, 23), (24, 23))      # a boat on the sand, a boulder: around them, or behind them
     z.harps((26, 28), (20, 5))
-    z.harps((23, 21), (26, 21), regrow=True)             # who has no tail finds one next to the plate
+    z.harps((23, 21), (25, 21), regrow=True)             # who has no tail finds one next to the plate
     z.put("attack", 19, 3, 27, 33, every=1.1, max=3, lead="1-5", along=0.25, first=0.8)
     z.put("attack", 21, 16, 27, 21, every=2.6, max=1, lead="1-4")
 
@@ -132,7 +132,7 @@ def build():
         z.rock((x, y))
     z.harps((45, 4), (50, 2), (53, 8))
     z.put("attack", 43, 0, 55, 11, every=1.2, max=2, burst=2, lead="1-5", along=0.3, first=0.8)
-    z.put("attack", 43, 8, 52, 12, every=0)
+    z.put("attack", 43, 8, 52, 12, every=0)              # calm at the lamp and at the button
 
     # ------------------------------------------- the long way, that winds
     # (the wall at the beach's end stops him right above the gap with the
@@ -150,6 +150,7 @@ def build():
     z.harps((46, 15), regrow=True)
     z.harps((55, 17), (56, 18), (43, 17), (43, 19), (34, 21))
     z.put("attack", 32, 12, 58, 25, every=1.7, max=2, lead="1-5", along=0.25, first=1.5)
+    z.put("attack", 32, 21, 36, 25, every=0)             # (or his rowing boat would lie on his own galley)
 
     # ---------------- Saul's galley, alongside the round island: he runs up
     # and down its deck beside David, and his spear must ring the gong on the
@@ -168,6 +169,7 @@ def build():
     z.harps((36, 29), regrow=True)
     z.put("attack", 31, 26, 41, 35, every=0)
     z.put("frame", 33, 27, 39, 34, 36.4, 28)
+    z.put("gaps", "-", 28, 26, 32, 35)                 # no rowing boats between the galley and the beaches
     # -------------------------------------------- the sheep on the raft
     # The narrow bridge leads right up to the sheep, which hops along before
     # him to the raft's edge; from above it goes down into the corner, onto
@@ -178,7 +180,7 @@ def build():
     # up between the walls, around the corner, and over her tongue into the
     # whale's mouth.
     z.lay("raft", box(42, 27, 50, 33))
-    z.put("sheep", 45, 29)
+    z.put("sheep", 45, 29, plate="50,33")
     z.put("plate", "purple47", 50, 33)
     z.lay("plank", box(51, 30, 53, 32))
     z.lay("sand", box(54, 29, 62, 32) | box(55, 28, 59, 28) | box(56, 27, 59, 27) | box(59, 26, 59, 26))
@@ -190,7 +192,7 @@ def build():
     z.put("lamp", 59, 29, "U")
     z.put("button", "purple47", 59, 26)
     z.lay("bed", box(58, 9, 60, 25))
-    z.put("sea", "purple47", 58, 9, 60, 25, 59, 25, hold=1.5, close=0.2)
+    z.put("sea", "purple47", 58, 9, 60, 25, 59, 25, hold=1.8, close=0.2)
     z.wire("purple47", (50, 33), (50, 31), (57, 31), (57, 27), (58.5, 27))
     z.wire("purple47", (59, 26), (59, 25.4))
     z.way((59, 26))
@@ -199,7 +201,7 @@ def build():
     z.put("frame", 54, 27, 62, 32, 53, 26)
     z.put("attack", 35, 26, 53, 34, every=0)
     z.put("attack", 54, 26, 62, 32, every=1.1, max=2, lead="0-4", along=0.3, first=0.8)
-    z.put("attack", 55, 26, 59, 28, every=0)
+    z.put("attack", 56, 26, 60, 30, every=0)              # calm at the lamp and at the button
 
     # ---------------------------------------------------------- the whale
     # Her tongue reaches out to the end of the sea's way and stays dry: who is
@@ -216,7 +218,7 @@ def build():
     z.rock((82, 18), (82, 19), (82, 20), (86, 20), (86, 21), (86, 22))       # barnacles, to wind between and to hide behind
     z.harps((84, 21), (88, 21), (91, 18))
     z.put("attack", 58, 6, 77, 25, every=0)
-    z.put("attack", 78, 10, 91, 26, every=1.1, max=2, burst=2, lead="1-5", along=0.25, first=0.6)
+    z.put("attack", 78, 10, 91, 26, every=1.0, max=2, burst=2, lead="1-5", along=0.25, first=0.6)
 
     # its flanks
     p = np.pad(z.kind == "whale", 1)
@@ -247,7 +249,7 @@ def build():
     # and barrels: Saul stands there, too; a boat would lie on dry land.
     for x, y in ((10, 8), (16, 8), (10, 9), (16, 9), (11, 7), (12, 7), (13, 7), (14, 7), (15, 7), *((x, y) for y in (8, 9) for x in range(11, 16)), *((x, 10) for x in range(10, 17)), (10, 20), (16, 20), (11, 21), (15, 21),
                  (5, 13), (6, 13), (7, 13), (11, 26), (6, 26), (6, 27), (4, 33), (5, 33), (6, 33), (28, 4), (25, 12), (53, 2), (53, 10), (49, 12), (49, 16),
-                 (28, 27), (28, 31), (29, 32), (37, 34), (63, 26), (63, 27), (63, 32)):
+                 (29, 32), (37, 34), (63, 26), (63, 27), (63, 32)):
         if z.g[y, x] == GAP:
             z.g[y, x] = SOLID
 

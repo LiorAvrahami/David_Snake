@@ -50,6 +50,7 @@ fun mapCheck(files: List<String>): Boolean {
     for (b in g.buttons) floor(b.x, b.y, "button ${b.ch.name}")
     for (b in g.plates) floor(b.x, b.y, "plate ${b.ch.name}")
     for (b in g.sheep) floor(b.x, b.y, "sheep")
+    for (b in g.sheep) if (g.plates.none { it.x == b.plateX && it.y == b.plateY }) bad.add("a sheep without a plate at ${where(m, b.x, b.y)} (plate=x,y)")
     for (b in g.lamps) floor(b.x, b.y, "lamp ${b.order}")
     for (b in g.stars) floor(b.x, b.y, "star")
     for (b in g.portals) floor(b.x, b.y, "portal ${b.color}")

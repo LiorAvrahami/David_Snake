@@ -331,11 +331,13 @@ private fun zones() {
     old.begin(7)
     expect("a lamp from a version that had more is the last one", "20 1", "${old.ox} ${old.lamp?.order}")
     val mid = JourneyGame(JourneyMap.load(listOf(zone("a", "start 1 8 R\nlamp 1 8 R\nbutton red1 3 8\ngate red1 5 8 5 8\n" +
-        "gong blue1 7 8\nbridge blue1 9 8 11 8 R\nplate teal1 13 8\ngate teal1 14 8 14 8\nlamp 20 8 R\nbutton red2 30 8\ngate red2 25 8 25 8\ncrown 39 8"))), 1, VW, VH)
+        "gong blue1 7 8\nbridge blue1 9 8 11 8 R\nplate teal1 13 8\ngate teal1 14 8 14 8\n" +
+        "sheep 15 8 plate=17,8\nplate white1 17 8\ngate white1 18 8 18 8\nlamp 20 8 R\nbutton red2 30 8\ngate red2 25 8 25 8\ncrown 39 8"))), 1, VW, VH)
     mid.begin(1, 0)
     repeat(60) { mid.tick() }
-    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true false false 3.0",
+    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true false true false 3.0",
         mid.gates.joinToString(" ") { "${it.target}" } + " ${mid.bridges[0].out}")
+    expect("... and the sheep is where he led it", 17, mid.sheep[0].x)
 }
 
 private fun replays() {

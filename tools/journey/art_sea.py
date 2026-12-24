@@ -891,28 +891,29 @@ def serpent(f=0):
 
 # ------------------------------------------------------------- on dry ground
 
-def barnacles(w=52, h=140, seed=1):
-    """A thicket of them, as high as a man: nobody walks over that, and no
-    spear flies through."""
+def barnacles(cells=3, seed=1, skin=(63, 84, 134)):
+    """What grows on a fold of the whale's skin, [cells] long: between the
+    places where Saul may stand, so that his helmet isn't one of them."""
     rng = np.random.default_rng(seed)
-    p = Pic(w + 16, h + 18)
+    p = Pic(64, cells * 48 + 16)
     spots = []
-    for _ in range(900):
-        r = int(rng.integers(9, 17)) if len(spots) < 9 else int(rng.integers(6, 10))
-        x, y = rng.uniform(r + 2, w - r - 2), rng.uniform(r + 2, h - r - 2)
-        if all(math.hypot(x - a, y - b) > (r + c) * 0.80 for a, b, c in spots):
-            spots.append((x, y, r))
+    for row in range(cells + 1):
+        side = (row + seed) % 2
+        for dx, dy, r in ((13, 1, 9), (26, -5, 6), (22, 9, 5), (9, 14, 5), (10, -13, 6)):
+            if row in (0, cells) and r == 5 or rng.random() < 0.15:
+                continue
+            x = 64 - dx if side else dx
+            spots.append((x + rng.uniform(-1.5, 1.5), 8 + row * 48 + dy * 0.8 + rng.uniform(-1.5, 1.5) + (10 if row == 0 else -10 if row == cells else 0), r))
     for x, y, r in spots:
-        p.d.ellipse([x - r + 5, y - r + 8, x + r + 5, y + r + 9], fill=(20, 30, 60, 255))
+        p.d.ellipse([x - r + 3, y - r + 4, x + r + 3, y + r + 4], fill=(*shade(skin, 0.55), 255))
     for x, y, r in sorted(spots, key=lambda s: s[1]):
-        c = [(236, 224, 200), (222, 208, 182), (244, 234, 214)][int(rng.integers(0, 3))]
+        c = [(226, 214, 190), (212, 200, 178), (236, 226, 206)][int(rng.integers(0, 3))]
         p.disc(x, y, r, c)
-        for k in range(8):
-            a = k * math.pi / 4 + x
-            p.line([(x + r * 0.5 * math.cos(a), y + r * 0.5 * math.sin(a)), (x + (r - 1) * math.cos(a), y + (r - 1) * math.sin(a))], shade(c, 0.76))
-        p.disc(x, y, max(2, r * 0.46), (104, 84, 92))
-        if r > 10:
-            p.disc(x + 1, y + 1, max(1, r * 0.2), (150, 124, 128), None)
+        if r > 6:
+            for k in range(7):
+                a = k * math.tau / 7 + x
+                p.line([(x + r * 0.5 * math.cos(a), y + r * 0.5 * math.sin(a)), (x + (r - 1) * math.cos(a), y + (r - 1) * math.sin(a))], shade(c, 0.78))
+        p.disc(x, y, max(2, r * 0.42), (104, 90, 96), None)
     return p
 
 

@@ -182,7 +182,7 @@ def build():
     z.way((98, 31))
     z.put("push", "R", 7)
     z.harps((93, 16))
-    z.put("sheep", 99, 31)
+    z.put("sheep", 99, 31, plate="105,31")
     z.put("plate", "blue25", 105, 31)
     z.put("gate", "blue25", 104, 30, 104, 30, "h")
     z.wire("blue25", (105, 31), (105, 30), (104, 30))
@@ -190,7 +190,7 @@ def build():
     z.put("attack", 90, 26, 108, 32, every=0)
 
     # and one to be led to its place: the gate is 24 steps from the plate, far for a tail
-    z.put("sheep", 104, 25)
+    z.put("sheep", 104, 25, plate="99,21")
     z.put("plate", "red26", 99, 21)
     z.put("gate", "red26", 110, 20, 112, 20)
     z.wire("red26", (99, 21), (99, 20), (110, 20))
@@ -208,7 +208,7 @@ def build():
     z.put("push", "U", 7)
     z.way((117, 12), (117, 15))
     z.harps((105, 6), (108, 6), regrow=True)
-    z.put("sheep", 101, 10)
+    z.put("sheep", 101, 10, plate="101,5")
     z.put("plate", "green27", 101, 5)
     z.put("plate", "green27", 117, 12)
     z.put("gate", "green27", 115, 16, 117, 16)

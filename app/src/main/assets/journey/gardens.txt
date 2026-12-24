@@ -121,13 +121,13 @@ lamp 92 3 R
 way 98 31
 push R 7
 harp 93 16
-sheep 99 31
+sheep 99 31 plate=105,31
 plate blue25 105 31
 gate blue25 104 30 104 30 h
 wire blue25 105,31 105,30 104,30
 attack 91 1 99 25 every=2.1 max=2 burst=2 lead=2-6 along=0.3 first=1
 attack 90 26 108 32 every=0
-sheep 104 25
+sheep 104 25 plate=99,21
 plate red26 99 21
 gate red26 110 20 112 20
 wire red26 99,21 99,20 110,20
@@ -151,7 +151,7 @@ way 117 12
 way 117 15
 harp 105 6 regrow
 harp 108 6 regrow
-sheep 101 10
+sheep 101 10 plate=101,5
 plate green27 101 5
 plate green27 117 12
 gate green27 115 16 117 16

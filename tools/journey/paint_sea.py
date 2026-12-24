@@ -706,11 +706,20 @@ def props(s):
     for x, y, c in ((12, 12, (250, 170, 50)), (21, 16, (190, 204, 220)), (13, 22, (226, 92, 86))):
         b.oval(x - 7, y - 4, x + 7, y + 4, c).dot(x - 4, y - 1, BLACK)
     s.paste(b, 6.42 * C, 13.45 * C)
-    p = Pic(54, 54)                                         # one more of them in his way
-    p.oval(6, 10, 52, 52, (0, 0, 0, 70), None).disc(24, 25, 21, (112, 74, 46)).disc(24, 22, 21, (176, 122, 66)).disc(24, 22, 17, (70, 150, 200))
-    for x, y, k, c in ((18, 14, 1, (250, 170, 50)), (30, 19, -1, (190, 204, 220)), (19, 26, -1, (226, 92, 86)), (30, 31, 1, (250, 206, 60))):
-        p.poly([(x - 7 * k, y), (x - 12 * k, y - 4), (x - 12 * k, y + 4)], shade(c, 0.8)).oval(x - 8, y - 5, x + 8, y + 5, c).dot(x + 4 * k, y - 1, BLACK).dot(x + 5 * k, y - 1, BLACK)
-    s.cell(p, 5.04, 17.0)
+    p = Pic(64, 82)                                         # more of it in his way, in a crate (closed: Saul may stand on it)
+    p.box(10, 34, 60, 80, (0, 0, 0, 80), None)
+    for x, y, c in ((15, 5, (170, 190, 212)), (37, 1, (240, 120, 90))):
+        p.poly([(x - 9, 32), (x - 7, y + 21), (x - 2, y + 12), (x + 2, y + 12), (x + 7, y + 21), (x + 9, 32)], c)
+        p.line([(x - 4, y + 24), (x + 4, y + 24)], shade(c, 0.8))
+        p.poly([(x - 2, y + 13), (x - 6, y + 8), (x - 11, y), (x, y + 6), (x + 11, y), (x + 6, y + 8), (x + 2, y + 13)], shade(c, 0.84))
+    p.box(4, 28, 50, 74, (92, 62, 60)).box(4, 28, 50, 63, (142, 96, 84))
+    for x in (15, 27, 39):
+        p.line([(x, 29), (x, 62)], (104, 68, 62)).line([(x, 64), (x, 73)], (64, 42, 44))
+    p.box(4, 32, 50, 38, (176, 126, 104)).box(4, 53, 50, 59, (176, 126, 104))
+    for x in (9, 21, 33, 45):
+        p.dot(x, 35, BLACK).dot(x, 56, BLACK)
+    p.box(3, 27, 51, 75, None).box(4, 28, 50, 74, None)
+    s.cell(p, 5.1, 16.79)
     # the pier's posts, and a rope to the ship's bow
     for x, y in ((0.9, 13.9), (3.2, 13.9), (9.0, 13.75), (1.9, 18.15), (4.6, 18.15), (7.3, 18.15)):
         p = Pic(34, 36)
@@ -786,8 +795,8 @@ def props(s):
     put(art.boulder(40, 34, 16), 63.6, 26.4)
 
     # on the whale's back
-    s.cell(art.barnacles(58, 146, 3), 82.05, 19.05)
-    s.cell(art.barnacles(58, 146, 8), 86.05, 21.05)
+    s.cell(art.barnacles(3, 3, SKIN), 82, 19)
+    s.cell(art.barnacles(3, 8, SKIN), 86, 21)
 
     # Noah's ark (its passengers' heads are decor)
     x, y = zone_sea.ARK
