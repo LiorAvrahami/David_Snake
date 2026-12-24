@@ -14,7 +14,8 @@ import java.util.concurrent.Executors
 
 /**
  * Debug-mode game recordings, kept in the app's private storage until the
- * player exports them.
+ * player exports them. The journey's runs ([RUNS]) are kept the same way,
+ * apart from the classic's games.
  *
  * Every recorded game is its own file (games/game_NNNNNN.jsonl), appended
  * at each flush (game start and end, app pause), so games survive closing
@@ -22,12 +23,16 @@ import java.util.concurrent.Executors
  * one file in Downloads, reads it back to check it is complete, and only
  * then deletes the stored games.
  */
-class InputLab(private val ctx: Context) {
+class InputLab(private val ctx: Context, private val kind: Kind = GAMES) {
 
-    private val prefs = ctx.getSharedPreferences("input_lab", Context.MODE_PRIVATE)
+    /** What is recorded: its [folder], the piece of text that is in each
+     *  recording once ([mark]), and the exported file's name and count. */
+    class Kind(val folder: String, val prefs: String, val mark: String, val file: String, val word: String)
+
+    private val prefs = ctx.getSharedPreferences(kind.prefs, Context.MODE_PRIVATE)
     private val io = Executors.newSingleThreadExecutor()
     private val pending = StringBuilder()
-    private val dir = File(ctx.filesDir, "games").apply { mkdirs() }
+    private val dir = File(ctx.filesDir, kind.folder).apply { mkdirs() }
     private var current: File? = null          // file of the game being recorded
 
     /** Games stored and not yet exported. */
@@ -90,34 +95,34 @@ class InputLab(private val ctx: Context) {
         io.execute {
             val files = gameFiles()
             if (files.isEmpty()) {
-                done("No games stored.")
+                done("No ${kind.word} stored.")
                 return@execute
             }
             val sb = StringBuilder(header).append('\n')
             var games = 0
             for (f in files) {
                 val text = f.readText()
-                if (text.contains("\"k\":\"play\"")) games++
+                if (text.contains(kind.mark)) games++
                 sb.append(text)
                 if (text.isNotEmpty() && !text.endsWith("\n")) sb.append('\n')
             }
             val content = sb.toString()
             val stamp = SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
-            val name = "DavidSnake_Games_v${version}_${stamp}_${games}games.txt"
+            val name = "${kind.file}_v${version}_${stamp}_$games${kind.word}.txt"
             try {
                 val where = write(name, content)
                 val back = readBack(where.first)
-                val playLines = Regex("\"k\":\"play\"").findAll(back).count()
+                val playLines = Regex.fromLiteral(kind.mark).findAll(back).count()
                 val ok = back == content && content.length > header.length + 1 && playLines == games
                 if (!ok) {
                     done("Export check failed (${back.length} of ${content.length} bytes, " +
-                        "$playLines of $games games). Nothing deleted.")
+                        "$playLines of $games ${kind.word}). Nothing deleted.")
                     return@execute
                 }
                 for (f in files) f.delete()
                 current = null
                 storedGames = countGames()
-                done("Exported $games games (${content.length / 1024} KB) to ${where.second}")
+                done("Exported $games ${kind.word} (${content.length / 1024} KB) to ${where.second}")
             } catch (e: Exception) {
                 done("Export failed: ${e.message}. Nothing deleted.")
             }
@@ -151,5 +156,9 @@ class InputLab(private val ctx: Context) {
 
     companion object {
         private const val K_NEXT = "next_game"
+        /** The classic game's test games. */
+        val GAMES = Kind("games", "input_lab", "\"k\":\"play\"", "DavidSnake_Games", "games")
+        /** The journey's runs. */
+        val RUNS = Kind("runs", "journey_lab", "\"k\":\"run\"", "DavidSnake_Journey", "runs")
     }
 }

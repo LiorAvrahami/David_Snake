@@ -1,0 +1,161 @@
+package com.davidsnake.game.journey
+
+import com.davidsnake.game.GameInfo
+import com.davidsnake.game.LearnedRecognizer
+import com.davidsnake.game.Reading
+import com.davidsnake.game.Recognizer
+import kotlin.math.abs
+import kotlin.math.hypot
+
+/**
+ * One run of the journey: takes the finger (or keys) and the clock, runs
+ * the game and its scene, and writes everything down ([lab], one JSON line
+ * each) so that the run can be replayed exactly: seed, view and turns with
+ * their ticks, and the finger's strokes. Free of Android and of the browser.
+ *
+ * Swipes are read as in the classic game (README, "Reading the finger every
+ * frame"); the game itself keeps a turn that comes a little early.
+ */
+class JourneySession(files: List<String>, private val seed: Int, aspect: Double, private val at: Int,
+                     version: String, wall: String, private val lab: (String) -> Unit) {
+
+    companion object {
+        /** The classic's screen height (726 of 48 pixels). */
+        const val VIEW_H = 15.125
+        // a double tap marks the moment, as in the classic's test mode
+        private const val TAP_MS = 300L
+        private const val TAP_DP = 12f
+        private const val DOUBLE_MIN_MS = 70L     // sooner is a contact that broke, not a second tap
+        private const val DOUBLE_MS = 300L
+        private const val DOUBLE_DP = 15f
+    }
+
+    val game = JourneyGame(JourneyMap.load(files), seed, VIEW_H * aspect, VIEW_H)
+    val scene = Scene(game)
+    private val recognizer: Recognizer = LearnedRecognizer(reading = Reading())
+    private val info = object : GameInfo {
+        override val heading get() = game.intendedDir
+        override val hasTail get() = game.hasTail
+        override fun room(dir: Int) = game.room(dir)
+        override val keepsTurns get() = true
+    }
+
+    /** The first lamp of each zone: its number, and the zone. */
+    val chapters: List<Pair<Int, Zone>> = game.map.zones.mapNotNull { z ->
+        game.lamps.firstOrNull { it.x in z.x0 until z.x0 + z.w }?.let { it.order to z }
+    }
+
+    /** Called when a double tap marks the moment. */
+    var onMark: (() -> Unit)? = null
+    var marks = 0; private set
+    private var over = false
+
+    init {
+        lab("""{"k":"run","v":1,"app":"$version","wall":"$wall","seed":$seed,"view":[${game.viewW},${game.viewH}],"at":$at}""")
+        game.begin(at)
+    }
+
+    // ------------------------------------------------------------- the clock
+
+    private var rest = 0.0
+
+    /** How far into the next tick the picture is, 0..1. */
+    val part: Double get() = rest / JourneyGame.TICK_MS
+
+    /** Runs [dtMs] of play and hands what happened to [hear]. */
+    fun frame(dtMs: Double, hear: (Event) -> Unit) {
+        val dt = if (dtMs > 100) 100.0 else dtMs
+        val swiped = recognizer.tick(info)
+        if (game.state != JourneyGame.State.FALLEN) for (c in swiped) turn(c.dir, "swipe")
+        recognizer.ticked(info)
+        rest += dt
+        while (rest >= JourneyGame.TICK_MS) {
+            rest -= JourneyGame.TICK_MS
+            game.tick()
+        }
+        for (e in game.events) {
+            scene.happened(e)
+            hear(e)
+            when (e.kind) {
+                "fall", "swept", "lamp", "crown", "gateOpen" ->
+                    lab("""{"k":"${e.kind}","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes}}""")
+            }
+        }
+        game.events.clear()
+        scene.step(dt / 1000)
+        if (game.state == JourneyGame.State.WON && !over) { over = true; end("won") }
+    }
+
+    /** A turn from a key, or from a recognized swipe. */
+    fun turn(d: Int, by: String) {
+        lab("""{"k":"turn","n":${game.now},"d":$d,"by":"$by"}""")
+        game.turn(d)
+    }
+
+    /** The run is left or won: its last line. */
+    fun end(why: String) {
+        lab("""{"k":"end","why":"$why","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"harps":${game.harpsTaken},"hits":${game.hits},"falls":${game.falls},"ms":${game.playTicks * JourneyGame.TICK_MS}}""")
+    }
+
+    // ------------------------------------------------------------ the finger
+
+    private var inStroke = false
+    private var t0 = 0L
+    private var n0 = 0
+    private var x0 = 0f
+    private var y0 = 0f
+    private var far = 0f
+    private var lastT = 0L
+    private var qx = 0
+    private var qy = 0
+    private var ptT = 0L
+    private val pts = StringBuilder()
+    private var tapUp = -9999L
+    private var tapX = 0f
+    private var tapY = 0f
+
+    private fun q(v: Float) = kotlin.math.floor(v * 10 + 0.5f).toInt()
+
+    private fun point(t: Long, x: Float, y: Float) {
+        if (pts.isNotEmpty()) pts.append(';')
+        qx = q(x); qy = q(y)
+        pts.append(t - ptT).append(',').append(qx).append(',').append(qy)
+        ptT = t
+        far = maxOf(far, hypot(x - x0, y - y0))
+    }
+
+    /** Positions in dp, times in ms. */
+    fun down(t: Long, x: Float, y: Float) {
+        inStroke = true
+        t0 = t; n0 = game.now; x0 = x; y0 = y; far = 0f; lastT = t; ptT = t
+        pts.setLength(0)
+        point(t, x, y)
+        recognizer.down(t, x, y)
+    }
+
+    fun move(tIn: Long, x: Float, y: Float) {
+        if (!inStroke) return
+        val t = maxOf(tIn, lastT)
+        lastT = t
+        point(t, x, y)
+        for (c in recognizer.move(t, x, y, info)) turn(c.dir, "swipe")
+    }
+
+    fun up(tIn: Long, x: Float, y: Float, cancelled: Boolean = false) {
+        if (!inStroke) return
+        val t = maxOf(tIn, lastT)
+        inStroke = false
+        if (!cancelled) {
+            point(t, x, y)
+            for (c in recognizer.up(t, x, y, info)) turn(c.dir, "swipe")
+        }
+        lab("""{"k":"stroke","t":$t0,"n":$n0,"n1":${game.now},"pts":"$pts"}""")
+        if (cancelled || t - t0 > TAP_MS || far > TAP_DP) { tapUp = -9999; return }
+        if (t0 - tapUp in DOUBLE_MIN_MS..DOUBLE_MS && abs(x0 - tapX) + abs(y0 - tapY) <= DOUBLE_DP) {
+            marks++
+            lab("""{"k":"mark","n":$n0,"x":${game.ox},"y":${game.oy}}""")
+            onMark?.invoke()
+            tapUp = -9999
+        } else { tapUp = t; tapX = x0; tapY = y0 }
+    }
+}

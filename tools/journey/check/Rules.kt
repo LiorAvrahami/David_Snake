@@ -1,0 +1,276 @@
+package com.davidsnake.game.journey.check
+
+import com.davidsnake.game.journey.*
+
+/** Small worlds, one rule each: "check.sh rules". */
+
+private const val VW = 33.6
+private const val VH = 15.125
+
+/** A world drawn as text: '.' path, '~' gap, '@' the start (path). */
+private class World(rows: String, things: String, dir: String = "R", notes: Int = 0, seed: Int = 1, first: Boolean = false) {
+    val g: JourneyGame
+    val seen = ArrayList<Event>()
+
+    init {
+        val r = rows.trimIndent().split('\n')
+        val w = ((r.maxOf { it.length } + 2 + 39) / 20) * 20
+        val h = maxOf(r.size + 2, 18)
+        // the crown lies out of the way, or reaching the path's end would win the game
+        val grid = List(h) { y -> (" " + r.getOrElse(y - 1) { "" }).padEnd(w).let { if (y == h - 1) it.dropLast(1) + "." else it } }
+        val sy = grid.indexOfFirst { '@' in it }; val sx = grid[sy].indexOf('@')
+        val text = "name: test\ntitle: Test|Test\nsize: $w $h\ngrid:\n" +
+            grid.joinToString("\n") { it.replace('@', '.') } + "\nthings:\nstart $sx $sy $dir\n" +
+            "lamp $sx $sy $dir\ncrown ${w - 1} ${h - 1}\n" + things.trimIndent() + "\n"
+        g = JourneyGame(JourneyMap.load(listOf(text)), seed, VW, VH)
+        if (first) { g.begin(-1, notes); g.turn(g.startDir) } else g.begin(0, notes)
+    }
+
+    fun run(ticks: Int) { repeat(ticks) { g.tick(); seen.addAll(g.events); g.events.clear() } }
+    fun ms(ms: Int) = run(ms / JourneyGame.TICK_MS)
+    fun cells(n: Double) = run((n * JourneyGame.STEP).toInt())
+    fun turn(c: Char) = g.turn("URDL".indexOf(c))
+    fun saw(kind: String) = seen.count { it.kind == kind }
+    fun at() = "${g.ox - 1},${g.oy - 1}"
+    fun throwAt(x: Int, y: Int, d: Char) {        // a spear along this row or column, thrown now
+        g.testSpear(x + 1, y + 1, "URDL".indexOf(d))
+    }
+}
+
+private var failed = 0
+private var passed = 0
+
+private fun expect(name: String, want: Any?, got: Any?) {
+    if (want == got) passed++ else { failed++; println("FAIL $name: expected $want, got $got") }
+}
+
+fun rulesCheck(): Boolean {
+    steps(); turns(); tail(); gates(); bridges(); plates(); sheep(); targets(); portals(); sea(); stars(); spears(); zones(); replays()
+    println("rules: $passed passed, $failed failed")
+    return failed == 0
+}
+
+private fun steps() {
+    val w = World("@..........", "")
+    w.cells(3.0)
+    expect("three cells in three steps", 3.0, w.g.headX - 1)
+    expect("he counts as in the nearest cell", "3,0", w.at())
+    w.run(17); expect("before the border", "3,0", w.at())
+    w.run(1); expect("past the border", "4,0", w.at())
+    w.cells(20.0)
+    expect("the wall stops him", 10.0, w.g.headX - 1)
+    expect("and does not hurt", 0, w.saw("hurt") + w.saw("fall"))
+    w.turn('L'); w.cells(2.0)
+    expect("without a tail he can turn back", 8.0, w.g.headX - 1)
+}
+
+private fun turns() {
+    val open = List(9) { "............" }.joinToString("\n")
+    val w = World("............\n............\n............\n............\n@...........\n............\n............\n............\n............", "")
+    w.cells(2.0); w.turn('U'); w.run(1)
+    expect("a turn acts at once", UP, w.g.dir)
+    w.cells(1.0)
+    expect("from the cell he is in", "2,3", w.at())
+
+    // two quick turns make a corner one cell wide
+    val q = World(open.replaceFirst("............", "............").let { it.substring(0, 13 * 4) + "@" + it.substring(13 * 4 + 1) }, "", notes = 4)
+    q.cells(3.0); q.turn('D'); q.run(4); q.turn('L')
+    q.cells(2.6)
+    expect("a quick U-turn comes back one row over", LEFT, q.g.dir)
+    expect("... in the next row", 5, q.g.oy - 1)
+    expect("... and cuts nothing", 0, q.saw("cut"))
+
+    // early: kept until the opening
+    val e = World("@.........\n     .    \n     .    \n     .    ", "")
+    e.cells(4.0); e.turn('D'); e.cells(2.8)
+    expect("a turn a cell early waits for the opening", "5,2", e.at())
+    val f = World("@.........\n     .    \n     .    \n     .    ", "")
+    f.cells(2.0); f.turn('D'); f.cells(5.0)
+    expect("a turn far too early is forgotten", "7,0", f.at())
+    // late: goes back to the opening just passed
+    val l = World("@.........\n     .    \n     .    \n     .    ", "")
+    l.run(JourneyGame.STEP * 5 + 26); expect("(he is past it)", "6,0", l.at())
+    l.turn('D'); l.cells(2.0)
+    expect("a turn a little late still takes it", 5, l.g.ox - 1)
+    val m = World("@.........\n     .    \n     .    \n     .    ", "")
+    m.run(JourneyGame.STEP * 5 + 34); m.turn('D'); m.cells(2.0)
+    expect("a turn too late does not", 0, m.g.oy - 1)
+
+    // a U-turn along a wall takes the free side
+    val u = World("@..........\n...........", "", notes = 3)
+    u.cells(4.0); u.turn('U'); u.turn('L'); u.cells(2.6)
+    expect("a U-turn towards the wall flips to the free side", LEFT, u.g.dir)
+    expect("... in the lower row", 1, u.g.oy - 1)
+}
+
+private fun tail() {
+    val w = World("...........\n@..........\n...........\n...........", "harp 3 2\nharp 4 2", notes = 0)
+    w.cells(3.6)
+    expect("harps make notes", 2, w.g.notes)
+    expect("note 0 lies right behind him", 0, w.g.noteOn(w.g.ox - 1, w.g.oy))
+    val c = World("............\n............\n@...........\n............\n............", "", notes = 8)
+    c.cells(6.0); c.turn('D'); c.cells(1.0); c.turn('L'); c.cells(1.0); c.turn('U'); c.cells(1.2)
+    // up from (5,3): (5,2) holds his tail
+    expect("turning into his own tail is refused", 8, c.g.notes)
+    val x = World("............\n............\n@...........\n............\n............", "", notes = 8)
+    x.cells(6.0); x.turn('D'); x.cells(2.0); x.turn('L'); x.cells(1.0); x.turn('U'); x.cells(2.0)
+    expect("walking on into it cuts it there", true, x.g.notes in 1..5 && x.saw("cut") == 1)
+}
+
+private fun gates() {
+    val w = World("@...........", "button red1 4 1\ngate red1 8 1 8 1")
+    w.cells(2.0); expect("a gate stands shut", false, w.g.open(8, 1))
+    w.cells(2.0); w.ms(300)
+    expect("the button opens it", true, w.g.open(8, 1))
+    w.cells(9.0); expect("he walks through", "11,0", w.at())
+    val s = World("@...........", "gate red1 8 1 8 1\nbutton red1 12 1")
+    s.cells(12.0); expect("a shut gate stops him", "6,0", s.at())
+    val two = World("...\n@..\n...", "button red1 2 1\nbutton red1 2 3\ngate red1 3 1 3 3", dir = "U")
+    two.cells(2.0); two.ms(400)
+    expect("a gate with two buttons waits for both", false, two.g.open(3, 2))
+    val k = World("@............", "sockets 5 8 1 8 1", notes = 5, first = true)
+    k.cells(7.0); k.ms(1700)
+    expect("five notes fill five sockets", true, k.g.open(8, 1))
+    val n = World("@............", "sockets 5 8 1 8 1", notes = 4, first = true)
+    n.cells(7.0); n.ms(3000)
+    expect("four notes don't open it", false, n.g.open(8, 1))
+    // the harp room: one harp at a time, five are enough
+    val r = World(List(8) { if (it == 4) "@..........." else "............" }.joinToString("\n"), "sockets 5 12 3 12 5\nharproom 1 1 11 8", first = true)
+    r.ms(900)
+    expect("the room puts out its first harp", 1, r.g.harps.count { !it.taken })
+    expect("the room keeps its door shut at first", false, r.g.open(12, 4))
+}
+
+private fun bridges() {
+    val w = World("@....~~~~....", "button blue1 4 1\nbridge blue1 6 1 9 1 R")
+    expect("a gap is no path", false, w.g.open(6, 1))
+    w.cells(4.0); w.ms(200); w.cells(12.0)
+    expect("the bridge carries him over", "12,0", w.at())
+    val n = World("@....~~~~....", "button blue1 13 1\nbridge blue1 6 1 9 1 R")
+    n.cells(9.0); expect("without it he stops at the edge", "4,0", n.at())
+}
+
+private fun plates() {
+    // the plate lies 5 cells before the gate
+    fun go(notes: Int): World = World("@..............", "plate green1 4 1\ngate green1 9 1 9 1", notes = notes).also { it.cells(16.0) }
+    expect("a tail long enough holds the plate", "14,0", go(5).at())
+    expect("a short one does not", "7,0", go(2).at())
+    val w = go(5)
+    expect("the gate shuts behind him", false, w.g.open(9, 1))
+    expect("and never cut him", 5, w.g.notes)
+}
+
+private fun sheep() {
+    val w = World("@.......\n      .", "sheep 5 1\nplate yellow1 8 1\ngate yellow1 7 2 7 2")
+    w.cells(6.0); w.ms(300)
+    expect("he pushes the sheep onto the plate", 8, w.g.sheep[0].x)
+    expect("which opens the gate", true, w.g.channels["test/yellow1"]!!.on)
+    val b = World("@......", "sheep 5 1", notes = 2)
+    b.cells(12.0)
+    expect("a sheep against the wall stops him", "5,0", b.at())
+    // left alone it goes home
+    val h = World("......\n@.....\n......\n......\n......\n......\n......\n......\n......\n......\n......", "sheep 4 2", notes = 0)
+    h.cells(4.0); val x = h.g.sheep[0].x
+    h.turn('D'); h.cells(9.0); h.ms(9000)
+    expect("pushed away", true, x > 4)
+    expect("a lonely sheep walks home", 4, h.g.sheep[0].x)
+}
+
+private fun targets() {
+    // Saul's walk on the left, the gong on the right wall
+    val rows = List(7) { if (it == 3) "@.........." else "..........." }.joinToString("\n")
+    val w = World(rows, "gong orange1 12 4\ngate orange1 6 9 6 9\ntower 0 1 0 7 R 1 1 11 7", dir = "R", notes = 6)
+    w.cells(1.0); w.turn('D'); w.ms(400); w.turn('U'); w.cells(2.0)
+    w.ms(2500)
+    expect("Saul throws along David's row", true, w.saw("throw") >= 1)
+    val m = World("@..........", "gong orange1 12 1\ngate orange1 3 5 3 5\ntower 0 1 0 1 R 1 1 11 1", notes = 6)
+    m.ms(2600)
+    expect("a throw along the gong's row rings it", true, m.g.channels["test/orange1"]!!.on)
+    // a rope over the gap, and one tied to the scenery behind it
+    val r = World("@....~~~~....", "rope red1 8 1 v\nbridge red1 6 1 9 1 R", notes = 6)
+    r.throwAt(-1, 0, 'R'); r.ms(1500)
+    expect("a spear cuts the rope", 1, r.saw("cutRope"))
+    expect("which lets the bridge down", true, r.g.open(7, 1))
+    val b = World("@....~~~~....", "rope red1 14 1\nbridge red1 6 1 9 1 R", notes = 6)
+    b.throwAt(-1, 0, 'R'); b.ms(1500)
+    expect("also one that hangs on the scenery", 1, b.saw("cutRope"))
+    b.g.stuckSpears.clear(); b.throwAt(-1, 0, 'R'); b.ms(1500)
+    expect("once it is cut, spears stop before it", 13, b.g.stuckSpears.last().x)
+}
+
+private fun portals() {
+    val w = World("@....   .....", "portal purple 5 1\nportal purple 9 1", notes = 3)
+    w.cells(6.0)
+    expect("out of the other end, same way", RIGHT, w.g.dir)
+    expect("he goes on behind it", true, w.g.ox in 10..11)
+    expect("with his tail", 3, w.g.notes)
+    w.cells(4.0)
+    expect("the tail comes through", 0, w.g.noteOn(w.g.ox - 1, 1))
+}
+
+private fun sea() {
+    val w = World("@...........", "button teal1 3 1\nsea teal1 5 1 9 1 5 1 hold=1.2 close=0.2")
+    expect("the way through the sea is under water", false, w.g.open(6, 1))
+    w.cells(5.0); w.cells(6.0)
+    expect("it parts in time and he gets across", true, w.g.ox >= 11)
+    w.ms(4000)
+    expect("then it closes", false, w.g.open(6, 1))
+    val s = World("@..........\n    .......\n    .......", "button teal1 3 1\nsea teal1 5 1 9 3 5 1 hold=1.0 close=0.15", notes = 6)
+    s.cells(6.0); s.turn('D'); s.cells(2.0); s.turn('L'); s.ms(3000)
+    expect("who dawdles is swept back", 1, s.saw("swept"))
+    s.ms(2000)
+    expect("to the lamp", JourneyGame.State.PLAY, s.g.state)
+}
+
+private fun stars() {
+    val things = (0 until 6).joinToString("\n") { "star white1 ${3 + 2 * it} 1" } + "\ngate white1 16 1 16 1"
+    val w = World("@..................", things)
+    w.cells(14.0); w.ms(300)
+    expect("six stars in time light up for good", true, w.g.channels["test/white1"]!!.on)
+    val far = World("@..................", "star white1 3 1\nstar white1 5 1\nstar white1 18 1\ngate white1 16 1 16 1")
+    far.cells(14.0); far.ms(16000)
+    expect("a star left alone goes out", 0, far.g.stars.count { it.on })
+}
+
+private fun spears() {
+    val rows = List(7) { if (it == 3) "@..........." else "............" }.joinToString("\n")
+    val w = World(rows, "", notes = 5)
+    w.cells(4.0); w.throwAt(5, 0, 'D'); w.run(60)
+    expect("a spear costs three notes", 2, w.g.notes)
+    w.throwAt(w.g.ox, 0, 'D'); w.run(40)
+    expect("he is safe for a while after", 2, w.g.notes)
+    val c = World(rows, "", notes = 5)
+    c.cells(3.0); c.throwAt(1, 0, 'D'); c.run(80)
+    expect("his tail is not hurt", 5, c.g.notes)
+    val f = World(rows, "", notes = 0)
+    f.cells(4.0); f.throwAt(5, 0, 'D'); f.run(60)
+    expect("without notes he falls", JourneyGame.State.FALLEN, f.g.state)
+    f.ms(1400)
+    expect("gets up at the lamp", JourneyGame.State.PLAY, f.g.state)
+    expect("with three notes", 3, f.g.notes)
+}
+
+/** Two worlds side by side. */
+private fun zones() {
+    fun zone(name: String, things: String) = "name: $name\ntitle: $name|$name\nsize: 40 18\nsaul: bush -\ngrid:\n" +
+        List(18) { y -> when (y) { 8 -> ".".repeat(40); 9 -> "~".repeat(40); else -> " ".repeat(40) } }.joinToString("\n") + "\nthings:\n$things\n"
+    val g = JourneyGame(JourneyMap.load(listOf(
+        zone("a", "start 1 8 R\nlamp 1 8 R\nbutton red1 4 8\ngate red1 9 8 9 8"),
+        zone("b", "button red1 4 8\ngate red1 9 8 9 8\ngaps boat 20 0 39 17\ncrown 39 8"))), 1, VW, VH)
+    g.begin(0, 0)
+    repeat(JourneyGame.STEP * 6) { g.tick() }
+    expect("a button opens its own world's gate", "true false", g.gates.joinToString(" ") { "${it.target}" })
+    expect("nothing carries Saul over a chasm", "-", g.onGap(45.0, 9.0))
+    expect("but a boat does where there is water", "boat", g.onGap(65.0, 9.0))
+}
+
+private fun replays() {
+    fun once(): String {
+        val rows = List(9) { if (it == 4) "@....................." else "......................" }.joinToString("\n")
+        val w = World(rows, "attack 1 1 22 9 every=0.8 max=2 burst=2 lead=1-4 along=0.3 first=0\nharp 9 5\nharp 14 3", notes = 6, seed = 77)
+        val turns = "DRURDLURDDLURULDRDLU"
+        for (c in turns) { w.turn(c); w.run(97) }
+        return "${w.at()} ${w.g.notes} ${w.g.hits} ${w.g.falls} ${w.seen.size} ${w.g.headX} ${w.g.camera.x}"
+    }
+    expect("the same turns give the same run", once(), once())
+}

@@ -1,0 +1,181 @@
+// Checks the browser page (web/index.html) as a person uses it, with real
+// touches and keys in a headless Chromium: starting, swiping, a palm on the
+// screen, a phone held upright, pausing, turning the phone, copying the log,
+// the sounds.
+//
+//   WEB=DIR node tools/journey/pagetest.js [SHOTS_DIR]
+//
+// WEB is a folder made by build_web.py. Needs Playwright.
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const dir = process.env.WEB, shots = process.argv[2];
+if (!dir) { console.log('WEB=DIR node pagetest.js [SHOTS_DIR]'); process.exit(2); }
+const types = { html: 'text/html', js: 'text/javascript', png: 'image/png', txt: 'text/plain; charset=utf-8' };
+const srv = http.createServer((q, r) => {
+  const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+let passed = 0, failed = 0;
+const expect = (name, want, got) => {
+  if (JSON.stringify(want) === JSON.stringify(got)) passed++;
+  else { failed++; console.log(`FAIL ${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); }
+};
+const DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }, NAMES = ['up', 'right', 'down', 'left'];
+
+/** A page of the game in a window of [w] x [h], with what the tests need. */
+async function open(b, w, h, touch, query = '') {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2.625 : 1, permissions: ['clipboard-read', 'clipboard-write'] });
+  const p = await c.newPage();
+  p.setDefaultTimeout(8000);
+  p.on('pageerror', e => { failed++; console.log('FAIL page error:', e.message); });
+  p.on('console', m => { if (m.type() === 'error') { failed++; console.log('FAIL console:', m.text()); } });
+  await p.goto(`http://localhost:${srv.address().port}/?seed=3${query}`);
+  await p.waitForFunction(() => window.run && window.run.ready(), null, { timeout: 20000 });
+  const cdp = await c.newCDPSession(p);
+  let t = 0;
+  const g = {
+    p, c,
+    shot: async n => { if (shots) await p.screenshot({ path: path.join(shots, n + '.png') }); },
+    /** A touch event that happened [ms] after the one before, however long the computer takes over it. */
+    touch: (type, pts, ms = 9) => {
+      t = Math.max(t + ms / 1000, type === 'touchStart' ? Date.now() / 1000 : 0);
+      return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })), timestamp: t });
+    },
+    /** One quick swipe of [px] pixels toward [d], [held] fingers lying on the glass. */
+    swipe: async (d, x, y, px = 70, held = []) => {
+      const [dx, dy] = DIRS[d];
+      await g.touch('touchStart', [...held, [9, x, y]]);
+      for (let i = 1; i <= 7; i++) { await g.touch('touchMove', [...held, [9, x + dx * px * i / 7, y + dy * px * i / 7]]); await p.waitForTimeout(4); }
+      await g.touch('touchEnd', held);
+      await p.waitForTimeout(40);
+    },
+    turns: async () => (await p.evaluate(() => run.log())).split('\n').filter(l => l.includes('"k":"turn"')).map(l => NAMES[JSON.parse(l).d]),
+    now: () => p.evaluate(() => run.peek()[3]),
+    /** A tap on a button (a click once touches with their own times were
+     *  sent: headless Chromium makes no clicks from taps after those). */
+    tap: async s => {
+      if (t) await p.click(s);
+      else {
+        const r = await p.locator(s).boundingBox();
+        await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      }
+      await p.waitForTimeout(60);
+    }
+  };
+  return g;
+}
+
+async function phone(b) {
+  const g = await open(b, 914, 411, true);
+  await g.shot('menu');
+  await g.tap('#play');
+  await g.p.waitForFunction(() => document.getElementById('menu').hidden && !document.getElementById('bar').hidden);
+  expect('the game waits for the first swipe', 0, (await g.turns()).length);
+  for (const d of ['right', 'down', 'left', 'up']) { await g.swipe(d, 700, 200); await g.p.waitForTimeout(120); }
+  expect('four swipes, four turns', ['right', 'down', 'left', 'up'], await g.turns());
+  // a palm lies on the edge of the glass and stays there
+  const palm = [[1, 880, 390]];
+  await g.touch('touchStart', palm);
+  for (const d of ['right', 'down', 'left']) { await g.swipe(d, 650, 200, 70, palm); await g.p.waitForTimeout(120); }
+  await g.touch('touchEnd', []);
+  expect('a resting palm changes nothing', ['right', 'down', 'left'], (await g.turns()).slice(4));
+  // one long finger that never lifts: right, up
+  await g.touch('touchStart', [[1, 600, 250]]);
+  for (let i = 1; i <= 8; i++) { await g.touch('touchMove', [[1, 600, 250 - 9 * i]]); await g.p.waitForTimeout(4); }
+  await g.p.waitForTimeout(100);
+  for (let i = 1; i <= 8; i++) { await g.touch('touchMove', [[1, 600 + 9 * i, 178]], i > 1 ? 9 : 150); await g.p.waitForTimeout(4); }
+  await g.touch('touchEnd', []); await g.p.waitForTimeout(60);
+  expect('one finger, two turns', ['up', 'right'], (await g.turns()).slice(7));
+  await g.shot('play');
+
+  await g.tap('#pause');
+  expect('paused', [false, 'Paused'], await g.p.evaluate(() => [document.getElementById('menu').hidden, document.getElementById('title').textContent]));
+  const n = await g.now();
+  await g.p.waitForTimeout(250);
+  expect('nothing moves while paused', n, await g.now());
+  await g.shot('paused');
+  await g.p.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+  await g.p.setViewportSize({ width: 411, height: 914 });         // the phone is turned meanwhile
+  await g.p.waitForTimeout(250);
+  await g.shot('paused_upright');
+  expect('turning the paused phone keeps the run', n, await g.now());
+  await g.p.setViewportSize({ width: 914, height: 411 });
+  await g.p.waitForTimeout(250);
+  await g.tap('#more button:nth-of-type(2)');
+  const log = await g.p.evaluate(() => navigator.clipboard.readText());
+  expect('the log is copied', [true, true], [log.startsWith('{"k":"run"'), log.includes('"k":"stroke"')]);
+  await g.tap('#play');
+  await g.p.waitForTimeout(200);
+  expect('and goes on', true, await g.now() > n);
+  // a double tap marks the moment
+  for (let i = 0; i < 2; i++) { await g.touch('touchStart', [[1, 500, 200]], 120); await g.touch('touchEnd', [], 30); }
+  await g.p.waitForTimeout(80);
+  expect('a double tap marks', 1, await g.p.evaluate(() => run.marks));
+  // the browser takes the touch away (a notification): the finger is gone
+  await g.touch('touchStart', [[1, 600, 200]]); await g.touch('touchCancel', []); await g.p.waitForTimeout(30);
+  const k = (await g.turns()).length;
+  await g.p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  expect('leaving the page pauses', 'Paused', await g.p.evaluate(() => document.getElementById('title').textContent));
+  expect('no turn from a lost touch', k, (await g.turns()).length);
+  await g.c.close();
+}
+
+async function upright(b) {
+  const g = await open(b, 411, 914, true);
+  await g.shot('menu_upright');
+  await g.tap('#play');
+  await g.p.waitForFunction(() => document.getElementById('menu').hidden && !document.getElementById('bar').hidden);
+  // the picture lies on its side, its right end down: game right = screen down
+  for (const d of ['down', 'left', 'up', 'right']) { await g.swipe(d, 200, 600); await g.p.waitForTimeout(120); }
+  expect('swipes follow the turned picture', ['right', 'down', 'left', 'up'], await g.turns());
+  await g.shot('play_upright');
+  await g.c.close();
+}
+
+async function desk(b) {
+  for (const [w, h] of [[1280, 720], [1000, 900], [1900, 500]]) {
+    const g = await open(b, w, h, false);
+    const box = await g.p.locator('#stage').boundingBox();
+    expect(`${w}x${h}: the picture fits`, true, box.x >= -1 && box.y >= -1 && box.x + box.width <= w + 1 && box.y + box.height <= h + 1);
+    expect(`${w}x${h}: and is wide`, true, box.width / box.height >= 1.499 && box.width / box.height <= 2.401);
+    await g.p.click('#play');
+    await g.p.waitForFunction(() => !document.getElementById('bar').hidden);
+    for (const k of ['ArrowRight', 'ArrowDown', 'a', 'w']) { await g.p.keyboard.press(k); await g.p.waitForTimeout(150); }
+    expect(`${w}x${h}: keys turn`, ['right', 'down', 'left', 'up'], await g.turns());
+    await g.p.mouse.move(600, 300); await g.p.mouse.down(); await g.p.mouse.move(700, 300, { steps: 8 }); await g.p.mouse.up();
+    await g.p.waitForTimeout(60);
+    expect(`${w}x${h}: a dragged mouse turns`, 'right', (await g.turns()).pop());
+    await g.p.keyboard.press('Escape');
+    expect(`${w}x${h}: Escape pauses`, 'Paused', await g.p.evaluate(() => document.getElementById('title').textContent));
+    await g.p.keyboard.press('Escape');
+    expect(`${w}x${h}: and goes on`, true, await g.p.evaluate(() => document.getElementById('menu').hidden));
+    await g.shot(`desk_${w}`);
+    await g.c.close();
+  }
+}
+
+/** The sounds, as the browser gets them: name, seconds, loudest sample, loudness, and whether they end quietly. */
+async function sounds(b) {
+  const g = await open(b, 914, 411, false);
+  const r = await g.p.evaluate(() => {
+    const G = window.journey.com.davidsnake.game.web;
+    return G.soundNames().map(n => {
+      const a = G.soundSamples(n); let top = 0, sum = 0, bad = 0, jump = 0;
+      for (let i = 0; i < a.length; i++) { const v = a[i]; if (!isFinite(v)) bad++; top = Math.max(top, Math.abs(v)); sum += v * v; if (i) jump = Math.max(jump, Math.abs(v - a[i - 1])); }
+      return [n, a.length / G.soundRate(), top, Math.sqrt(sum / a.length), Math.abs(a[a.length - 1]), bad];
+    });
+  });
+  for (const [n, sec, top, , end, bad] of r) expect(`sound ${n}`, [true, true, true, 0], [sec > 0.02 && sec < 3, top > 0.8 && top <= 0.901, end < 0.01, bad]);
+  await g.c.close();
+}
+
+(async () => {
+  await new Promise(k => srv.listen(0, k));
+  const b = await chromium.launch();
+  if (shots) fs.mkdirSync(shots, { recursive: true });
+  await Promise.all([phone, upright, desk, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  console.log(`page: ${passed} passed, ${failed} failed`);
+  await b.close(); srv.close();
+  process.exit(failed ? 1 : 0);
+})();

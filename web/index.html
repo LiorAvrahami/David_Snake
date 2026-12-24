@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>David's escape</title>
+<meta name="claude:search" content="A playable demo of a snake-like adventure: David slides out of the palace music room and along a winding path through gardens, desert, sea and sky, collecting harps as a tail of notes while King Saul throws spears from outside the path. Swipe or use the arrow keys to turn; buttons, gates, bridges and other puzzles open the way. Flat cartoon look from above, landscape.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#a6caf0;color:#1d2c44;font:17px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;border:2px solid #000;border-radius:0;background:#fff;cursor:pointer;min-height:44px;padding:6px 16px}
+button:hover{background:#fff6b8}
+button:focus-visible{outline:3px solid #1d4fd0;outline-offset:2px}
+#menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#ffff66;border:3px solid #000;box-shadow:6px 6px 0 rgba(0,0,0,.35);
+  padding:18px 24px 16px;text-align:center;width:min(560px,92%);max-height:96%;overflow:auto}
+h1{font-size:34px;line-height:1.05;margin:0 0 4px}
+p{margin:0 0 12px}
+#play{font-size:24px;font-weight:700;padding:8px 40px;background:#fff}
+#more{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+#more button{font-size:15px;padding:4px 12px}
+#more small{flex-basis:100%;font-size:14px}
+#bar{position:absolute;right:10px;top:10px;display:flex;gap:8px}
+#bar button{width:44px;padding:0;background:rgba(255,255,255,.7);display:grid;place-items:center}
+#bar svg{width:24px;height:24px}
+#say{position:absolute;left:36%;bottom:8%;transform:translateX(-50%);background:#fff;border:2px solid #000;padding:4px 14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="bar" hidden>
+    <button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2"><path d="M4 9v6h4l6 5V4L8 9z" fill="#000"/><path id="waves" d="M17 9q2 3 0 6M20 6q4 6 0 12"/></svg></button>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  </div>
+  <div id="menu">
+    <h1 id="title">David's escape</h1>
+    <p id="how">Swipe anywhere to turn. On a computer, use the arrow keys.</p>
+    <button id="play">Play</button>
+    <div id="more"></div>
+  </div>
+  <div id="say" role="status" hidden></div>
+</div>
+<script src="journey.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const game = window.journey.com.davidsnake.game.web;
+const FILES = window.FILES || null;                     // everything inlined (single-file build)
+const url = name => FILES ? FILES[name + '.png'] : name + '.png';
+const text = async name => FILES ? FILES[name] : (await fetch(name)).text();
+const params = new URLSearchParams(location.search);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+
+// ------------------------------------------------------------- the screen
+
+const stage = $('stage'), view = $('view');
+let W = 1, H = 1, turned = false;
+// a run keeps the shape it was started in; a new one takes the window's, within reason
+const shape = () => Math.min(2.4, Math.max(1.5, Math.max(innerWidth, innerHeight) / Math.min(innerWidth, innerHeight)));
+function fit(aspect) {
+  // held upright, the picture lies on its side: turn the phone
+  turned = innerHeight > innerWidth;
+  const w = turned ? innerHeight : innerWidth, h = turned ? innerWidth : innerHeight;
+  W = Math.min(w, h * aspect); H = W / aspect;
+  const x = (w - W) / 2, y = (h - H) / 2;
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  stage.style.transform = turned ? `translate(${innerWidth - y}px, ${x}px) rotate(90deg)` : `translate(${x}px, ${y}px)`;
+  const k = Math.min(devicePixelRatio || 1, 1080 / H, 2.7);
+  view.width = Math.round(W * k); view.height = Math.round(H * k);
+}
+const at = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+
+// ------------------------------------------------------------- the sounds
+
+let audio = null, out = null, muted = store.get('journey-mute') === '1';
+const buffers = {};
+function sound() {
+  if (audio) { audio.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = new AC();
+  out = audio.createGain(); out.gain.value = muted ? 0 : 0.55;
+  const calm = audio.createDynamicsCompressor();        // when many play at once
+  calm.threshold.value = -9; calm.ratio.value = 6; calm.attack.value = 0.003; calm.release.value = 0.12;
+  out.connect(calm); calm.connect(audio.destination);
+  const names = game.soundNames();
+  const next = () => {                                  // one at a time, so that the game doesn't stutter
+    const n = names.shift(); if (!n) return;
+    const a = game.soundSamples(n), b = audio.createBuffer(1, a.length, game.soundRate());
+    b.copyToChannel(a, 0); buffers[n] = b; setTimeout(next, 0);
+  };
+  next();
+}
+function play(list) {
+  if (!audio || muted) return;
+  for (const [name, volume, rate, delay] of list) {
+    const b = buffers[name]; if (!b || volume <= 0.01) continue;
+    const s = audio.createBufferSource(), g = audio.createGain();
+    s.buffer = b; s.playbackRate.value = rate; g.gain.value = volume;
+    s.connect(g); g.connect(out); s.start(audio.currentTime + delay);
+  }
+}
+function showMute() { $('waves').style.display = muted ? 'none' : ''; }
+
+// --------------------------------------------------------------- the runs
+
+let run = null, playing = false, paused = false, last = 0, files = null, best = +(store.get('journey-lamp') ?? -1), logs = [];
+
+function fresh(lamp) {
+  if (run && run.played) logs.push(run.log());
+  fit(shape());
+  const seed = params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0;
+  run = new game.Run(view, files.atlas, files.places, files.zones, url, seed, W / H, lamp, VERSION, new Date().toISOString().slice(0, 19), false);
+  window.run = run;
+}
+
+/** Starts a run at a lamp (-1: the beginning), or goes on with the paused one (null). */
+async function go(lamp) {
+  sound();
+  $('menu').hidden = true;
+  if (lamp !== null) { await full(); fresh(lamp); }
+  $('bar').hidden = false;
+  playing = true; paused = false; run.played = true; last = performance.now();
+}
+
+function menu(pause) {
+  playing = false; paused = pause;
+  run.cancel(performance.now());
+  $('menu').hidden = false; $('bar').hidden = true;
+  $('title').textContent = paused ? 'Paused' : "David's escape";
+  $('how').hidden = paused;
+  $('play').textContent = paused ? 'Go on' : 'Play';
+  $('play').onclick = () => go(paused ? null : -1);
+  const more = $('more'); more.textContent = '';
+  const add = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.onclick = f; more.append(b); return b; };
+  if (!paused && best >= 0) add('Continue', () => go(best));
+  if (paused) add('Back to the start', () => go(-1));
+  if (paused || logs.length) add('Copy the test log', async () => {
+    try { await navigator.clipboard.writeText([...logs, ...(run.played ? [run.log()] : [])].join('\n')); say('Copied. Paste it to Claude.'); } catch { say('Copying is not allowed here.'); }
+  });
+  const t = document.createElement('small'); t.textContent = 'For testing, jump to:'; more.append(t);
+  for (const [lamp, , title] of run.chapters()) add(title, () => go(lamp));
+}
+
+/** On a phone: the whole screen, lying down, where the browser allows it. */
+async function full() {
+  const root = document.documentElement;
+  if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement || !root.requestFullscreen) return;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    await Promise.race([root.requestFullscreen(), wait(700)]);
+    if (screen.orientation && screen.orientation.lock) await Promise.race([screen.orientation.lock('landscape'), wait(700)]);
+  } catch { }
+  await wait(120);                                      // the window's new size has arrived
+}
+
+let sayT = 0;
+function say(s) { $('say').textContent = s; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => $('say').hidden = true, 1800); }
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!run) return;
+  if (playing && run.ready()) {
+    const marks = run.marks;
+    play(run.frame(now - last));
+    if (run.marks > marks) say('Marked');
+    if (run.lamp > best) { best = run.lamp; store.set('journey-lamp', best); }
+    if (run.won > 9) { best = -1; store.set('journey-lamp', best); fresh(-1); menu(false); }
+  }
+  last = now;
+  run.draw();
+}
+
+// ----------------------------------------------------------- the controls
+
+// every finger goes to the game, which picks the one that steers (Fingers.kt)
+stage.addEventListener('pointerdown', e => {
+  if (e.target !== view || !playing) return;
+  e.preventDefault();
+  view.setPointerCapture(e.pointerId);
+  run.down(e.pointerId, e.timeStamp, ...at(e));
+});
+stage.addEventListener('pointermove', e => {
+  if (!playing) return;
+  const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const p of all.length ? all : [e]) run.move(e.pointerId, p.timeStamp, ...at(p));
+});
+stage.addEventListener('pointerup', e => { if (playing) run.up(e.pointerId, e.timeStamp, ...at(e)); });
+stage.addEventListener('pointercancel', e => { if (playing) run.cancel(e.timeStamp); });
+addEventListener('contextmenu', e => e.preventDefault());
+const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
+addEventListener('keydown', e => {
+  if (e.code in KEYS) { e.preventDefault(); if (playing && !e.repeat) run.key(KEYS[e.code]); }
+  else if (e.code === 'Escape' || e.code === 'KeyP') { if (playing) menu(true); else if (paused) go(null); }
+});
+$('mute').onclick = () => { muted = !muted; store.set('journey-mute', muted ? 1 : 0); if (out) out.gain.value = muted ? 0 : 0.55; showMute(); };
+$('pause').onclick = () => menu(true);
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) menu(true); });
+let fitT = 0;
+addEventListener('resize', () => {
+  if (!run) return;
+  fit(run.aspect);
+  if (!playing && !paused && Math.abs(shape() - run.aspect) > 0.01) { clearTimeout(fitT); fitT = setTimeout(() => { if (!playing && !paused) fresh(-1); }, 60); }
+});
+
+(async () => {
+  fit(shape()); showMute();
+  const list = (params.get('zones') || await text('zones.txt')).trim().split(/[\s,]+/);
+  const atlas = new Image(); atlas.src = url('atlas');
+  const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), atlas.decode()]);
+  files = { atlas, places, zones: zones.slice(0, list.length) };
+  window.show = log => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, url, log); };
+  const lamp = params.has('at') ? +params.get('at') : -1;
+  fresh(lamp);
+  if (params.has('go')) go(null); else menu(false);
+  requestAnimationFrame(frame);
+})();
+}
+</script>
+</body>
+</html>

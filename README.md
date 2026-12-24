@@ -23,7 +23,35 @@ Every later commit rebuilds the APK and refreshes the same `latest` release.
 The debug signing key is committed with the project, so new builds install
 straight over the old one — no uninstalling.
 
-## How to play
+## David's escape
+
+The journey (from v1.27): David starts in the king's music room without a
+tail. Five harps open the door, and the way leads on through the palace, the
+gardens, the desert, over the sea and further, with the view gliding along
+and Saul throwing his spears from beside the path.
+
+![The journey](docs/journey.png)
+
+Steering is the classic game's. Walls and edges only stop David. His tail is
+his health: a spear in the head costs three notes, and with none left he gets
+up again at the last lamp he lit. What he has opened stays open. Everything
+else is there to be found out: nothing is explained, and new things come one
+at a time.
+
+The *David's escape* button starts it. Its menu goes on from the last lamp,
+and for testing jumps straight to any part. Every run is recorded (the seed,
+every turn with its moment, the finger's strokes), so that it can be played
+again exactly; *Export runs* writes the runs to
+`Downloads/DavidSnake_Journey_v<version>_….txt`. A double tap marks a moment
+in the recording, for the player to point out something that just happened.
+
+The game is Kotlin without Android in it (`journey/`), so the same code runs
+in the app, in a browser and in the checks. `tools/journey/README.md` tells
+how the worlds are made and tested; `python3 tools/journey/build_web.py
+FOLDER` builds the page that plays it in a browser (`web/`), with swipes or
+the arrow keys.
+
+## The classic game
 
 Swipe anywhere to steer. A swipe is read relative to the way David is
 going: any clearly sideways move turns him that way, and a turn moves him
@@ -273,8 +301,8 @@ better in play.
 
 ## Project notes
 
-Plain Kotlin with zero dependencies: one Activity, a custom Canvas view,
-and all UI built in code (no layout XML). The game logic lives in
+Plain Kotlin with zero dependencies: two Activities, custom Canvas views,
+and all UI built in code (no layout XML). The classic game's logic lives in
 `GameEngine.kt`, a line-faithful port of the original's `Form1.cs`,
 `figure.cs`, `attaker.cs` and `math.cs`, preserving its tick structure
 (the snake steps every 4th tick and spears move every tick; a turn

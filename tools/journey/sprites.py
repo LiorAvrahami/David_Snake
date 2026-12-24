@@ -1,0 +1,493 @@
+"""The journey's small pictures, drawn in the way of the original sprites
+(flat colours, black one pixel outlines, 48 pixels to a cell), packed with
+the original ones into one atlas: app/src/main/assets/journey/atlas.png and
+atlas.txt (name x y w h). A sprite is drawn centred on its place."""
+import glob
+import importlib
+import math
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from worldlib import ASSETS, ROOT
+
+RES = os.path.join(ROOT, "app", "src", "main", "res", "drawable-nodpi")
+BLACK = (0, 0, 0, 255)
+COLORS = dict(red=(224, 60, 49), blue=(47, 107, 224), green=(47, 168, 79), yellow=(242, 194, 0),
+              purple=(154, 79, 208), orange=(240, 128, 32), teal=(32, 128, 128), white=(244, 244, 244))
+
+
+def shade(c, k):
+    """Darker (k < 1) or lighter (k > 1)."""
+    if k <= 1:
+        return tuple(int(v * k) for v in c[:3])
+    return tuple(int(v + (255 - v) * (k - 1)) for v in c[:3])
+
+
+class Pic:
+    """A small canvas; shapes get a black outline unless told otherwise."""
+
+    def __init__(self, w=48, h=48):
+        self.im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.im)
+        self.w, self.h = w, h
+
+    def disc(self, x, y, r, fill, line=BLACK):
+        self.d.ellipse([x - r, y - r, x + r, y + r], fill=fill, outline=line)
+        return self
+
+    def oval(self, x0, y0, x1, y1, fill, line=BLACK):
+        self.d.ellipse([x0, y0, x1, y1], fill=fill, outline=line)
+        return self
+
+    def box(self, x0, y0, x1, y1, fill, line=BLACK):
+        self.d.rectangle([x0, y0, x1, y1], fill=fill, outline=line)
+        return self
+
+    def poly(self, pts, fill, line=BLACK):
+        self.d.polygon(pts, fill=fill, outline=line)
+        return self
+
+    def line(self, pts, fill, width=1):
+        self.d.line(pts, fill=fill, width=width)
+        return self
+
+    def dot(self, x, y, fill):
+        self.d.point([(x, y)], fill=fill)
+        return self
+
+    def paste(self, other, x, y):
+        im = other.im if isinstance(other, Pic) else other
+        self.im.alpha_composite(im, (x, y))
+        return self
+
+    def outline(self, line=BLACK):
+        """A one pixel black line around everything drawn so far."""
+        a = np.array(self.im)
+        m = a[..., 3] > 0
+        g = np.zeros_like(m)
+        g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+        a[g & ~m] = line
+        self.im = Image.fromarray(a)
+        self.d = ImageDraw.Draw(self.im)
+        return self
+
+
+def star_points(x, y, r, inner, n=4, rot=0.0):
+    pts = []
+    for i in range(2 * n):
+        a = math.pi * i / n - math.pi / 2 + rot
+        k = r if i % 2 == 0 else inner
+        pts.append((x + math.cos(a) * k, y + math.sin(a) * k))
+    return pts
+
+
+def button(c, on):
+    p = Pic()
+    p.oval(4, 7, 43, 44, (120, 116, 108))            # the stone ring it sits in
+    p.oval(4, 4, 43, 41, (176, 172, 160))
+    p.oval(8, 8, 39, 37, (92, 88, 82))
+    if on:
+        p.oval(11, 12, 36, 35, shade(c, 0.62), None)
+        p.oval(13, 14, 34, 33, shade(c, 0.78), None)
+    else:
+        p.oval(10, 9, 37, 34, shade(c, 0.55))
+        p.oval(10, 5, 37, 29, c)
+        p.oval(14, 8, 24, 14, shade(c, 1.6), None)
+    return p.im
+
+
+def plate(c, on):
+    p = Pic()
+    if on:
+        p.box(3, 3, 44, 44, (96, 92, 86))
+        p.box(7, 7, 40, 40, shade((190, 184, 168), 0.8))
+        p.box(11, 11, 36, 36, shade(c, 1.25))
+        p.box(16, 16, 31, 31, shade((190, 184, 168), 0.8))
+    else:
+        p.box(3, 6, 44, 45, (110, 104, 96))
+        p.box(3, 2, 44, 41, (206, 200, 184))
+        p.box(8, 7, 39, 36, shade(c, 0.85))
+        p.box(13, 12, 34, 31, (206, 200, 184))
+        p.line([(4, 3), (43, 3)], (236, 232, 220)).line([(4, 3), (4, 40)], (236, 232, 220))
+    # four studs
+    for x, y in ((6, 5 if not on else 6), (41, 5 if not on else 6), (6, 38 if not on else 41), (41, 38 if not on else 41)):
+        p.dot(x, y, (60, 56, 50))
+    return p.im
+
+
+def gate(c):
+    """One cell of a gate that runs up and down."""
+    p = Pic()
+    w = (148, 98, 52)
+    p.d.rectangle([13, 0, 34, 47], fill=w)
+    p.d.rectangle([13, 0, 15, 47], fill=shade(w, 1.25))
+    p.d.rectangle([31, 0, 34, 47], fill=shade(w, 0.72))
+    p.line([(12, 0), (12, 47)], BLACK).line([(35, 0), (35, 47)], BLACK)
+    p.d.rectangle([20, 0, 27, 47], fill=c)
+    p.line([(19, 0), (19, 47)], BLACK).line([(28, 0), (28, 47)], BLACK)
+    for y in (6, 36):
+        p.d.rectangle([10, y, 37, y + 6], fill=(150, 150, 158), outline=BLACK)
+        p.dot(14, y + 3, BLACK).dot(33, y + 3, BLACK)
+    return p.im
+
+
+def door():
+    """One cell of the great doors with the sockets."""
+    p = Pic()
+    w = (122, 66, 34)
+    p.d.rectangle([5, 0, 42, 47], fill=w)
+    p.d.rectangle([5, 0, 8, 47], fill=(244, 206, 40))
+    p.d.rectangle([39, 0, 42, 47], fill=(214, 168, 24))
+    for x in (4, 9, 38, 43):
+        p.line([(x, 0), (x, 47)], BLACK)
+    for y in (0, 16, 32):
+        p.line([(10, y), (37, y)], shade(w, 0.7))
+    return p.im
+
+
+def tiny_note(c, line=BLACK, s=1.0):
+    p = Pic(int(22 * s), int(26 * s))
+    f = lambda *v: [int(round(a * s)) for a in v]
+    p.d.rectangle(f(9, 3, 12, 19), fill=c)
+    p.d.polygon([tuple(f(9, 2)), tuple(f(20, 3)), tuple(f(20, 9)), tuple(f(12, 9))], fill=c)
+    p.d.ellipse(f(2, 15, 12, 23), fill=c)
+    return p.outline(line) if line else p
+
+
+def socket(on):
+    p = Pic(30, 30)
+    if on:
+        p.disc(14, 14, 13, (255, 232, 120, 110), None)
+        p.paste(tiny_note((255, 226, 40)), 4, 2)
+    else:
+        p.paste(tiny_note((52, 26, 14), (92, 50, 26, 255)), 4, 2)
+    return p.im
+
+
+def gem(c, on):
+    p = Pic(26, 26)
+    if on:
+        p.disc(12, 12, 12, (*shade(c, 1.4), 110), None)
+    p.poly([(12, 3), (21, 12), (12, 21), (3, 12)], shade(c, 1.35) if on else shade(c, 0.6))
+    p.line([(8, 11), (12, 7)], (255, 255, 255, 255) if on else shade(c, 0.95))
+    return p.im
+
+
+def plank():
+    """A cell of a bridge that runs left to right."""
+    p = Pic()
+    for i in range(3):
+        w = [(176, 122, 66), (164, 112, 60), (186, 132, 74)][i]
+        p.d.rectangle([i * 16, 1, i * 16 + 14, 46], fill=w)
+        p.line([(i * 16 + 2, 1), (i * 16 + 2, 46)], shade(w, 1.25))
+        p.line([(i * 16 + 15, 0), (i * 16 + 15, 47)], BLACK)
+        p.dot(i * 16 + 7, 5, BLACK).dot(i * 16 + 7, 42, BLACK)
+    p.line([(0, 0), (47, 0)], BLACK).line([(0, 47), (47, 47)], BLACK)
+    return p.im
+
+
+def rail():
+    p = Pic(48, 10)
+    p.d.rectangle([0, 3, 47, 5], fill=(206, 170, 104))
+    p.line([(0, 2), (47, 2)], BLACK).line([(0, 6), (47, 6)], BLACK)
+    p.disc(23, 4, 4, (120, 76, 38))
+    return p.im
+
+
+def lamp(frame):
+    """The checkpoint: an oil lamp in a floor medallion; frame -1 is unlit."""
+    p = Pic()
+    on = frame >= 0
+    p.disc(23, 23, 21, (214, 196, 150) if on else (150, 142, 128))
+    p.disc(23, 23, 17, (120, 72, 40) if on else (112, 104, 94))
+    # the lamp, side view: a boat shaped bowl with a handle
+    bowl = (226, 172, 60) if on else (150, 128, 96)
+    p.poly([(11, 27), (31, 27), (38, 23), (35, 31), (28, 36), (16, 36), (11, 31)], bowl)
+    p.oval(7, 25, 13, 32, None)
+    if on:
+        h = [13, 15, 11][frame]
+        sway = [0, 1, -1][frame]
+        p.poly([(33, 24), (37 + sway, 24 - h), (40, 24)], (255, 150, 20))
+        p.poly([(35, 23), (37 + sway, 24 - h // 2), (39, 23)], (255, 238, 120), None)
+    return p.im
+
+
+def portal(c):
+    n = 84
+    y, x = np.mgrid[0:n, 0:n]
+    dx, dy = x - n / 2 + 0.5, y - n / 2 + 0.5
+    r = np.hypot(dx, dy)
+    a = np.arctan2(dy, dx)
+    k = np.sin(3 * a + r * 0.28)
+    out = np.zeros((n, n, 4), np.uint8)
+    cols = [shade(c, 0.45), c, shade(c, 1.5)]
+    idx = np.where(k > 0.45, 2, np.where(k > -0.35, 1, 0))
+    for i, q in enumerate(cols):
+        out[idx == i, :3] = q
+    out[r < 7, :3] = (255, 255, 255)
+    out[..., 3] = np.where(r < 34, 255, 0)
+    im = Image.fromarray(out)
+    d = ImageDraw.Draw(im)
+    d.ellipse([7, 7, n - 8, n - 8], outline=BLACK)
+    d.ellipse([6, 6, n - 7, n - 7], outline=(*shade(c, 1.4), 255))
+    d.ellipse([5, 5, n - 6, n - 6], outline=BLACK)
+    return im
+
+
+def sheep(step):
+    """From above, facing up."""
+    p = Pic()
+    leg = (50, 46, 50)
+    s = 3 if step else 0
+    for x, y in ((13, 14 - s), (33, 14 + s), (13, 36 + s), (33, 36 - s)):
+        p.oval(x - 3, y - 4, x + 3, y + 4, leg)
+    wool = (246, 244, 236)
+    q = Pic()
+    for x, y, r in ((23, 27, 13), (15, 21, 7), (31, 21, 7), (13, 29, 7), (33, 29, 7), (17, 37, 7), (29, 37, 7), (23, 40, 6), (23, 17, 7)):
+        q.d.ellipse([x - r, y - r, x + r, y + r], fill=wool)
+    q.outline()
+    for x, y in ((18, 26), (27, 24), (23, 33), (30, 32), (15, 32)):
+        q.d.arc([x - 4, y - 3, x + 4, y + 4], 200, 340, fill=(186, 182, 172))
+    p.paste(q, 0, 0)
+    p.oval(12, 8, 18, 13, (70, 62, 66)).oval(28, 8, 34, 13, (70, 62, 66))      # ears
+    p.oval(17, 2, 29, 17, (90, 80, 84))                                        # face
+    p.dot(20, 8, (255, 255, 255)).dot(26, 8, (255, 255, 255))
+    p.d.ellipse([18, 13, 28, 20], fill=wool)
+    return p.im
+
+
+def gong(c, on):
+    p = Pic()
+    p.box(3, 3, 8, 45, (150, 96, 50)).box(38, 3, 43, 45, (150, 96, 50)).box(1, 2, 45, 8, (172, 114, 60))
+    p.line([(16, 8), (18, 13)], BLACK).line([(30, 8), (28, 13)], BLACK)
+    g = (255, 214, 60) if on else (214, 160, 40)
+    p.disc(23, 27, 15, g)
+    p.disc(23, 27, 10, c if on else shade(c, 0.75))
+    p.disc(23, 27, 5, g)
+    p.line([(13, 20), (18, 16)], (255, 250, 200))
+    return p.im
+
+
+def rope(cut):
+    p = Pic()
+    r = (201, 166, 107)
+    if not cut:
+        p.d.rectangle([0, 21, 47, 26], fill=r)
+        p.line([(0, 20), (47, 20)], BLACK).line([(0, 27), (47, 27)], BLACK)
+        for x in range(2, 48, 6):
+            p.line([(x, 26), (x + 4, 21)], shade(r, 0.65))
+    else:
+        for x0, x1 in ((0, 14), (34, 47)):
+            p.d.rectangle([x0, 21, x1, 26], fill=r)
+            p.line([(x0, 20), (x1, 20)], BLACK).line([(x0, 27), (x1, 27)], BLACK)
+        for k in (-3, 0, 3):
+            p.line([(14, 23), (19, 23 + 2 * k)], shade(r, 0.65)).line([(34, 23), (29, 23 - 2 * k)], shade(r, 0.65))
+    return p.im
+
+
+def star(on):
+    p = Pic(56, 56)
+    if on:
+        p.disc(27, 27, 25, (255, 240, 150, 60), None).disc(27, 27, 17, (255, 240, 150, 90), None)
+        p.poly(star_points(27, 27, 23, 7), (255, 236, 90))
+        p.poly(star_points(27, 27, 11, 4), (255, 255, 255), None)
+    else:
+        p.poly(star_points(27, 27, 19, 6), (70, 80, 130), (150, 164, 220, 255))
+    return p.im
+
+
+def spark():
+    p = Pic(16, 16)
+    p.poly(star_points(7.5, 7.5, 7, 2), (255, 240, 60), None)
+    return p.im
+
+
+def crown():
+    p = Pic()
+    y = (255, 216, 0)
+    p.poly([(5, 38), (2, 14), (13, 24), (23, 6), (33, 24), (44, 14), (41, 38)], y)
+    p.box(5, 34, 41, 41, (232, 186, 0))
+    for x, yy in ((2, 12), (23, 5), (44, 12)):
+        p.disc(x if x > 2 else 3, yy, 3, (255, 240, 120))
+    p.poly([(23, 34), (27, 38), (23, 42), (19, 38)], (224, 60, 49))
+    p.disc(12, 37, 2, (47, 107, 224)).disc(34, 37, 2, (47, 107, 224))
+    p.line([(9, 30), (7, 20)], (255, 250, 190))
+    return p.im
+
+
+def water(i):
+    p = Pic()
+    p.d.rectangle([0, 0, 47, 47], fill=(58, 140, 206))
+    for k in range(3):
+        x = (8 + 17 * k + 5 * i) % 48
+        y = 8 + 15 * k
+        p.d.arc([x - 7, y - 3, x + 1, y + 4], 200, 340, fill=(150, 208, 240))
+        p.d.arc([x + 1, y - 3, x + 9, y + 4], 200, 340, fill=(150, 208, 240))
+    return p.im
+
+
+def foam(i):
+    p = Pic()
+    rng = np.random.default_rng(5 + i)
+    for _ in range(12):
+        x, y = rng.integers(2, 46, 2)
+        r = int(rng.integers(3, 8))
+        p.disc(int(x), int(y), r, (240, 250, 255, 220), None)
+    return p.im
+
+
+# ------------------------------------------------------- Saul's disguises
+
+def bush():
+    """The bush Saul hides behind, in front of him (he faces up)."""
+    p = Pic(72, 72)
+    g = (58, 140, 62)
+    q = Pic(72, 72)
+    for x, y, r in ((18, 24, 9), (54, 24, 9), (28, 17, 9), (44, 17, 9), (36, 15, 9)):
+        q.d.ellipse([x - r, y - r, x + r, y + r], fill=g)
+    q.outline()
+    for x, y in ((20, 22), (30, 14), (42, 16), (52, 22), (36, 18)):
+        q.d.arc([x - 4, y - 3, x + 3, y + 3], 180, 320, fill=shade(g, 1.4))
+    p.paste(q, 0, 0)
+    for x, y in ((25, 20), (47, 21)):
+        p.disc(x, y, 2, (240, 90, 120))
+    return p.im
+
+
+def camel():
+    """From above, facing up, under Saul."""
+    p = Pic(72, 96)
+    c = (206, 156, 92)
+    p.oval(20, 30, 51, 88, c)
+    p.oval(28, 22, 43, 44, c, None)
+    p.poly([(29, 34), (31, 12), (40, 12), (42, 34)], c, None)
+    p.oval(28, 2, 43, 22, c)
+    p.line([(30, 20), (29, 34)], BLACK).line([(41, 20), (42, 34)], BLACK)
+    p.dot(32, 9, BLACK).dot(39, 9, BLACK)
+    p.box(22, 40, 49, 66, (190, 50, 50))
+    p.line([(24, 44), (47, 44)], (250, 214, 90)).line([(24, 62), (47, 62)], (250, 214, 90))
+    p.line([(35, 88), (37, 94)], BLACK, 2)
+    return p.im
+
+
+def boat():
+    p = Pic(84, 84)
+    w = (164, 104, 54)
+    p.poly([(41, 3), (62, 26), (64, 60), (54, 79), (28, 79), (18, 60), (20, 26)], w)
+    p.poly([(41, 11), (56, 29), (58, 58), (50, 72), (32, 72), (24, 58), (26, 29)], shade(w, 0.65))
+    p.box(24, 58, 58, 64, shade(w, 1.2)).box(25, 28, 57, 32, shade(w, 1.2))
+    return p.im
+
+
+def cloud():
+    p = Pic(96, 84)
+    for x, y, r in ((26, 48, 17), (70, 48, 17), (48, 36, 20), (48, 54, 20), (34, 34, 14), (62, 34, 14)):
+        p.d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255))
+    p.outline((120, 150, 190, 255))
+    return p.im
+
+
+def saucer():
+    p = Pic(96, 96)
+    p.disc(47, 47, 40, (150, 158, 176))
+    p.disc(47, 47, 31, (110, 118, 140))
+    for i in range(8):
+        a = i * math.pi / 4
+        p.disc(47 + 35 * math.cos(a), 47 + 35 * math.sin(a), 3, (255, 90, 90) if i % 2 else (120, 240, 160))
+    return p.im
+
+
+def helmet():
+    p = Pic(64, 64)
+    p.disc(31, 34, 23, (180, 220, 255, 90))
+    p.d.arc([14, 17, 48, 50], 190, 250, fill=(255, 255, 255, 230), width=3)
+    return p.im
+
+
+def originals():
+    names = dict(david="davide", saul_steady="attacker_steady", saul_throw="attacker_throw",
+                 harp0="harp1", harp1="harp2", harp2="harp3", note0="note1", note1="note2", note2="note3",
+                 spear="spear", spear_stuck="spear_stuck")
+    return {k: Image.open(os.path.join(RES, v + ".png")).convert("RGBA") for k, v in names.items()}
+
+
+def everything():
+    s = originals()
+    for n, c in COLORS.items():
+        for on in (0, 1):
+            s[f"button_{n}_{on}"] = button(c, on)
+            s[f"plate_{n}_{on}"] = plate(c, on)
+            s[f"gem_{n}_{on}"] = gem(c, on)
+            s[f"gong_{n}_{on}"] = gong(c, on)
+        s[f"gate_{n}"] = gate(c)
+        s[f"portal_{n}"] = portal(c)
+    s["door"] = door()
+    s["socket_off"], s["socket_on"] = socket(0), socket(1)
+    s["plank"], s["rail"] = plank(), rail()
+    s["lamp_off"] = lamp(-1)
+    for i in range(3):
+        s[f"lamp_on{i}"] = lamp(i)
+        s[f"water{i}"] = water(i)
+        s[f"foam{i}"] = foam(i)
+    s["sheep0"], s["sheep1"] = sheep(0), sheep(1)
+    s["rope"], s["rope_cut"] = rope(0), rope(1)
+    s["star_off"], s["star_on"] = star(0), star(1)
+    s["spark"], s["crown"] = spark(), crown()
+    s["note_small"] = tiny_note((32, 128, 128)).im
+    # Saul's costumes: what is drawn under him and over him ("plain" has neither)
+    s["over_bush"] = bush()
+    s["under_camel"] = camel()
+    s["under_boat"] = boat()
+    s["under_cloud"] = cloud()
+    s["under_ufo"], s["over_ufo"] = saucer(), helmet()
+    s["helmet"] = helmet()
+    # each zone's own: art_<zone>.py has sprites() -> {name: picture}
+    here = os.path.dirname(os.path.abspath(__file__))
+    for f in sorted(glob.glob(os.path.join(here, "art_*.py"))):
+        try:
+            mod = importlib.import_module(os.path.basename(f)[:-3])
+            s.update({k: (v.im if isinstance(v, Pic) else v) for k, v in mod.sprites().items()})
+        except Exception as e:      # another zone's art must not stop this one
+            print("SKIPPED", os.path.basename(f), repr(e))
+    return s
+
+
+def pack(sprites, width=2048):
+    """Shelves, tallest first, two clear pixels around each picture."""
+    items = sorted(sprites.items(), key=lambda kv: (-kv[1].size[1], kv[0]))
+    x = y = shelf = 0
+    place = {}
+    for name, im in items:
+        w, h = im.size
+        if x + w + 2 > width:
+            x, y, shelf = 0, y + shelf, 0
+        place[name] = (x + 1, y + 1, w, h)
+        x += w + 2
+        shelf = max(shelf, h + 2)
+    atlas = Image.new("RGBA", (width, y + shelf), (0, 0, 0, 0))
+    for name, im in items:
+        atlas.paste(im, place[name][:2])
+    return atlas, place
+
+
+def save(extra=None):
+    s = everything()
+    s.update(extra or {})
+    atlas, place = pack(s)
+    os.makedirs(ASSETS, exist_ok=True)
+    # whole files at once: somebody may be reading them
+    tmp = os.path.join(ASSETS, f"tmp{os.getpid()}.")
+    atlas.save(tmp + "png", optimize=True)
+    with open(tmp + "txt", "w") as f:
+        for name in sorted(place):
+            f.write(name + " " + " ".join(map(str, place[name])) + "\n")
+    os.replace(tmp + "png", os.path.join(ASSETS, "atlas.png"))
+    os.replace(tmp + "txt", os.path.join(ASSETS, "atlas.txt"))
+    return s, atlas
+
+
+if __name__ == "__main__":
+    s, atlas = save()
+    print(len(s), "sprites,", atlas.size)

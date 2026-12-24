@@ -12,6 +12,9 @@ interface GameInfo {
     val hasTail: Boolean
     /** Free cells straight ahead of the head in a direction. */
     fun room(dir: Int): Int
+    /** The game keeps a turn that can't be made yet until it can be (the
+     *  journey's corridors); else a turn toward a blocked side is no turn. */
+    val keepsTurns: Boolean get() = false
 }
 
 /** One command for the engine: a screen direction plus why it fired. */
@@ -555,7 +558,7 @@ class LearnedRecognizer(
                 a = if (side > 0) 1 else 2
             }
         }
-        if (a == 1 && g.room(right) == 0 || a == 2 && g.room(left) == 0) {
+        if (!g.keepsTurns && (a == 1 && g.room(right) == 0 || a == 2 && g.room(left) == 0)) {
             // no way there: a swipe back that begins at a wall (or along his
             // tail) starts its U-turn on the other side; else nothing is
             // turned, and the question stays open for the next sample

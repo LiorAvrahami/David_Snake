@@ -1,0 +1,227 @@
+// The journey in a browser: the shared game (app/.../journey) drawn on a
+// canvas. index.html loads the files, runs the clock and plays the sounds.
+@file:OptIn(ExperimentalJsExport::class)
+
+package com.davidsnake.game.web
+
+import com.davidsnake.game.Fingers
+import com.davidsnake.game.journey.Event
+import com.davidsnake.game.journey.Gfx
+import com.davidsnake.game.journey.JourneyGame
+import com.davidsnake.game.journey.JourneySession
+import com.davidsnake.game.journey.Replay
+import com.davidsnake.game.journey.Scene
+import com.davidsnake.game.journey.Sounds
+import kotlin.math.PI
+
+private fun css(c: Int): String {
+    val a = (c ushr 24) / 255.0
+    return "rgba(${(c ushr 16) and 255},${(c ushr 8) and 255},${c and 255},$a)"
+}
+
+/** Canvas and images come as plain JavaScript objects, so no DOM library is needed. */
+private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val url: (String) -> String) : Gfx {
+    private val place = HashMap<String, DoubleArray>()
+    private val slices = HashMap<Int, dynamic>()
+    lateinit var sliceName: (Int) -> String?
+
+    init {
+        for (line in places.split('\n')) {
+            val w = line.trim().split(' ')
+            if (w.size == 5) place[w[0]] = DoubleArray(4) { w[it + 1].toDouble() }
+        }
+    }
+
+    override fun save() { c.save() }
+    override fun restore() { c.restore() }
+    override fun move(x: Float, y: Float) { c.translate(x, y) }
+    override fun turn(degrees: Float) { c.rotate(degrees * PI / 180) }
+    override fun scale(x: Float, y: Float) { c.scale(x, y) }
+    override fun clip(x: Float, y: Float, w: Float, h: Float) {
+        c.beginPath(); c.rect(x, y, w, h); c.clip()
+    }
+    override fun alpha(a: Float) { c.globalAlpha = a }
+
+    override fun sprite(name: String, x: Float, y: Float) {
+        val p = place[name] ?: return
+        c.drawImage(atlas, p[0], p[1], p[2], p[3], x - p[2] / 2, y - p[3] / 2, p[2], p[3])
+    }
+
+    private fun load(i: Int): dynamic {
+        if (i in slices) return slices[i]
+        val name = sliceName(i) ?: return null
+        val im = js("new Image()")
+        im.src = url(name)
+        slices[i] = im
+        return im
+    }
+
+    private fun loaded(im: dynamic): Boolean = im != null && im.complete == true && im.naturalWidth > 0
+
+    override fun slice(i: Int, x: Float): Boolean {
+        val im = load(i)
+        if (!loaded(im)) return false
+        c.drawImage(im, x, 0)
+        return true
+    }
+
+    /** Keeps the slices from [a] to [b] at hand and lets the far ones go. */
+    fun keep(a: Int, b: Int) {
+        for (i in a..b) load(i)
+        for (i in slices.keys.toList()) if (i < a - 1 || i > b + 1) slices.remove(i)
+    }
+
+    fun ready(a: Int, b: Int): Boolean = (a..b).all { i -> sliceName(i) == null || loaded(slices[i]) }
+
+    override fun box(x: Float, y: Float, w: Float, h: Float, color: Int) {
+        c.fillStyle = css(color); c.fillRect(x, y, w, h)
+    }
+    override fun disc(x: Float, y: Float, r: Float, color: Int) {
+        c.fillStyle = css(color); c.beginPath(); c.arc(x, y, r, 0, 2 * PI); c.fill()
+    }
+    override fun ring(x: Float, y: Float, r: Float, width: Float, color: Int) {
+        c.strokeStyle = css(color); c.lineWidth = width
+        c.beginPath(); c.arc(x, y, r, 0, 2 * PI); c.stroke()
+    }
+    override fun line(x0: Float, y0: Float, x1: Float, y1: Float, width: Float, color: Int) {
+        c.strokeStyle = css(color); c.lineWidth = width
+        c.lineCap = "round"
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke()
+    }
+    override fun text(s: String, x: Float, y: Float, size: Float, color: Int, align: Int) {
+        c.fillStyle = css(color)
+        c.font = "700 ${size}px \"Trebuchet MS\", \"Segoe UI\", system-ui, sans-serif"
+        c.textAlign = if (align < 0) "left" else if (align > 0) "right" else "center"
+        c.fillText(s, x, y)
+    }
+    override fun night(x: Float, y: Float, r: Float, strength: Float, at: FloatArray?) {
+        val far = 4000.0
+        val g = c.createRadialGradient(x, y, r * 0.55, x, y, maxOf(r.toDouble(), 0.01))
+        g.addColorStop(0.0, "rgba(6,6,20,0)")
+        g.addColorStop(0.6, "rgba(6,6,20,${strength * 0.55})")
+        g.addColorStop(1.0, "rgba(6,6,20,$strength)")
+        c.fillStyle = g
+        if (at == null) {
+            c.fillRect(x - far, y - far, 2 * far, 2 * far)
+            return
+        }
+        c.beginPath()
+        for (i in at.indices step 4) c.rect(at[i], at[i + 1], at[i + 2], at[i + 3])
+        c.fill()
+    }
+}
+
+/** Plays a log again (?replay=... in the checks): the picture at any tick. */
+@JsExport
+class Show(private val canvas: dynamic, atlas: dynamic, places: String, private val zones: Array<String>, url: (String) -> String,
+           private val log: String) {
+    private val replay = Replay(zones.toList(), log.split('\n'))
+    private val game = replay.game
+    private val scene = Scene(game)
+    private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also { it.sliceName = { i -> game.map.sliceName(i) } }
+    val end: Int = replay.end
+
+    fun to(tick: Int) {
+        while (game.now < tick) {
+            replay.tick()
+            for (e in game.events) scene.happened(e)
+            game.events.clear()
+            scene.step(JourneyGame.TICK_MS / 1000.0)
+        }
+    }
+
+    fun ready(): Boolean {
+        val a = game.camera.left(1.0)
+        val i0 = kotlin.math.floor((a + 0.5) / Scene.SLICE).toInt().coerceAtLeast(0)
+        val i1 = kotlin.math.floor((a + 0.5 + game.viewW) / Scene.SLICE).toInt()
+        gfx.keep(i0, i1)
+        return gfx.ready(i0, i1)
+    }
+
+    fun draw() = scene.draw(gfx, (canvas.width as Number).toFloat(), (canvas.height as Number).toFloat(), 1.0)
+    /** When something happened (an [Event]'s kind), in seconds. */
+    fun times(kind: String): Array<Double> {
+        val r = Replay(zones.toList(), log.split('\n'))
+        val at = ArrayList<Double>()
+        while (r.game.now < r.end) {
+            r.tick()
+            if (r.game.events.any { it.kind == kind }) at.add(r.game.now * JourneyGame.TICK_MS / 1000.0)
+            r.game.events.clear()
+        }
+        return at.toTypedArray()
+    }
+
+    fun state(): String = "${game.state} ${game.ox},${game.oy} notes ${game.notes}"
+}
+
+/** One run, as index.html sees it. */
+@JsExport
+class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Array<String>,
+          url: (String) -> String, seed: Int, aspect: Double, at: Int, version: String, wall: String, hebrew: Boolean) {
+    private val lines = ArrayList<String>()
+    private val run = JourneySession(zones.toList(), seed, aspect, at, version, wall) { lines.add(it) }
+    private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also {
+        it.sliceName = { i -> run.game.map.sliceName(i) }
+    }
+    private val heard = ArrayList<Sounds.Play>()
+
+    init { run.scene.hebrew = hebrew }
+
+    /** Runs [ms] of the game; what is to be heard, as name, volume, rate, delay. */
+    fun frame(ms: Double): Array<Array<Any>> {
+        heard.clear()
+        run.frame(ms) { e: Event -> heard.addAll(Sounds.of(e, run.game.distance(e.x, e.y))) }
+        return heard.map { arrayOf<Any>(it.name, it.volume, it.rate, it.delay) }.toTypedArray()
+    }
+
+    fun draw() {
+        val a = run.game.camera.left(1.0)
+        val i0 = kotlin.math.floor((a + 0.5) / Scene.SLICE).toInt()
+        val i1 = kotlin.math.floor((a + 0.5 + run.game.viewW) / Scene.SLICE).toInt()
+        gfx.keep(maxOf(0, i0 - 1), i1 + 1)
+        run.scene.draw(gfx, (canvas.width as Number).toFloat(), (canvas.height as Number).toFloat(), run.part)
+    }
+
+    /** The scenery in view has been loaded. */
+    fun ready(): Boolean {
+        val a = run.game.camera.left(1.0)
+        return gfx.ready(kotlin.math.floor((a + 0.5) / Scene.SLICE).toInt().coerceAtLeast(0),
+            kotlin.math.floor((a + 0.5 + run.game.viewW) / Scene.SLICE).toInt())
+    }
+
+    private val fingers = Fingers(
+        { t, x, y -> run.down(t, x, y) },
+        { t, x, y -> run.move(t, x, y) },
+        { t, how, x, y -> run.up(t, x, y, how != "up") }
+    )
+    fun down(id: Int, t: Double, x: Double, y: Double) = fingers.down(id, t.toLong(), x.toFloat(), y.toFloat())
+    fun move(id: Int, t: Double, x: Double, y: Double) = fingers.move(id, t.toLong(), x.toFloat(), y.toFloat())
+    fun up(id: Int, t: Double, x: Double, y: Double) = fingers.up(id, t.toLong(), x.toFloat(), y.toFloat())
+    /** Every finger is gone (the game is paused, or the browser took over). */
+    fun cancel(t: Double) = fingers.cancel(t.toLong())
+    fun key(d: Int) = run.turn(d, "key")
+    fun end(why: String) = run.end(why)
+
+    val marks: Int get() = run.marks
+    /** Seconds since he won, or -1. */
+    val won: Double get() = if (run.game.state == JourneyGame.State.WON) (run.game.now - run.game.wonAt) * JourneyGame.TICK_MS / 1000.0 else -1.0
+    val aspect: Double get() = run.game.viewW / run.game.viewH
+    /** The furthest lamp lit, or -1. */
+    val lamp: Int get() = run.game.lamp?.order ?: -1
+    /** The first lamp of each zone: its number, and its zone's name and titles. */
+    fun chapters(): Array<Array<Any>> =
+        run.chapters.map { (lamp, z) -> arrayOf<Any>(lamp, z.name, z.titleEn, z.titleHe) }.toTypedArray()
+
+    fun log(): String = lines.joinToString("\n")
+
+    /** For the checks: where things are. */
+    fun peek(): Array<Double> = arrayOf(run.game.headX, run.game.headY, run.game.notes.toDouble(), run.game.now.toDouble(),
+        run.game.camera.left(1.0), run.game.camera.top(1.0), run.game.viewW, run.game.viewH)
+
+    /** For the checks: runs [n] ticks at once. */
+    fun skip(n: Int) { repeat(n) { run.frame(JourneyGame.TICK_MS.toDouble()) {} } }
+}
+
+@JsExport fun soundNames(): Array<String> = Sounds.NAMES.toTypedArray()
+@JsExport fun soundRate(): Int = Sounds.RATE
+@JsExport fun soundSamples(name: String): FloatArray = Sounds.samples(name)      // a Float32Array there
