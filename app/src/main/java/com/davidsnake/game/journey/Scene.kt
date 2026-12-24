@@ -262,7 +262,7 @@ class Scene(private val g: JourneyGame) {
         if (nightNow > 0.01) {
             c.night(px(lerp(g.prevHeadX, g.headX, f)), px(lerp(g.prevHeadY, g.headY, f)), (3.9 * CELL).toFloat(), (nightNow * 0.94).toFloat())
             for (h in g.harps) if (!h.taken) drawHarp(c, h, 0.75 * nightNow)
-            for (a in g.lamps) if (a.lit) drawLamp(c, a)
+            for (a in g.lamps) if (a.lit && g.burns(a)) drawLamp(c, a)
         }
         for (a in g.towers) drawTower(c, a)
         for (a in g.sauls) drawSaul(c, a)

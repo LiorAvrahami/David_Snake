@@ -683,7 +683,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     }
 
     /** The lamp he gets up at: the furthest one lit. */
-    val lamp: Lamp? get() = lamps.lastOrNull { it.lit }
+    val lamp: Lamp? get() = lamps.lastOrNull { it.lit && burns(it) }
     /** ... but the sea washes him back to where he set out. */
     private var ashore: Lamp? = null
 
