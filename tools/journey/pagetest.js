@@ -24,12 +24,14 @@ const expect = (name, want, got) => {
 const DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }, NAMES = ['up', 'right', 'down', 'left'];
 
 /** A page of the game in a window of [w] x [h], with what the tests need.
- *  [before] sees the page before the game is loaded. */
+ *  [before] sees the page before the game is loaded. Its walls only stop
+ *  David, or on a slow computer he would fall before the next swipe comes. */
 async function open(b, w, h, touch, before = null) {
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2.625 : 1, permissions: ['clipboard-read', 'clipboard-write'] });
   const p = await c.newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', e => { failed++; console.log('FAIL page error:', e.message); });
+  await p.addInitScript(() => { try { if (localStorage.getItem('journey-set') === null) localStorage.setItem('journey-set', 'wall=3'); } catch { } });
   if (before) await before(p);
   else p.on('console', m => { if (m.type() === 'error') { failed++; console.log('FAIL console:', m.text()); } });
   await p.goto(`http://localhost:${srv.address().port}/?seed=3`);
