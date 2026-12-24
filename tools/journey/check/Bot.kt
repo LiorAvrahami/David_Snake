@@ -192,7 +192,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             if (step > far) { far = step; again = 0 }
         }
         // nothing moves for half a minute (too few notes, say): the round from the last lamp once more
-        if (g.now - stepSince > 6000 && again < 2) g.lamp?.let { from(it); again++ }
+        if (g.now - stepSince > 6000 && again < 5) g.lamp?.let { from(it); again++ }
         val here = g.oy * w + g.ox
         if (turnCell >= 0 && g.now >= turnAt) {
             turn(turnDir)
