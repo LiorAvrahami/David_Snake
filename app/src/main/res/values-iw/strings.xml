@@ -28,4 +28,7 @@
     <string name="export_runs">ייצוא ריצות</string>
     <string name="jump_to">לבדיקה, קפיצה אל:</string>
     <string name="sound">צליל</string>
+    <string name="camera_rules">מצלמה וחוקים</string>
+    <string name="done">סיום</string>
+    <string name="as_it_was">כמו שהיה</string>
 </resources>

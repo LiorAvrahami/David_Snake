@@ -124,6 +124,11 @@ object Sounds {
             "harp" -> strum((e.n - 1).mod(7) - 1, intArrayOf(0, 2, 4), 0.07, 0.75)
             "socket" -> listOf(Play("bell", 0.4, 0.6 * tone(e.n - 1)))
             "button" -> listOf(Play("click", 1.0), Play("wood", 0.5, 1.4))
+            "buttonUp" -> listOf(Play("click", 0.8 * max(0.3, near), 0.6))
+            // tick, tock; in the last seconds twice as fast, and louder
+            "clock" -> listOf(Play("wood", if (e.n <= 6) 0.55 else 0.3, if (e.n <= 6) (if (e.n % 2 == 0) 1.9 else 1.7) else if (e.n % 4 == 0) 1.45 else 1.25))
+            "passed" -> strum(2, intArrayOf(0, 2, 4), 0.06, 0.45)
+            "bump" -> listOf(Play("thud", 1.0, 0.9), Play("wood", 0.8, 0.7)) + if (e.n > 0) strum(6, intArrayOf(0, -1, -2, -4), 0.05, 0.6) else emptyList()
             "plateOn" -> listOf(Play("click", 0.9 * near, 0.8))
             "plateOff" -> listOf(Play("click", 0.7 * near, 0.62))
             "gateOpen" -> if (e.tag == "gold") listOf(Play("rumble", 1.0, 0.8, 0.05)) + strum(0, intArrayOf(0, 2, 4, 7, 9), 0.09, 0.8)

@@ -51,6 +51,7 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => s.draw());
     shots.push([t, await p.evaluate(() => s.state()), (await p.locator('#view').screenshot()).toString('base64')]);
   }
+  if (!shots.length) { console.log('nothing to film'); await b.close(); srv.close(); return; }
   const rows = Math.ceil(shots.length / cols);
   const q = await b.newPage({ viewport: { width: cols * W, height: rows * H } });
   await q.setContent(`<body style="margin:0;background:#222;display:grid;grid-template-columns:repeat(${cols},${W}px)">` + shots.map(([t, st, d]) =>

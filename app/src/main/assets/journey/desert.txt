@@ -51,8 +51,8 @@ harp 15 32
 harp 20 23
 harp 13 10
 attack 8 0 30 35 every=1.8 max=1 lead=3-5 along=0.3 first=1
-lamp 18 4 R
-button red31 30 9
+post 18 4 R
+button red31 30 9 hold=4
 bridge red31 26 13 29 16 D
 wire red31 30,9 28,9 28,13
 way 25 6
@@ -68,7 +68,7 @@ harp 30 30
 harp 37 32
 harp 42 22
 attack 26 22 45 34 every=2.0 max=1 burst=2 lead=4-5 along=0.3 first=1.2
-lamp 42 16 U
+post 42 16 U
 way 51 10
 stay 51 10 orange32
 way 53 12
@@ -80,7 +80,7 @@ gate orange32 52 14 54 14
 wire orange32 40,10 53,10 53,14
 attack 40 5 60 20 every=0
 frame 41 7 58 13 49.2 12.6
-lamp 53 18 D
+post 53 18 D
 way 52 23
 stay 49 22 purple33
 way 58 23
@@ -92,7 +92,7 @@ gate purple33 63 22 63 24
 wire purple33 49,20 49,23 63,23
 attack 46 20 67 32 every=0
 frame 47 16 62 31 57.5 25.5
-lamp 65 23 R
+post 65 23 R
 way 71 25
 rope white34 67 26 v
 tower 80 21 80 27 L 68 21 74 28
@@ -103,7 +103,7 @@ bridge white34 75 29 79 31 R
 harp 72 26 regrow
 attack 65 20 79 32 every=0
 frame 65 21 74 31 70 25.5
-lamp 86 16 U
+post 86 16 U
 harp 82 30
 harp 86 24
 harp 82 9
@@ -115,14 +115,14 @@ way 87 5
 way 90 4
 way 98 7
 way 102 4
-button blue35 98 7
+button blue35 98 7 hold=4
 gate blue35 100 3 100 5
 wire blue35 98,7 98,4 100,4
 attack 80 0 119 17 every=0
 attack 80 18 90 32 every=1.7 max=1 lead=4-5 along=0.3 first=1
 dark 80 0 102 12
 frame 81 1 103 13 89.1 7
-lamp 105 4 R
+post 105 4 R
 way 108 10
 way 105 18
 harp 108 10

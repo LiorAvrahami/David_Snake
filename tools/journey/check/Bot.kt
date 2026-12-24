@@ -10,9 +10,12 @@ import java.util.Random
  * and falls say something about how hard a place is.
  *
  *     way x y         be there
- *     stay x y ch     be there until the channel is on: in line with the gong
- *                     to be hit it goes on to the wall and stands
+ *     stay x y ch     be there until the channel is on: in line with a gong
+ *                     to be hit it walks up and down that line
  *     push D n        walk n cells in direction D, against a sheep
+ *
+ * When something it means to pass has shut again (a countdown ran out, its
+ * tail left the plate), it goes back to what opens it.
  */
 class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double, val greedy: Int = 6) {
 
@@ -32,6 +35,8 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
 
     private val w = g.map.w
     private val h = g.map.h
+    /** A wall is nothing to rest at. */
+    private val hard = g.how.word("wall") != Settings.STOP
     private var field = IntArray(0)
     private var fieldFor = -1
     private var fieldSheep = 0
@@ -88,9 +93,16 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             }
             var x = g.ox; var y = g.oy
             while (g.open(x + dx(d), y + dy(d))) { x += dx(d); y += dy(d) }
-            return Pair(x, y)
+            if (!hard) return Pair(x, y)
+            // up and down his line: to its end, and back
+            var bx = g.ox; var by = g.oy
+            while (g.open(bx - dx(d), by - dy(d))) { bx -= dx(d); by -= dy(d) }
+            val near = Pair(x, y); val far = Pair(bx, by)
+            if (lineEnd != near && lineEnd != far) lineEnd = near
+            if (kotlin.math.abs(g.ox - lineEnd!!.first) + kotlin.math.abs(g.oy - lineEnd!!.second) <= 1) lineEnd = if (lineEnd == near) far else near
+            return lineEnd!!
         }
-        if (greedy > 0 && here.kind == "way") {
+        if (greedy > 0 && here.kind == "way" && g.buttons.none { it.runs }) {
             val f = fieldTo(here.x, here.y).let { it[g.oy * w + g.ox] }
             val near = g.harps.filter { !it.taken && kotlin.math.abs(it.x - g.ox) + kotlin.math.abs(it.y - g.oy) <= greedy }
                 .minByOrNull { kotlin.math.abs(it.x - g.ox) + kotlin.math.abs(it.y - g.oy) }
@@ -101,6 +113,48 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             }
         }
         return goal
+    }
+
+    private var lineEnd: Pair<Int, Int>? = null
+
+    /** The first way point after the last lamp or post that comes before way point [n]. */
+    private fun postBefore(n: Int): Int {
+        var first = 0; var at = 0
+        for (s in g.map.specs) {
+            if (at > n) break
+            if (s.kind == "lamp" || s.kind == "post") first = at
+            if (s.kind in KINDS) at++
+        }
+        return first
+    }
+
+    /** What opens the way to (tx, ty) has run out: the step to go back to, or -1 if nothing is in the way. */
+    private fun shutOut(tx: Int, ty: Int): Int {
+        // along the shortest way there: what is the first thing that is shut?
+        val f = fieldTo(tx, ty)
+        var x = g.ox; var y = g.oy
+        var shut: Channel? = null
+        while (shut == null && f[y * w + x] in 1..99998) {
+            val here = f[y * w + x]
+            val next = ((0..3).map { Pair(x + dx(it), y + dy(it)) } + g.portals.filter { it.x == x && it.y == y }.map { Pair(it.other.x, it.other.y) })
+                .firstOrNull { (a, b) -> g.map.inside(a, b) && f[b * w + a] < here } ?: return -1
+            x = next.first; y = next.second
+            val gate = g.gateOn(x, y); val bridge = g.bridgeOn(x, y); val sea = g.seaOn(x, y)
+            // open, or about to be
+            if (g.open(x, y) || gate?.target == true || bridge != null && (bridge.latched || bridge.ch.on) || sea != null && sea.t >= 0 && sea.k[y * w + x]!! > sea.closedTo()) continue
+            shut = gate?.ch ?: bridge?.ch ?: sea?.ch ?: return -1
+        }
+        if (shut == null) return -1
+        fun opens(i: Int) = way[i].let { p -> when (p.kind) {
+            "stay" -> g.channelOf(p.zone, p.arg) === shut
+            "way" -> g.buttons.any { it.x == p.x && it.y == p.y && it.ch === shut } || g.plates.any { it.x == p.x && it.y == p.y && it.ch === shut }
+            else -> false
+        } }
+        // the first of the points that open it, and if none is known, all from the last post on
+        val last = (minOf(step, way.size) - 1 downTo 0).firstOrNull { opens(it) } ?: return postBefore(step).let { if (it < step) it else -1 }
+        // (his tail was too short to hold a plate: the harps on the way to it come first)
+        if (g.plates.any { it.x == way[last].x && it.y == way[last].y }) return postBefore(last)
+        return (maxOf(0, last - 6)..last).first { opens(it) }
     }
 
     /** The way it would take from here: for each cell to come its (cell, heading out of it). */
@@ -134,7 +188,7 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
                 val sheep = g.sheep.any { it.x == nx && it.y == ny }
                 if (!g.open(nx, ny) || sheep && !(sincePush && j == 1)) {
                     if (turn != 0 || tired && j == 1) continue
-                    nx = n.x; ny = n.y; stand = 0.6
+                    nx = n.x; ny = n.y; stand = if (hard && !sheep) 7.0 else 0.6
                 } else {
                     val note = g.noteOn(nx, ny)
                     if (note >= 0 && note + j < g.notes) {
@@ -191,8 +245,13 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
             step++; stepSince = g.now; pushed = 0
             if (step > far) { far = step; again = 0 }
         }
-        // nothing moves for half a minute (too few notes, say): the round from the last lamp once more
-        if (g.now - stepSince > 6000 && again < 5) g.lamp?.let { from(it); again++ }
+        // shut out: back to what opens it
+        if (g.now % 100 == 0 && step < way.size && way[step].kind != "push" && g.buttons.none { it.runs }) {
+            val i = shutOut(way[step].x, way[step].y)
+            if (i >= 0) { step = i; stepSince = g.now; pushed = 0; back++ }
+        }
+        // nothing moves for half a minute (too few notes, say): the round from the last post once more
+        if (g.now - stepSince > 6000 && again < 5) { step = postBefore(minOf(step, way.size - 1)); stepSince = g.now; pushed = 0; again++ }
         val here = g.oy * w + g.ox
         if (turnCell >= 0 && g.now >= turnAt) {
             turn(turnDir)
@@ -228,6 +287,8 @@ class Bot(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Double,
     private var pushed = 0
     private var far = 0
     private var again = 0
+    /** How often it had to go back because something had shut again. */
+    var back = 0; private set
 
     /** Goes on from this lamp: the way points before it are done. A lamp
      *  belongs before the first way point that follows it in the zone file's

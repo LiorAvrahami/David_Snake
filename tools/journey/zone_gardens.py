@@ -130,16 +130,16 @@ def build():
     z.put("attack", 18, 1, 28, 25, every=2.3, max=1, lead="2-6", along=0.2, first=1)
 
     # the first bridge: its button cannot be missed
-    z.put("button", "red21", 25, 30)
+    z.put("button", "red21", 25, 30, hold=4)
     z.put("bridge", "red21", 28, 29, 30, 31, "R")
     z.wire("red21", (25, 30), (27.45, 30))
     z.put("attack", 9, 26, 31, 32, every=0)
 
     # the pond: an island, and an islet with the button of the bridge that leads on
-    z.put("lamp", 33, 27, "U")
+    z.put("post", 33, 27, "U")
     z.way((45, 10))
     z.harps((40, 24), (46, 21))
-    z.put("button", "yellow22", 45, 10)
+    z.put("button", "yellow22", 45, 10, hold=5)
     z.put("bridge", "yellow22", 52, 17, 55, 19, "R")
     z.wire("yellow22", (45, 10), (48.5, 10), (48.5, 18), (51.4, 18))
     z.put("attack", 32, 16, 39, 32, every=2.3, max=1, lead="2-6", along=0.2, first=1)
@@ -151,7 +151,7 @@ def build():
 
     # ---- the gatehouse: a plate under the tail. The way goes on in sight of it,
     # so that he sees the gate shut behind him
-    z.put("lamp", 57, 18, "R")
+    z.put("post", 57, 18, "R")
     z.way((61, 14))
     z.harps((61, 17), (61, 16), (61, 15), regrow=True)
     z.put("plate", "purple23", 61, 14)
@@ -165,7 +165,7 @@ def build():
     z.put("attack", 65, 9, 87, 34, every=1.9, max=2, lead="2-6", along=0.25, first=1.2)
 
     # the walk around the sundial: harps that grow back, and the plate far from its gate
-    z.put("lamp", 77, 17, "U")
+    z.put("post", 77, 17, "U")
     z.way((81, 16), (81, 6), (81, 16), (81, 6), (74, 5))
     z.harps((80, 16), (81, 16), (82, 16), (82, 6), (81, 6), (80, 6), regrow=True)
     z.put("plate", "orange24", 74, 5)
@@ -178,7 +178,7 @@ def build():
           (74, 2, 79, 4, 80, 9), (80, 2, 83, 4, 81.5, 8.8), (84, 2, 87, 4, 84.5, 8.4), (88, 2, 91, 4, 88.6, 8))
 
     # ---- the sheep: one in the way
-    z.put("lamp", 92, 3, "R")
+    z.put("post", 92, 3, "R")
     z.way((98, 31))
     z.put("push", "R", 7)
     z.harps((93, 16))
@@ -203,7 +203,7 @@ def build():
     glide(z, (99, 21, 108, 29, 104, 25.5), (109, 26, 112, 29, 105, 24.6), (110, 22, 112, 25, 106, 21.8), (110, 18, 112, 21, 107, 18.2))
 
     # ---- the meadow: a gate with two gems, one for the sheep and one for the tail
-    z.put("lamp", 111, 17, "U")
+    z.put("post", 111, 17, "U")
     z.way((101, 12))
     z.put("push", "U", 7)
     z.way((117, 12), (117, 15))

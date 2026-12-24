@@ -23,6 +23,8 @@ interface Gfx {
     fun disc(x: Float, y: Float, r: Float, color: Int)
     fun ring(x: Float, y: Float, r: Float, width: Float, color: Int)
     fun line(x0: Float, y0: Float, x1: Float, y1: Float, width: Float, color: Int)
+    /** Part of a ring, [width] wide around radius [r]: from [from] degrees (0: the top) clockwise for [sweep]. */
+    fun arc(x: Float, y: Float, r: Float, width: Float, from: Float, sweep: Float, color: Int)
     /** Text with its baseline at [y]; [align] -1 left, 0 centre, 1 right. */
     fun text(s: String, x: Float, y: Float, size: Float, color: Int, align: Int)
     /** Everything dark except a soft circle of radius [r] around (x, y); or

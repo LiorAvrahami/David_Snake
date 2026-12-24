@@ -11,6 +11,7 @@ import com.davidsnake.game.journey.JourneyGame
 import com.davidsnake.game.journey.JourneySession
 import com.davidsnake.game.journey.Replay
 import com.davidsnake.game.journey.Scene
+import com.davidsnake.game.journey.Settings
 import com.davidsnake.game.journey.Sounds
 import kotlin.math.PI
 
@@ -102,6 +103,11 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
         c.lineCap = "round"
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke()
     }
+    override fun arc(x: Float, y: Float, r: Float, width: Float, from: Float, sweep: Float, color: Int) {
+        c.strokeStyle = css(color); c.lineWidth = width
+        c.lineCap = "butt"
+        c.beginPath(); c.arc(x, y, r, (from - 90) * PI / 180, (from - 90 + sweep) * PI / 180); c.stroke()
+    }
     override fun text(s: String, x: Float, y: Float, size: Float, color: Int, align: Int) {
         c.fillStyle = css(color)
         c.font = "700 ${size}px \"Trebuchet MS\", \"Segoe UI\", system-ui, sans-serif"
@@ -172,9 +178,9 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
 /** One run, as index.html sees it. */
 @JsExport
 class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Array<String>,
-          url: (String) -> String, seed: Int, aspect: Double, at: Int, version: String, wall: String, hebrew: Boolean) {
+          url: (String) -> String, seed: Int, aspect: Double, at: Int, how: String, version: String, wall: String, hebrew: Boolean) {
     private val lines = ArrayList<String>()
-    private val run = JourneySession(zones.toList(), seed, aspect, at, version, wall) { lines.add(it) }
+    private val run = JourneySession(zones.toList(), seed, aspect, at, Settings.of(how), version, wall) { lines.add(it) }
     private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also {
         it.sliceName = { i -> run.game.map.sliceName(i) }
     }
@@ -219,6 +225,8 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
     fun cancel(t: Double) = fingers.cancel(t.toLong())
     fun key(d: Int) = run.turn(d, "key")
     fun end(why: String) = run.end(why)
+    /** Another view, or other rules: "camera=2 wall=1 ..." ([Settings]). */
+    fun set(how: String) = run.set(Settings.of(how))
 
     val marks: Int get() = run.marks
     /** Seconds since he won, or -1. */
@@ -240,6 +248,10 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
     fun skip(n: Int) { repeat(n) { run.frame(JourneyGame.TICK_MS.toDouble()) {} } }
 }
 
+/** What the player can change: id, group, label, standard, least, most, step, unit, and the words to choose from. */
+@JsExport fun knobs(): Array<Array<Any>> = Settings.KNOBS.map {
+    arrayOf<Any>(it.id, it.group, it.en, it.std, it.min, it.max, it.step, it.unit, it.words.toTypedArray())
+}.toTypedArray()
 @JsExport fun soundNames(): Array<String> = Sounds.NAMES.toTypedArray()
 @JsExport fun soundRate(): Int = Sounds.RATE
 @JsExport fun soundSamples(name: String): FloatArray = Sounds.samples(name)      // a Float32Array there

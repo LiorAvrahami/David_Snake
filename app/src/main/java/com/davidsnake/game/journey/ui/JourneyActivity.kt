@@ -14,12 +14,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import com.davidsnake.game.InputLab
 import com.davidsnake.game.Json
 import com.davidsnake.game.Panels
 import com.davidsnake.game.R
 import com.davidsnake.game.journey.JourneyGame
+import com.davidsnake.game.journey.Knob
+import com.davidsnake.game.journey.Settings
 
 /** David's escape: the journey, full screen, with its menu over it. All UI
  *  is built in code, as on the classic's screen. Every run is recorded for
@@ -32,10 +36,12 @@ class JourneyActivity : Activity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var panel: LinearLayout
     private lateinit var bar: LinearLayout
+    private lateinit var tuning: ScrollView
     private lateinit var message: TextView
     private var best = -1                   // the furthest lamp ever lit
     private var running = false             // there is a run to go on with
     private var version = "?"
+    private var trying = false              // begun with "jump to": the checkpoints of such a run are not remembered
 
     private fun dp(v: Int): Int = Panels.dp(this, v)
 
@@ -50,15 +56,19 @@ class JourneyActivity : Activity() {
         speaker = Speaker(this).also { it.muted = prefs.getBoolean("muted", false) }
         lab = InputLab(this, InputLab.RUNS)
         view = JourneyView(this, version, speaker) { write(it) }
+        view.how = Settings.of(prefs.getString("set", "") ?: "")
         view.onReady = { menu() }
         view.onLamp = { n ->
-            best = n
-            prefs.edit().putInt("lamp", n).apply()
+            if (!trying) {
+                best = n
+                prefs.edit().putInt("lamp", n).apply()
+            }
             lab.flush()
         }
         view.onWon = {
             running = false
-            best = -1                               // the next journey is a new one
+            if (!trying) best = -1                  // the next journey is a new one
+            trying = false
             prefs.edit().putInt("lamp", best).apply()
             lab.flush()
             menu()
@@ -76,6 +86,11 @@ class JourneyActivity : Activity() {
             visibility = View.GONE
         }
         root.addView(panel, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+        tuning = ScrollView(this).apply {
+            background = Panels.card(this@JourneyActivity)
+            visibility = View.GONE
+        }
+        root.addView(tuning, FrameLayout.LayoutParams(dp(430), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         setContentView(root)
         fresh(-1)
     }
@@ -116,6 +131,7 @@ class JourneyActivity : Activity() {
         }
         running = true
         panel.visibility = View.GONE
+        tuning.visibility = View.GONE
         bar.visibility = View.VISIBLE
         view.playing = true
     }
@@ -124,6 +140,7 @@ class JourneyActivity : Activity() {
     private fun menu() {
         view.playing = false
         bar.visibility = View.GONE
+        tuning.visibility = View.GONE
         panel.visibility = View.VISIBLE
         panel.removeAllViews()
         val run = view.run ?: return
@@ -132,13 +149,15 @@ class JourneyActivity : Activity() {
         message.text = if (paused) "" else getString(R.string.swipe_hint)
         panel.addView(message, wrap())
         panel.addView(Panels.playButton(this, getString(if (paused) R.string.go_on else R.string.play)) {
+            if (!paused) trying = false
             if (!paused && (run.game.now > 0 || !view.fits(run))) fresh(-1)
             go()
         }, wrap(top = 10))
 
         val others = LinearLayout(this)
-        if (paused) others.addView(Panels.button(this, getString(R.string.from_the_start), 15f) { fresh(-1); go() }, wrap(side = 4))
-        else if (best >= 0) others.addView(Panels.button(this, getString(R.string.from_last_lamp), 15f) { fresh(best); go() }, wrap(side = 4))
+        if (paused) others.addView(Panels.button(this, getString(R.string.from_the_start), 15f) { trying = false; fresh(-1); go() }, wrap(side = 4))
+        else if (best >= 0) others.addView(Panels.button(this, getString(R.string.from_last_lamp), 15f) { trying = false; fresh(best); go() }, wrap(side = 4))
+        others.addView(Panels.button(this, getString(R.string.camera_rules), 15f) { tune() }, wrap(side = 4))
         others.addView(Panels.button(this, getString(R.string.export_runs), 15f) { export() }, wrap(side = 4))
         panel.addView(others, wrap(top = 10))
 
@@ -147,9 +166,69 @@ class JourneyActivity : Activity() {
         val parts = LinearLayout(this)
         for ((lamp, zone) in run.chapters) {
             val title = if (run.scene.hebrew) zone.titleHe else zone.titleEn
-            parts.addView(Panels.button(this, title, 14f) { fresh(lamp); go() }, wrap(side = 4))
+            parts.addView(Panels.button(this, title, 14f) { trying = true; fresh(lamp); go() }, wrap(side = 4))
         }
         panel.addView(parts, wrap(top = 4))
+    }
+
+    // ------------------------------------------------- the camera and the rules
+
+    /** The panel with everything that can be changed, beside the picture, which follows at once. */
+    private fun tune() {
+        val hebrew = view.run?.scene?.hebrew ?: false
+        val at = if (tuning.visibility == View.VISIBLE) tuning.scrollY else 0
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(14))
+            layoutDirection = if (hebrew) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        }
+        fun change(k: Knob, v: Double) {
+            view.how = view.how.with(k.id, v)
+            prefs.edit().putString("set", view.how.toString()).apply()
+        }
+        val camera = view.how.word("camera")
+        for (k in Settings.KNOBS) if (k.group == "view" || k.group == "view$camera" || k.group == "rules") {
+            val name = if (hebrew) k.he else k.en
+            if (k.words.isNotEmpty()) {
+                list.addView(Panels.label(this, name, 15f, true), wrap(top = 8))
+                val words = if (hebrew) k.wordsHe else k.words
+                for (pair in words.indices.chunked(if (words.size > 3) 2 else 3)) {
+                    val row = LinearLayout(this)
+                    for (i in pair) row.addView(Panels.button(this, words[i], 14f) { change(k, i.toDouble()); tune() }.apply {
+                        if (view.how.word(k.id) == i) { setBackgroundColor(Panels.INK); setTextColor(Color.WHITE) }
+                    }, wrap(top = 4, side = 3))
+                    list.addView(row)
+                }
+            } else {
+                val label = Panels.label(this, "", 14f, false)
+                fun say() { label.text = "$name:  ${Settings.short(view.how[k.id])}${if (k.unit == "%") "%" else if (k.unit != "") " ${k.unit}" else ""}" }
+                say()
+                list.addView(label, wrap(top = 8))
+                list.addView(SeekBar(this).apply {
+                    max = Math.round((k.max - k.min) / k.step).toInt()
+                    progress = Math.round((view.how[k.id] - k.min) / k.step).toInt()
+                    contentDescription = name
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(s: SeekBar, p: Int, byHand: Boolean) { if (byHand) { change(k, k.min + p * k.step); say() } }
+                        override fun onStartTrackingTouch(s: SeekBar) {}
+                        override fun onStopTrackingTouch(s: SeekBar) {}
+                    })
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)))
+            }
+        }
+        val end = LinearLayout(this)
+        end.addView(Panels.button(this, getString(if (running) R.string.go_on else R.string.done), 15f) { if (running) go() else menu() }, wrap(side = 3))
+        end.addView(Panels.button(this, getString(R.string.as_it_was), 15f) {
+            view.how = Settings.STANDARD
+            prefs.edit().remove("set").apply()
+            tune()
+        }, wrap(side = 3))
+        list.addView(end, wrap(top = 14))
+        tuning.removeAllViews()
+        tuning.addView(list)
+        panel.visibility = View.GONE
+        tuning.visibility = View.VISIBLE
+        tuning.post { tuning.scrollTo(0, at) }
     }
 
     private var exporting = false
@@ -186,7 +265,7 @@ class JourneyActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         @Suppress("DEPRECATION")
-        if (view.playing) menu() else super.onBackPressed()
+        if (view.playing || tuning.visibility == View.VISIBLE) menu() else super.onBackPressed()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

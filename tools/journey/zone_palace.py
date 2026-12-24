@@ -234,7 +234,7 @@ def build():
     z.put("attack", 35, 12, 48, 20, every=2.8, max=1, lead="2-5", along=0.15, first=0.8)
 
     # ---- the guards' post: a button nobody can miss, and the gate it opens
-    z.put("button", "red1", 51, 6)
+    z.put("button", "red1", 51, 6, hold=5)
     z.put("gate", "red1", 57, 5, 57, 7)
     z.wire("red1", (51, 6), (57, 6))
 
@@ -245,20 +245,20 @@ def build():
     z.put("attack", 58, 3, 80, 12, every=3.0, max=1, lead="2-6", along=0.2, first=1.6)
 
     # ---- the gate further down is opened from the library
-    z.put("lamp", 73, 14, "D")
+    z.put("post", 73, 14, "D")
     z.way((73, 17), (87, 17), (73, 17), (73, 22))
     z.put("gate", "blue1", 72, 22, 74, 22)
-    z.put("button", "blue1", 87, 17)
+    z.put("button", "blue1", 87, 17, hold=6)
     z.wire("blue1", (87, 17), (73, 17), (73, 22))
     z.harps((82, 13), (83, 21))
     z.put("attack", 72, 13, 88, 24, every=3.4, max=1, lead="2-6", along=0.2, first=2)
     z.put("frame", 72, 15, 88, 21, 80, 17.5)
 
     # ---- the king's table: two buttons, one gate with two gems
-    z.put("lamp", 73, 23, "D")
+    z.put("post", 73, 23, "D")
     z.way((68, 26), (67, 32), (86, 32), (86, 26), (91, 26))
-    z.put("button", "green1", 67, 32)
-    z.put("button", "green1", 86, 32)
+    z.put("button", "green1", 67, 32, hold=8)
+    z.put("button", "green1", 86, 32, hold=3.5)
     z.put("gate", "green1", 88, 25, 88, 27)
     z.wire("green1", (67, 32), (67, 25), (88, 25))
     z.wire("green1", (86, 32), (87, 32), (87, 27), (88, 27))
@@ -267,7 +267,7 @@ def build():
     z.put("attack", 66, 25, 87, 33, every=2.3, max=2, lead="1-5", along=0.4, first=1.5)
 
     # ---- the round hall: the great door counts his notes
-    z.put("lamp", 91, 26, "R")
+    z.put("post", 91, 26, "R")
     z.way((98, 17), (102, 12), (107, 13), (107, 21), (118, 17))
     z.harps((96, 30), (102, 28))
     z.put("attack", 91, 24, 105, 34, every=2.6, max=1, lead="2-6", along=0.2, first=1)

@@ -4,10 +4,12 @@ package com.davidsnake.game.journey
 class Event(val kind: String, val x: Double, val y: Double, val tag: String = "", val n: Int = 0)
 
 /** A named signal of one zone. It is on while all its [sources] are. Its
- *  colour is its name without the digits ("red2" is red). */
+ *  colour is its name without the digits ("red2" is red). [done]: he has
+ *  passed all that it opens, and its buttons need not run down any more. */
 class Channel(val name: String) {
     val color: String = name.trimEnd { it.isDigit() }
     val sources = ArrayList<Source>()
+    var done = false
     val on: Boolean get() = sources.isNotEmpty() && sources.all { it.on }
     val lit: Int get() = sources.count { it.on }
 }
@@ -15,10 +17,13 @@ class Channel(val name: String) {
 /** Something that drives a channel. [onAt]: when it last went on, or -1. */
 interface Source { val on: Boolean; val onAt: Int }
 
-/** A floor button: once somebody steps on it, it stays down. */
-class Button(val x: Int, val y: Int, val ch: Channel) : Source {
+/** A floor button. Stepped on, it stays down for [hold] ticks (0: for good);
+ *  if David has not passed what it opens by then, it comes up again. */
+class Button(val x: Int, val y: Int, val ch: Channel, val hold: Int) : Source {
     override var on = false
     override var onAt = -1
+    /** Its countdown is running. */
+    val runs: Boolean get() = on && hold > 0 && !ch.done
 }
 
 /** A pressure plate: down only while something lies on it (David, a note
@@ -44,7 +49,8 @@ class Star(val x: Int, val y: Int, val ch: Channel, val index: Int) : Source {
 
 /** A gate across the path: [open] slides 0..1. With [need] > 0 it has that
  *  many sockets, which fill with the notes David carries, and opens for
- *  good when they are all full; else it follows its channel. */
+ *  good when they are all full; else it follows its channel, until David
+ *  has walked through it: then it stays open ([latched]). */
 class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?, val need: Int, val vertical: Boolean) {
     var open = 0.0
     var latched = false
@@ -57,11 +63,13 @@ class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?,
 }
 
 /** A bridge over a gap: grows cell by cell in direction [dir] while its
- *  channel is on, and folds back when it goes off (never under David). */
+ *  channel is on, and folds back when it goes off. Once David has set foot
+ *  on it, it stays ([latched]). */
 class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, val ch: Channel) {
     val len: Int = if (dx(dir) != 0) x1 - x0 + 1 else y1 - y0 + 1
     /** how many rows are out, 0..len */
     var out = 0.0
+    var latched = false
     fun has(x: Int, y: Int) = x in x0..x1 && y in y0..y1
     /** Row of a cell, counted from the side the bridge grows from. */
     fun row(x: Int, y: Int): Int = when (dir) {
@@ -98,7 +106,10 @@ class Harp(val x: Int, val y: Int, val regrow: Boolean) {
  *  the gate with the sockets opens. */
 class HarpRoom(val x0: Int, val y0: Int, val x1: Int, val y1: Int)
 
-class Lamp(val x: Int, val y: Int, val dir: Int, val order: Int) { var lit = false; var litAt = -1 }
+/** A checkpoint. A [post] is a lamp only when the player wants many of them
+ *  ([Settings]); it always marks where the sea washes him ashore, and where a
+ *  run of the checks can begin. */
+class Lamp(val x: Int, val y: Int, val dir: Int, val order: Int, val post: Boolean) { var lit = false; var litAt = -1 }
 
 class Portal(val x: Int, val y: Int, val color: String) { lateinit var other: Portal }
 

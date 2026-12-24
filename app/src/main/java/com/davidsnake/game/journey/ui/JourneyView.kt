@@ -14,6 +14,7 @@ import com.davidsnake.game.Panels
 import com.davidsnake.game.journey.JourneyGame
 import com.davidsnake.game.journey.JourneySession
 import com.davidsnake.game.journey.Scene
+import com.davidsnake.game.journey.Settings
 import com.davidsnake.game.journey.Sounds
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -33,6 +34,10 @@ class JourneyView(context: Context, private val version: String, private val spe
     private fun text(name: String) = context.assets.open("journey/$name").bufferedReader().use { it.readText() }
 
     var run: JourneySession? = null; private set
+
+    /** How the player wants it: the run follows at once. */
+    var how: Settings = Settings.STANDARD
+        set(v) { field = v; run?.set(v) }
     private val gfx = AndroidGfx(context.assets) { i -> run?.game?.map?.sliceName(i) }
 
     /** The clock runs. */
@@ -65,7 +70,7 @@ class JourneyView(context: Context, private val version: String, private val spe
             return
         }
         val wall = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
-        run = JourneySession(zones, Random.nextInt(), shape(), at, version, wall, lab).also {
+        run = JourneySession(zones, Random.nextInt(), shape(), at, how, version, wall, lab).also {
             it.scene.hebrew = hebrew
             it.onMark = { buzz() }
         }

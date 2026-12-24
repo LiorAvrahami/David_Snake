@@ -9,14 +9,16 @@ import kotlin.math.min
 /** Checks of the journey's zones, run by tools/journey/check.sh:
  *
  *    rules                     the game's rules, on small worlds of their own
- *    map                       the zones' things stand where they can
+ *    map [v=1]                 the zones' things stand where they can (v=1: and how tight the countdowns are)
  *    walk [at=N] [until=N] [seeds=N] [seed=N] [react=MS] [spread=MS] [notes=N] [fuzz=S] [log=FILE]
  *                              the bot plays it (from lamp N, until lamp N): where it is hit, falls, gets stuck.
  *                              fuzz: it first runs about wildly for S seconds, to find dead ends.
- *                              log: writes the run down, for film.js
+ *                              Lamps are counted with the posts, from 0.
+ *                              log: writes the run down, for film.js. trace=1: tells where the bot is heading
  *    camera                    how the view moves and what it shows on the way
  *
- *  All take zones=a,b,... (else those of zones.txt).
+ *  All take zones=a,b,... (else those of zones.txt), and set=camera=2,wall=1,...
+ *  for other settings than the usual ones ([Settings]).
  */
 fun main(args: Array<String>) {
     if (args[1] == "rules") { if (!rulesCheck()) System.exit(1); return }
@@ -25,7 +27,7 @@ fun main(args: Array<String>) {
     val zones = (opt["zones"]?.split(',') ?: File(dir, "zones.txt").readText().split(Regex("\\s+")).filter { it.isNotEmpty() })
     val files = zones.map { File(dir, "$it.txt").readText() }
     val ok = when (args[1]) {
-        "map" -> mapCheck(files)
+        "map" -> mapCheck(files, "v" in opt)
         "walk" -> walk(files, opt)
         "camera" -> cameraCheck(files, opt)
         else -> { println("map | walk | camera"); false }
@@ -35,14 +37,16 @@ fun main(args: Array<String>) {
 
 fun game(files: List<String>, seed: Int, opt: Map<String, String> = emptyMap()): JourneyGame {
     val aspect = opt["aspect"]?.toDouble() ?: 2.2224
-    return JourneyGame(JourneyMap.load(files), seed, JourneySession.VIEW_H * aspect, JourneySession.VIEW_H)
+    return JourneyGame(JourneyMap.load(files), seed, JourneySession.VIEW_H * aspect, JourneySession.VIEW_H).also { g ->
+        opt["set"]?.let { g.set(Settings.of(it)) }
+    }
 }
 
 fun where(m: JourneyMap, x: Int, y: Int): String = m.zoneAt(x).let { "${it.name} ${x - it.x0},$y" }
 
 // ------------------------------------------------------------------ the map
 
-fun mapCheck(files: List<String>): Boolean {
+fun mapCheck(files: List<String>, verbose: Boolean = false): Boolean {
     val g = game(files, 1)
     val m = g.map
     val bad = ArrayList<String>()
@@ -71,8 +75,25 @@ fun mapCheck(files: List<String>): Boolean {
     var lost = 0
     for (y in 0 until m.h) for (x in 0 until m.w) if (g.isPath(x, y) && g.goalAt(x, y) < 0) { if (lost++ < 5) bad.add("cut off: ${where(m, x, y)}") }
     for (w in m.specs.filter { it.kind in Bot.KINDS && it.kind != "push" }) floor(w.cx(0), w.cy(1), "way point")
+    // the countdowns: how long, and what the shortest way from the button through what it opens takes
+    for (b in g.buttons) if (b.hold > 0) {
+        val dist = HashMap<Int, Int>()
+        val q = ArrayDeque<Int>()
+        val from = b.y * m.w + b.x
+        q.addLast(from); dist[from] = 0
+        var far = -1
+        while (q.isNotEmpty()) {
+            val c = q.removeFirst(); val x = c % m.w; val y = c / m.w
+            if (g.gateOn(x, y)?.ch === b.ch || g.bridgeOn(x, y)?.ch === b.ch) { far = dist[c]!!; break }
+            val next = (0..3).map { Pair(x + dx(it), y + dy(it)) } + g.portals.filter { it.x == x && it.y == y }.map { Pair(it.other.x, it.other.y) }
+            for ((nx, ny) in next) if (g.isPath(nx, ny) && ny * m.w + nx !in dist) { dist[ny * m.w + nx] = dist[c]!! + 1; q.addLast(ny * m.w + nx) }
+        }
+        val need = far * JourneyGame.STEP / 200.0
+        if (verbose) println("  countdown ${m.zoneAt(b.x).name}/${b.ch.name} at ${b.x - m.zoneAt(b.x).x0},${b.y}: %.1f s, the shortest way takes %.1f s".format(b.hold / 200.0, need))
+        if (far < 0) bad.add("the countdown of ${b.ch.name} leads nowhere") else if (need * 1.15 > b.hold / 200.0) bad.add("nobody makes the countdown of ${b.ch.name}: %.1f s for %.1f s of way".format(b.hold / 200.0, need))
+    }
     println("${m.w} x ${m.h}, ${m.zones.joinToString { "${it.name} ${it.w}" }}; way ${g.goalAt(g.startX, g.startY)} cells; " +
-        "${g.lamps.size} lamps, ${g.harps.size} harps, ${g.buttons.size} buttons, ${g.gates.size} gates")
+        "${g.lamps.count { !it.post }} lamps, ${g.lamps.count { it.post }} posts, ${g.harps.size} harps, ${g.buttons.size} buttons, ${g.gates.size} gates")
     bad.forEach { println("BAD  $it") }
     return bad.isEmpty()
 }
@@ -80,7 +101,8 @@ fun mapCheck(files: List<String>): Boolean {
 // ---------------------------------------------------------------- the bot
 
 class Result(val seed: Int, val ok: Boolean, val ticks: Int, val hits: List<Pair<Int, Int>>, val falls: List<Pair<Int, Int>>,
-             val stuckAt: String, val notes: Int, val lamps: List<Pair<Int, Int>>, val turns: Int)
+             val stuckAt: String, val notes: Int, val lamps: List<Pair<Int, Int>>, val turns: Int, val bumps: List<Pair<Int, Int>>,
+             /** what ran out before he had passed: the button's channel */ val late: List<String>)
 
 fun play(files: List<String>, seed: Int, opt: Map<String, String>): Result {
     val g = game(files, seed, opt)
@@ -90,6 +112,7 @@ fun play(files: List<String>, seed: Int, opt: Map<String, String>): Result {
     val bot = Bot(g, seed * 7919L, (opt["react"]?.toInt() ?: 320) / JourneyGame.TICK_MS, (opt["spread"]?.toDouble() ?: 85.0) / JourneyGame.TICK_MS)
     if (at >= 0) bot.from(g.lamps[at])
     val hits = ArrayList<Pair<Int, Int>>(); val falls = ArrayList<Pair<Int, Int>>(); val lamps = ArrayList<Pair<Int, Int>>()
+    val bumps = ArrayList<Pair<Int, Int>>(); val late = ArrayList<String>()
     var stuck = ""
     var turns = 0
     val wild = (opt["fuzz"]?.toDouble() ?: 0.0) * 200
@@ -106,16 +129,24 @@ fun play(files: List<String>, seed: Int, opt: Map<String, String>): Result {
     }
     val limit = (opt["limit"]?.toInt() ?: 900) * 200
     val until = opt["until"]?.toInt() ?: 9999
+    var told = -1
     while (g.state != JourneyGame.State.WON && g.now < limit) {
         bot.act()
+        if ("trace" in opt && bot.step != told) {
+            told = bot.step
+            println("%7.1f s at %s, %d notes -> %d: %s".format(g.now / 200.0, where(g.map, g.ox, g.oy), g.notes, told, bot.way.getOrNull(told)?.let { "${it.zone.name} ${it.kind} ${it.line}" } ?: "the crown"))
+        }
         g.tick()
         for (e in g.events) when (e.kind) {
             "hurt" -> hits.add(Pair(g.ox, g.oy))
             "fall", "swept" -> falls.add(Pair(g.ox, g.oy))
+            "bump" -> bumps.add(Pair(g.ox, g.oy))
+            "buttonUp" -> late.add("${g.map.zoneAt(g.ox).name}/${e.tag}")
             "turn" -> turns++
-            "lamp" -> g.lamps.first { it.x == e.x.toInt() && it.y == e.y.toInt() }.let { lamps.add(Pair(it.order, g.now)) }
         }
         g.events.clear()
+        if (g.state == JourneyGame.State.PLAY) for (l in g.lamps)
+            if (abs(l.x - g.ox) <= 2 && abs(l.y - g.oy) <= 2 && lamps.none { it.first == l.order }) lamps.add(Pair(l.order, g.now))
         if (lamps.any { it.first >= until }) break
         if (g.now - bot.stepSince > 18000 && g.now > 18000) {
             val w = bot.way.getOrNull(bot.step)
@@ -127,10 +158,10 @@ fun play(files: List<String>, seed: Int, opt: Map<String, String>): Result {
     if (!ok && stuck == "") stuck = "out of time at ${where(g.map, g.ox, g.oy)}, way point ${bot.step}: ${bot.way.getOrNull(bot.step)?.line}"
     opt["log"]?.let { f ->
         File(if (opt["seeds"] == null || opt["seeds"] == "1") f else "$f.$seed").writeText(
-            """{"k":"run","v":1,"app":"bot","wall":"","seed":$seed,"view":[${g.viewW},${g.viewH}],"at":$at,"notes":${opt["notes"] ?: -1},"zones":"${JourneyMap.sum(files)}"}""" + "\n" +
+            """{"k":"run","v":1,"app":"bot","wall":"","seed":$seed,"view":[${g.viewW},${g.viewH}],"at":$at,"notes":${opt["notes"] ?: -1},"zones":"${JourneyMap.sum(files)}","set":"${g.how}"}""" + "\n" +
                 bot.log.joinToString("\n") + "\n" + """{"k":"end","n":${g.now}}""" + "\n")
     }
-    return Result(seed, ok, g.playTicks, hits, falls, stuck, g.notes, lamps, turns)
+    return Result(seed, ok, g.playTicks, hits, falls, stuck, g.notes, lamps, turns, bumps, late)
 }
 
 fun walk(files: List<String>, opt: Map<String, String>): Boolean {
@@ -139,18 +170,17 @@ fun walk(files: List<String>, opt: Map<String, String>): Boolean {
     val rs = (first until first + n).toList().parallelStream().map { play(files, it, opt) }.toList()
     val m = JourneyMap.load(files)
     for (r in rs) if (!r.ok || n <= 8) println("seed ${r.seed}: ${if (r.ok) "done" else "FAILED"} in ${r.ticks / 200} s, " +
-        "${r.hits.size} hits, ${r.falls.size} falls, ${r.turns} turns, ${r.notes} notes at the end ${r.stuckAt}")
+        "${r.hits.size} hits, ${r.bumps.size} bumps, ${r.falls.size} falls, ${r.turns} turns, ${r.notes} notes at the end ${r.stuckAt}")
     val ok = rs.count { it.ok }
     println("$ok of $n done; median ${rs.map { it.ticks / 200 }.sorted()[n / 2]} s; per run: " +
-        "%.1f hits, %.1f falls".format(rs.sumOf { it.hits.size } / n.toDouble(), rs.sumOf { it.falls.size } / n.toDouble()))
+        "%.1f hits, %.1f bumps, %.1f falls".format(rs.sumOf { it.hits.size } / n.toDouble(), rs.sumOf { it.bumps.size } / n.toDouble(), rs.sumOf { it.falls.size } / n.toDouble()))
     // where it hurts, by 12 x 12 blocks
     val spots = HashMap<String, IntArray>()
-    for (r in rs) {
-        for ((x, y) in r.hits) spots.getOrPut(block(m, x, y)) { IntArray(2) }[0]++
-        for ((x, y) in r.falls) spots.getOrPut(block(m, x, y)) { IntArray(2) }[1]++
-    }
-    for ((k, v) in spots.entries.sortedByDescending { it.value[0] + 2 * it.value[1] }.take(14))
-        println("  %-22s %.2f hits, %.2f falls a run".format(k, v[0] / n.toDouble(), v[1] / n.toDouble()))
+    for (r in rs) for ((i, l) in listOf(r.hits, r.bumps, r.falls).withIndex()) for ((x, y) in l) spots.getOrPut(block(m, x, y)) { IntArray(3) }[i]++
+    for ((k, v) in spots.entries.sortedByDescending { it.value[0] + it.value[1] + 2 * it.value[2] }.take(14))
+        println("  %-22s %.2f hits, %.2f bumps, %.2f falls a run".format(k, v[0] / n.toDouble(), v[1] / n.toDouble(), v[2] / n.toDouble()))
+    val late = rs.flatMap { it.late }.groupingBy { it }.eachCount()
+    if (late.isNotEmpty()) println("  countdowns that ran out, a run: " + late.entries.sortedByDescending { it.value }.joinToString { "%s %.2f".format(it.key, it.value / n.toDouble()) })
     // how long from lamp to lamp
     val by = HashMap<Int, ArrayList<Int>>()
     for (r in rs) for (i in 1 until r.lamps.size) if (r.lamps[i].first == r.lamps[i - 1].first + 1)
@@ -175,11 +205,21 @@ fun cameraCheck(files: List<String>, opt: Map<String, String>): Boolean {
     var hurt = ""
     var fast = 0; var fastFrom = ""
     val rushes = ArrayList<Pair<Int, String>>()
+    val rests = ArrayList<Int>(); val slides = ArrayList<Double>(); val short = ArrayList<String>()
+    var stood = 0; var fromX = 0.0; var fromY = 0.0
+    val unseen = LinkedHashSet<String>(); val soon = ArrayList<Pair<Int, Channel>>()
     while (g.state != JourneyGame.State.WON && g.now < 200 * 900) {
         bot.act(); g.tick()
         val up = g.events.any { it.kind == "up" }
-        g.events.clear()
         val c = g.camera
+        // whoever steps on a button should see what it opens
+        for (e in g.events) if (e.kind == "button") soon.add(Pair(g.now + 100, g.channels["${g.map.zoneAt(e.x.toInt()).name}/${e.tag}"]!!))
+        for ((_, ch) in soon.filter { it.first == g.now }) {
+            fun out(x0: Int, y0: Int, x1: Int, y1: Int) = !c.holds((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+            if (g.gates.any { it.ch === ch && !it.latched && out(it.x0, it.y0, it.x1, it.y1) } || g.bridges.any { it.ch === ch && !it.latched && out(it.x0, it.y0, it.x1, it.y1) })
+                unseen.add("${where(g.map, g.ox, g.oy)} ${ch.name}")
+        }
+        g.events.clear()
         val vx = (c.x - c.prevX) * 200; val vy = (c.y - c.prevY) * 200
         if (!up && g.now > 5) {
             val v = kotlin.math.hypot(vx, vy); val a = kotlin.math.hypot(vx - pvx, vy - pvy) * 200
@@ -188,6 +228,11 @@ fun cameraCheck(files: List<String>, opt: Map<String, String>): Boolean {
             if (v > 7) { if (fast++ == 0) fastFrom = where(g.map, g.ox, g.oy) }
             else { if (fast > 100) rushes.add(Pair(fast, "$fastFrom to ${where(g.map, g.ox, g.oy)}")); fast = 0 }
             topA = max(topA, a)
+        }
+        if (vx == 0.0 && vy == 0.0) { if (stood++ == 0 && g.now > 1) { slides.add(kotlin.math.hypot(c.x - fromX, c.y - fromY)) } }
+        else {
+            if (stood > 0) { rests.add(stood); if (stood < 120) short.add(where(g.map, g.ox, g.oy) + " %.1f".format(stood / 200.0)); fromX = c.prevX; fromY = c.prevY }
+            stood = 0
         }
         pvx = vx; pvy = vy
         val sx = (g.headX - c.left(1.0)) / g.viewW; val sy = (g.headY - c.top(1.0)) / g.viewH
@@ -210,6 +255,10 @@ fun cameraCheck(files: List<String>, opt: Map<String, String>): Boolean {
         xs.min(), xs.max(), q(xs, .05), q(xs, .95), ys.min(), ys.max(), q(ys, .05), q(ys, .95), 100.0 * off / xs.size))
     println("view speed: median %.1f, 95%% %.1f, top %.1f cells/s at $worst; top acceleration %.0f cells/s2".format(q(vs, .5), q(vs, .95), topV, topA))
     for ((n, s) in rushes.sortedByDescending { it.first }.take(12)) println("  faster than 7 cells/s for %.1f s: $s".format(n / 200.0))
+    if (rests.size > 3) println("it stands still %.0f%% of the time: %d rests, half of them longer than %.1f s; a slide goes %.1f cells (the longest %.1f)%s".format(
+        100.0 * rests.sum() / xs.size, rests.size, rests.sorted()[rests.size / 2] / 200.0, slides.average(), slides.max(),
+        if (short.isEmpty()) "" else "; rests under 0.6 s: " + short.take(12).joinToString("; ")))
+    if (unseen.isNotEmpty()) println("half a second after the button what it opens is not in view: " + unseen.joinToString("; "))
     val a = ahead.sorted()
     println("cells of the way in view ahead: least ${a[0]}, 5% ${a[a.size / 20]}, median ${a[a.size / 2]}")
     // where the resting view would cut him off, in windows of every shape a run can have

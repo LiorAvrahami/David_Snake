@@ -23,6 +23,18 @@ p{margin:0 0 12px}
 #more button{font-size:15px;padding:4px 12px}
 #more small{flex-basis:100%;font-size:14px}
 #more textarea{width:100%;height:60px;user-select:text;-webkit-user-select:text}
+#tune{position:absolute;right:10px;top:10px;bottom:10px;width:min(430px,62%);background:#ffff66;border:3px solid #000;box-shadow:6px 6px 0 rgba(0,0,0,.35);
+  padding:10px 16px 12px;overflow:auto;touch-action:pan-y;font-size:15px}
+#tune h2{font-size:18px;line-height:1.2;margin:10px 0 4px}
+#tune h2:first-child{margin-top:0}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{font-size:15px;padding:3px 10px;min-height:38px}
+.pick button[aria-pressed=true]{background:#1d2c44;color:#fff}
+#tune label{display:block;margin-top:8px}
+#tune output{float:right;font-weight:700}
+#tune input{display:block;width:100%;height:30px;margin:0;accent-color:#1d2c44}
+#tune p{font-size:13px;margin:8px 0 0}
+#done{font-weight:700}
 #bar{position:absolute;right:10px;top:10px;display:flex;gap:8px}
 #bar button{width:44px;padding:0;background:rgba(255,255,255,.7);display:grid;place-items:center}
 #bar svg{width:24px;height:24px}
@@ -39,10 +51,11 @@ p{margin:0 0 12px}
   </div>
   <div id="menu">
     <h1 id="title">David's escape</h1>
-    <p id="how">Swipe anywhere to turn. On a computer, use the arrow keys.</p>
+    <p id="how">Swipe anywhere to turn. On a computer: arrow keys, and Space to pause.</p>
     <button id="play" disabled>Loading</button>
     <div id="more"></div>
   </div>
+  <div id="tune" hidden></div>
   <div id="say" role="status" hidden></div>
 </div>
 <script src="journey.js"></script>
@@ -114,6 +127,46 @@ function showMute() { $('waves').style.display = muted ? 'none' : ''; }
 // --------------------------------------------------------------- the runs
 
 let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null, best = +(store.get('journey-lamp') ?? -1);
+let trying = false;                                       // begun with "jump to": the checkpoints of such a run are not remembered
+
+// ------------------------------------------- what the player can change
+
+// "camera=0 near=5 ...", as Settings.kt reads it; what was changed is remembered
+const KNOBS = game.knobs().map(([id, group, label, std, min, max, step, unit, words]) => ({ id, group, label, std, min, max, step, unit, words }));
+const set = Object.fromEntries(KNOBS.map(k => [k.id, k.std]));
+for (const w of (params.get('set') || store.get('journey-set') || '').split(/[ ,]+/)) {
+  const [id, v] = w.split('='); if (id in set && v !== '' && isFinite(v)) set[id] = +v;
+}
+const setting = () => KNOBS.map(k => k.id + '=' + set[k.id]).join(' ');
+function change(id, v) {
+  set[id] = v;
+  store.set('journey-set', KNOBS.filter(k => set[k.id] !== k.std).map(k => k.id + '=' + set[k.id]).join(' '));
+  if (run) run.set(setting());
+}
+const shown = k => +(+set[k.id]).toFixed(2) + (k.unit === '%' ? '%' : k.unit ? ' ' + k.unit : '');
+
+/** The panel with the views and the rules, beside the picture, which follows at once. */
+function tune() {
+  const box = $('tune'); box.textContent = ''; box.hidden = false; $('menu').hidden = true;
+  const el = (tag, text, to = box) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; };
+  const row = k => {
+    if (k.words.length) {
+      el('h2', k.label);
+      const pick = el('div', '', box); pick.className = 'pick'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', k.label);
+      k.words.forEach((w, i) => { const b = el('button', w, pick); b.setAttribute('aria-pressed', set[k.id] === i); b.onclick = () => { change(k.id, i); tune(); }; });
+    } else {
+      const l = el('label', k.label), o = el('output', shown(k), l), r = el('input', '', l);
+      r.type = 'range'; r.min = k.min; r.max = k.max; r.step = k.step; r.value = set[k.id]; r.id = 'knob-' + k.id;
+      r.oninput = () => { change(k.id, +r.value); o.textContent = shown(k); };
+    }
+  };
+  for (const k of KNOBS) if (k.group === 'view' || k.group === 'view' + set.camera) row(k);
+  if (matchMedia('(pointer: fine)').matches) el('p', 'While playing, the keys 1 to 4 switch between the views.');
+  for (const k of KNOBS) if (k.group === 'rules') row(k);
+  const end = el('div'); end.className = 'pick'; end.style.marginTop = '14px';
+  const done = el('button', paused ? 'Go on' : 'Done', end); done.id = 'done'; done.onclick = () => { box.hidden = true; if (paused) go(null); else { $('menu').hidden = false; $('play').focus(); } };
+  el('button', 'As it was', end).onclick = () => { for (const k of KNOBS) set[k.id] = k.std; change('camera', set.camera); tune(); };
+}
 const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
 const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
@@ -121,14 +174,14 @@ function fresh(lamp) {
   if (run && run.played) { run.end('left'); logs.push(run.log()); }
   const aspect = shape(); fit(aspect);
   const seed = params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0;
-  run = new game.Run(view, files.atlas, files.places, files.zones, url, seed, aspect, lamp, VERSION, new Date().toISOString().slice(0, 19), false);
+  run = new game.Run(view, files.atlas, files.places, files.zones, url, seed, aspect, lamp, setting(), VERSION, new Date().toISOString().slice(0, 19), false);
   window.run = run;
 }
 
 /** Starts a run at a lamp (-1: the beginning), or goes on with the paused one (null). */
 async function go(lamp) {
   sound();
-  $('menu').hidden = true;
+  $('menu').hidden = $('tune').hidden = true;
   await full();
   if (lamp !== null) fresh(lamp);
   $('bar').hidden = false;
@@ -139,16 +192,17 @@ function menu(pause) {
   playing = false; paused = pause;
   run.cancel(performance.now());
   store.set('journey-log', allLogs().slice(-2e6));
-  $('menu').hidden = false; $('bar').hidden = true;
+  $('menu').hidden = false; $('bar').hidden = $('tune').hidden = true;
   $('title').textContent = paused ? 'Paused' : "David's escape";
   $('how').hidden = paused;
   $('play').textContent = paused ? 'Go on' : 'Play';
   $('play').disabled = false;
-  $('play').onclick = () => go(paused ? null : -1);
+  $('play').onclick = () => { if (!paused) trying = false; go(paused ? null : -1); };
   const more = $('more'); more.textContent = '';
   const add = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.onclick = f; more.append(b); return b; };
-  if (!paused && best >= 0) add('Continue', () => go(best));
-  if (paused) add('Back to the start', () => go(-1));
+  if (!paused && best >= 0) add('Continue', () => { trying = false; go(best); });
+  if (paused) add('Back to the start', () => { trying = false; go(-1); });
+  add('Camera and rules', tune);
   if (paused || logs.length) add('Copy the test log', async () => {
     // it is to be pasted into a chat: of a long one the oldest strokes of the finger stay out (a replay needs only the turns)
     let all = allLogs(), over = all.length - 4e5;
@@ -159,7 +213,8 @@ function menu(pause) {
     if (document.execCommand('copy')) { box.remove(); done(); } else say('Copy it from the box by hand.');
   });
   const t = document.createElement('small'); t.textContent = 'For testing, jump to:'; more.append(t);
-  for (const [lamp, , title] of run.chapters()) add(title, () => go(lamp));
+  for (const [lamp, , title] of run.chapters()) add(title, () => { trying = true; go(lamp); });
+  $('play').focus();                                       // Space and Enter press it
 }
 
 /** On a phone: the whole screen, lying down, where the browser allows it. */
@@ -186,8 +241,8 @@ function frame(now) {
     waited = 0;
     play(run.frame(now - last));
     if (run.marks > (run.said || 0)) { run.said = run.marks; say('Marked'); }
-    if (run.lamp > best) { best = run.lamp; store.set('journey-lamp', best); }
-    if (run.won > 9) { best = -1; store.set('journey-lamp', best); fresh(-1); menu(false); }
+    if (!trying && run.lamp > best) { best = run.lamp; store.set('journey-lamp', best); }
+    if (run.won > 9) { if (!trying) { best = -1; store.set('journey-lamp', best); } trying = false; fresh(-1); menu(false); }
   }
   last = now;
   run.draw();
@@ -211,9 +266,19 @@ stage.addEventListener('pointercancel', e => { if (playing) run.cancel(e.timeSta
 addEventListener('contextmenu', e => e.preventDefault());
 const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
 addEventListener('keydown', e => {
+  if (e.target.type === 'range' && e.code.startsWith('Arrow')) return;                                                       // a slider moves
   if (e.code in KEYS) { e.preventDefault(); if (playing && !e.repeat) run.key(KEYS[e.code]); }
-  else if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyP')) { if (playing) menu(true); else if (paused) go(null); }
+  else if (e.code === 'Space' || e.code === 'Escape' || e.code === 'KeyP') {
+    if (e.code === 'Space' && !playing && !paused && e.target.closest && e.target.closest('button, input')) return;        // there it presses the button
+    e.preventDefault();
+    if (e.repeat) return;
+    if (playing) menu(true); else if (paused) go(null); else if (e.code === 'Space' && !$('menu').hidden) $('play').click();
+  } else if (playing && !e.repeat && /^(Digit|Numpad)[1-4]$/.test(e.code)) {
+    const i = +e.code.slice(-1) - 1;
+    change('camera', i); say(KNOBS[0].words[i]);
+  }
 });
+addEventListener('keyup', e => { if (e.code === 'Space' && (playing || paused)) e.preventDefault(); });                    // a button in focus would be pressed as well
 $('mute').onclick = () => { muted = !muted; store.set('journey-mute', muted ? 1 : 0); if (out) out.gain.value = muted ? 0 : 0.55; showMute(); };
 $('pause').onclick = () => { if (playing) menu(true); };
 for (const id of ['pause', 'mute']) $(id).onpointerdown = e => { if (e.pointerType === 'touch' && !e.isPrimary) $(id).onclick(); };   // a second finger makes no click

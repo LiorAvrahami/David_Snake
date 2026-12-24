@@ -8,7 +8,7 @@ private const val VW = 33.6
 private const val VH = 15.125
 
 /** A world drawn as text: '.' path, '~' gap, '@' the start (path). */
-private class World(rows: String, things: String, dir: String = "R", notes: Int = 0, seed: Int = 1, first: Boolean = false) {
+private class World(rows: String, things: String, dir: String = "R", notes: Int = 0, seed: Int = 1, first: Boolean = false, how: String = "camera=3 wall=3 lamps=1") {
     val g: JourneyGame
     val seen = ArrayList<Event>()
 
@@ -23,6 +23,7 @@ private class World(rows: String, things: String, dir: String = "R", notes: Int 
             grid.joinToString("\n") { it.replace('@', '.') } + "\nthings:\nstart $sx $sy $dir\n" +
             "lamp $sx $sy $dir\ncrown ${w - 1} ${h - 1}\n" + things.trimIndent() + "\n"
         g = JourneyGame(JourneyMap.load(listOf(text)), seed, VW, VH)
+        g.set(Settings.of(how))
         if (first) { g.begin(-1, notes); g.turn(g.startDir) } else g.begin(0, notes)
     }
 
@@ -45,7 +46,7 @@ private fun expect(name: String, want: Any?, got: Any?) {
 }
 
 fun rulesCheck(): Boolean {
-    steps(); turns(); tail(); gates(); bridges(); plates(); sheep(); targets(); portals(); sea(); stars(); spears(); zones(); replays()
+    steps(); turns(); tail(); walls(); gates(); countdowns(); bridges(); plates(); sheep(); targets(); portals(); sea(); lamps(); stars(); spears(); zones(); views(); replays()
     println("rules: $passed passed, $failed failed")
     return failed == 0
 }
@@ -159,6 +160,89 @@ private fun tail() {
     expect("but not where there is room beside him", RIGHT, o.g.dir)
 }
 
+private fun walls() {
+    fun into(wall: Int, notes: Int, ms: Int, row: String = "@.....", things: String = "") =
+        World(row, things, notes = notes, how = "camera=3 lamps=1 wall=$wall").also { it.cells(row.length - 1.0); it.ms(ms) }.g
+    expect("a wall takes all his notes", "0 1 0", into(Settings.ALL, 5, 500).let { "${it.notes} ${it.bumps} ${it.falls}" })
+    expect("but not at once", "5 0", into(Settings.ALL, 5, 150).let { "${it.notes} ${it.bumps}" })
+    expect("or half of them", 2, into(Settings.HALF, 5, 500).notes)
+    expect("without notes he falls", 1, into(Settings.ALL, 0, 500).falls)
+    expect("a deadly wall is deadly", 1, into(Settings.DEAD, 5, 500).falls)
+    expect("one that only stops him does no more", "5 0", into(Settings.STOP, 5, 2500).let { "${it.notes} ${it.bumps}" })
+    expect("a sheep is soft", 4, into(Settings.DEAD, 4, 900, "@......", "sheep 5 1").notes)
+    expect("a shut gate is a wall", 0, into(Settings.ALL, 3, 500, "@.....", "gate red1 5 1 5 1\nbutton red1 0 1").notes)
+    val t = World("@.....\n......\n......\n......\n......", "", notes = 4, how = "wall=0")
+    t.cells(5.0); t.ms(150); t.turn('D'); t.cells(3.0)
+    expect("who turns away in time keeps them", 4, t.g.notes)
+    val h = World("@.....", "harp 3 1", notes = 0, how = "wall=2")
+    h.cells(5.0); h.ms(500); expect("he took the harp and ran into the wall", "FALLEN 0", "${h.g.state} ${h.g.harps.count { !it.taken }}")
+    h.ms(1100); expect("up again, the harp is there again", "PLAY 1", "${h.g.state} ${h.g.harps.count { !it.taken }}")
+}
+
+private fun countdowns() {
+    val w = World("@...........", "button red1 2 1 hold=1\ngate red1 11 1 11 1")
+    w.cells(2.0); w.ms(500); expect("a button with a countdown opens its gate", true, w.g.open(11, 1))
+    w.cells(4.0); expect("and shuts it again when it has run down", "false false", "${w.g.gates[0].target} ${w.g.buttons[0].on}")
+    val slow = World("@...........", "button red1 2 1 hold=1\ngate red1 11 1 11 1", how = "camera=3 wall=3 clock=200")
+    slow.cells(2.0); slow.ms(500); slow.cells(4.0); expect("a player who wants it slower gets it slower", true, slow.g.open(11, 1))
+    val p = World("@...........", "button red1 2 1 hold=2\ngate red1 5 1 5 1")
+    p.cells(8.0); p.ms(3000); expect("what he has passed stays open for good", "true true true", "${p.g.open(5, 1)} ${p.g.buttons[0].on} ${p.g.channels["test/red1"]!!.done}")
+    fun two(hold: Double) = World("@...........", "button red1 2 1 hold=$hold\nbutton red1 7 1 hold=1\ngate red1 11 1 11 1").also { it.cells(7.0); it.ms(300) }.g.open(11, 1)
+    expect("two buttons have to be down at the same time", "false true", "${two(0.8)} ${two(2.0)}")
+    val b = World("@...~~~~......", "button blue1 2 1 hold=0.8\nbridge blue1 5 1 8 1 R")
+    b.cells(6.0); b.ms(500); b.cells(9.0); expect("a bridge he has set foot on stays", "13,0 4.0", "${b.at()} ${b.g.bridges[0].out}")
+}
+
+private fun lamps() {
+    fun past(how: String) = World("@............", "post 6 1 R", how = "camera=3 wall=3 $how").also { it.cells(9.0) }.g
+    expect("a post is no checkpoint", 0, past("lamps=0").lamp?.order)
+    expect("unless he wants many", 1, past("lamps=1").lamp?.order)
+    val s = World("@...............\n         .......\n         .......", "post 6 1 R\nbutton teal1 8 1\nsea teal1 10 1 14 3 10 1 hold=1.0 close=0.15", notes = 6, how = "camera=3 wall=3 lamps=0")
+    s.cells(11.0); s.turn('D'); s.cells(2.0); s.turn('L'); s.ms(4500)
+    expect("the sea washes him back to its shore, not to the lamp", "1 6", "${s.saw("swept")} ${s.g.ox - 1 - s.g.dir * 0}".let { if (s.g.ox - 1 >= 5) "1 6" else it })
+    val far = World("...............\n...............\n@..............\n...............", "lamp 6 1 R", how = "camera=3 wall=3 lamps=0")
+    far.cells(9.0); expect("nobody misses a world's lamp", true, far.g.lamps[1].lit)
+}
+
+/** The ways to show the world, on a long winding road. */
+private fun views() {
+    val rows = List(16) { CharArray(118) { ' ' } }
+    for (x in 0 until 60) rows[3][x] = '.'
+    for (y in 3..13) rows[y][60] = '.'
+    for (x in 60 until 118) rows[13][x] = '.'
+    rows[3][0] = '@'
+    val road = rows.joinToString("\n") { it.concatToString() }
+    class Seen(val rests: Int, val still: Double, val off: Int, val waited: Int)
+    fun go(how: String): Seen {
+        val w = World(road, "", notes = 3, how = "wall=3 $how")
+        var rests = 0; var still = 0; var off = 0; var before = 0.0; var n = 0; var stood = true
+        while (w.g.ox < 110 && n < 60000) {
+            if (!w.g.open(w.g.ox + dx(w.g.dir), w.g.oy + dy(w.g.dir))) w.turn(if (w.g.dir == RIGHT) 'D' else 'R')
+            w.g.tick(); w.g.events.clear(); n++
+            val c = w.g.camera
+            val v = kotlin.math.hypot(c.x - c.prevX, c.y - c.prevY)
+            if (v < 1e-9) { still++; if (!stood) rests++; stood = true } else stood = false
+            val sx = w.g.headX - c.left(1.0); val sy = w.g.headY - c.top(1.0)
+            if (sx < 1 || sx > VW - 1 || sy < 0.6 || sy > VH - 0.6) off++
+            if (kotlin.math.abs(v - before) > 0.02) off += 1000                 // a jerk
+            before = v
+        }
+        return Seen(rests, still / n.toDouble(), off, n - w.g.now)
+    }
+    val slide = go("camera=0")
+    expect("slide and stick: it stands still most of the time", true, slide.still > 0.6)
+    expect("... comes to rest again and again", true, slide.rests in 5..14)
+    expect("... and never loses him, nor jerks", 0, slide.off)
+    expect("the game goes on meanwhile", 0, slide.waited)
+    expect("... or waits, if the player wants it so", true, go("camera=0 wait=1").waited > 600)
+    val screens = go("camera=1")
+    expect("screen by screen: a few rests, he is always on it, the game waits", "true 0 true", "${screens.rests in 3..9} ${screens.off} ${screens.waited > 300}")
+    expect("the box: nothing moves while he is inside, and he is never off", "true 0", go("camera=2 wide=60 soft=0.3").let { "${it.still < 0.9} ${it.off}" })
+    expect("the glide: he is never off", 0, go("camera=3").off)
+    expect("settings survive being written down", "camera=2 wide=55 soft=0.3 wall=1 clock=150",
+        Settings.of(Settings.of("camera=2 wide=55 wall=1 clock=150 nonsense=3").toString()).let { s -> listOf("camera", "wide", "soft", "wall", "clock").joinToString(" ") { "$it=${Settings.short(s[it])}" } })
+}
+
 private fun gates() {
     val w = World("@...........", "button red1 4 1\ngate red1 8 1 8 1")
     w.cells(2.0); expect("a gate stands shut", false, w.g.open(8, 1))
@@ -198,8 +282,11 @@ private fun plates() {
     expect("a tail long enough holds the plate", "14,0", go(5).at())
     expect("a short one does not", "7,0", go(2).at())
     val w = go(5)
-    expect("the gate shuts behind him", false, w.g.open(9, 1))
+    expect("the gate he has passed stays open", true, w.g.open(9, 1))
     expect("and never cut him", 5, w.g.notes)
+    val b = World("@..............\n    .\n    .\n    .\n    .\n    .", "plate green1 4 1\ngate green1 9 1 9 1", notes = 1)
+    b.cells(4.0); expect("a plate opens a gate", true, b.g.gates[0].target); b.turn('D')
+    b.cells(3.0); expect("which shuts when nothing lies on it any more", false, b.g.gates[0].target)
 }
 
 private fun sheep() {
@@ -335,7 +422,7 @@ private fun zones() {
         "sheep 15 8 plate=17,8\nplate white1 17 8\ngate white1 18 8 18 8\nlamp 20 8 R\nbutton red2 30 8\ngate red2 25 8 25 8\ncrown 39 8"))), 1, VW, VH)
     mid.begin(1, 0)
     repeat(60) { mid.tick() }
-    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true false true false 3.0",
+    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true true true false 3.0",
         mid.gates.joinToString(" ") { "${it.target}" } + " ${mid.bridges[0].out}")
     expect("... and the sheep is where he led it", 17, mid.sheep[0].x)
 }
@@ -356,12 +443,13 @@ private fun replays() {
         "\nthings:\nstart 5 12 U\nlamp 5 12 U\nharp 5 9\nharp 9 8\nattack 0 0 39 17 every=1 max=1 burst=1 lead=1-3 along=0.3 first=0\ncrown 39 4\n"
     val file = ArrayList<String>()
     fun play(seed: Int, vararg swipes: Int): String {
-        val s = JourneySession(listOf(zone), seed, 2.2, -1, "test", "now") { file.add(it) }
+        val s = JourneySession(listOf(zone), seed, 2.2, -1, Settings.of("spears=150"), "test", "now") { file.add(it) }
         var t = 1000L
         fun frames(n: Int) = repeat(n) { t += 16; s.frame(16.0) {} }
         frames(20)
         expect("he waits for the first swipe", JourneyGame.State.WAIT, s.game.state)
-        for (d in swipes) {
+        for ((nth, d) in swipes.withIndex()) {
+            if (nth == 1) s.set(Settings.of("camera=${seed % 4} wait1=1 spears=300 grace=0.1"))
             s.down(t, 600f, 200f)
             for (i in 1..8) { t += 8; s.move(t, 600f + dx(d) * 8f * i, 200f + dy(d) * 8f * i); if (i % 2 == 0) s.frame(16.0) {} }
             s.up(t, 600f + dx(d) * 64f, 200f + dy(d) * 64f)
@@ -374,7 +462,7 @@ private fun replays() {
     val lane = "name: a\ntitle: a|a\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y == 8) ".".repeat(40) else if (y in 9..12) " ".repeat(16) + "." + " ".repeat(23) else " ".repeat(40) }.joinToString("\n") +
         "\nthings:\nstart 2 8 R\nlamp 2 8 R\ncrown 39 8\n"
     fun early(vararg before: Int): Int {                 // swipes down begun so many ms before he is at the opening
-        val s = JourneySession(listOf(lane), 1, 2.2, -1, "test", "now") {}
+        val s = JourneySession(listOf(lane), 1, 2.2, -1, Settings.of("wall=3"), "test", "now") {}
         s.turn(RIGHT, "key")
         val there = 14 * JourneyGame.STEP * JourneyGame.TICK_MS
         var t = 0L

@@ -120,6 +120,15 @@ class AndroidGfx(private val assets: AssetManager, private val sliceName: (Int) 
         c.drawLine(x0, y0, x1, y1, stroke)
     }
 
+    private val bow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+    override fun arc(x: Float, y: Float, r: Float, width: Float, from: Float, sweep: Float, color: Int) {
+        bow.color = color
+        bow.strokeWidth = width
+        to.set(x - r, y - r, x + r, y + r)
+        c.drawArc(to, from - 90f, sweep, false, bow)
+    }
+
     override fun text(s: String, x: Float, y: Float, size: Float, color: Int, align: Int) {
         words.color = color
         words.textSize = size

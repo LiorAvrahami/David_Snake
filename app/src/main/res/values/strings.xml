@@ -29,4 +29,7 @@
     <string name="export_runs">Export runs</string>
     <string name="jump_to">For testing, jump to:</string>
     <string name="sound">Sound</string>
+    <string name="camera_rules">Camera and rules</string>
+    <string name="done">Done</string>
+    <string name="as_it_was">As it was</string>
 </resources>

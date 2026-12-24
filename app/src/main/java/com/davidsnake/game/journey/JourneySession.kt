@@ -10,13 +10,14 @@ import kotlin.math.hypot
 /**
  * One run of the journey: takes the finger (or keys) and the clock, runs
  * the game and its scene, and writes everything down ([lab], one JSON line
- * each) so that the run can be replayed exactly: seed, view and turns with
- * their ticks, and the finger's strokes. Free of Android and of the browser.
+ * each) so that the run can be replayed exactly: seed, view, settings and
+ * turns with their ticks, and the finger's strokes. Free of Android and of
+ * the browser.
  *
  * Swipes are read as in the classic game (README, "Reading the finger every
  * frame"); the game itself keeps a turn that comes a little early.
  */
-class JourneySession(files: List<String>, private val seed: Int, aspect: Double, private val at: Int,
+class JourneySession(files: List<String>, private val seed: Int, aspect: Double, private val at: Int, how: Settings,
                      version: String, wall: String, private val lab: (String) -> Unit) {
 
     companion object {
@@ -53,8 +54,16 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     private var over = false
 
     init {
-        lab("""{"k":"run","v":1,"app":"$version","wall":"$wall","seed":$seed,"view":[${game.viewW},${game.viewH}],"at":$at,"zones":"${JourneyMap.sum(files)}"}""")
+        lab("""{"k":"run","v":1,"app":"$version","wall":"$wall","seed":$seed,"view":[${game.viewW},${game.viewH}],"at":$at,"zones":"${JourneyMap.sum(files)}","set":"$how"}""")
+        game.set(how)
         game.begin(at)
+    }
+
+    /** The player wants another view, or other rules. */
+    fun set(how: Settings) {
+        if (how.toString() == game.how.toString()) return
+        lab("""{"k":"set","n":${game.now},"set":"$how"}""")
+        game.set(how)
     }
 
     // ------------------------------------------------------------- the clock
@@ -81,7 +90,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
             scene.happened(e)
             hear(e)
             when (e.kind) {
-                "fall", "swept", "lamp", "crown", "gateOpen" ->
+                "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed" ->
                     lab("""{"k":"${e.kind}","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes}}""")
             }
         }
@@ -101,7 +110,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     fun end(why: String) {
         if (over) return
         over = true
-        lab("""{"k":"end","why":"$why","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"harps":${game.harpsTaken},"hits":${game.hits},"falls":${game.falls},"ms":${game.playTicks * JourneyGame.TICK_MS}}""")
+        lab("""{"k":"end","why":"$why","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"harps":${game.harpsTaken},"hits":${game.hits},"bumps":${game.bumps},"falls":${game.falls},"ms":${game.playTicks * JourneyGame.TICK_MS}}""")
     }
 
     // ------------------------------------------------------------ the finger

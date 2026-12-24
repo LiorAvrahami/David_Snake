@@ -109,7 +109,7 @@ async function phone(b) {
   expect('turning the paused phone keeps the run', n, await g.now());
   await g.p.setViewportSize({ width: 914, height: 411 });
   await g.p.waitForTimeout(250);
-  await g.tap('#more button:nth-of-type(2)');
+  await g.tap('#more button:has-text("Copy the test log")');
   const log = await g.p.evaluate(() => navigator.clipboard.readText());
   expect('the log is copied', [true, true], [log.startsWith('{"k":"run"'), log.includes('"k":"stroke"')]);
   await g.tap('#play');
@@ -196,6 +196,42 @@ async function odd(b) {
   expect('(it goes on)', 'playing', await title(d));
   await d.p.evaluate(() => dispatchEvent(new Event('blur')));
   expect('somewhere else is clicked: it pauses', 'Paused', await title(d));
+  // Space: pause and go on, and nothing else
+  await d.p.keyboard.press('Space'); await d.p.waitForTimeout(700);
+  expect('Space goes on', 'playing', await title(d));
+  await d.p.keyboard.press('Space');
+  expect('... and pauses', 'Paused', await title(d));
+  // the views: by key while playing, and in the panel, which the picture follows at once
+  await d.p.keyboard.press('Space'); await d.p.waitForTimeout(100);
+  await d.p.keyboard.press('3');
+  expect('a key changes the view', [true, 'Loose box'], await d.p.evaluate(() => [run.log().split('\n').pop().includes('"set":"camera=2 '), document.getElementById('say').textContent]));
+  await d.p.keyboard.press('Space');
+  await d.p.click('#more button:has-text("Camera and rules")');
+  const before = await d.p.evaluate(() => run.peek()[4]);
+  await d.p.locator('#knob-wide').fill('0');
+  expect('a slider moves the view while the game rests', true, await d.p.evaluate(b => Math.abs(run.peek()[4] - b) > 0.5, before));
+  await d.p.click('#tune button:has-text("Deadly")');
+  await d.p.click('#done');
+  await d.p.waitForTimeout(300);
+  expect('Go on, from the panel', ['playing', true], [await title(d), await d.p.evaluate(() => document.getElementById('tune').hidden)]);
+  // a look at a later world does not count as progress
+  await d.p.keyboard.press('Space');
+  await d.p.click('#more button:has-text("Over the rainbow")');
+  await d.p.waitForTimeout(900);
+  expect('a jump is no progress', null, await d.p.evaluate(() => localStorage.getItem('journey-lamp')));
+  await d.p.reload();
+  await d.p.waitForFunction(() => window.run && !document.getElementById('play').disabled);
+  expect('what was changed is remembered', 'camera=2 wide=0 wall=2', await d.p.evaluate(() => localStorage.getItem('journey-set')));
+  await d.p.keyboard.press('Space');
+  await d.p.waitForFunction(() => !document.getElementById('bar').hidden);
+  expect('Space starts, with those settings', true, await d.p.evaluate(() => run.log().split('\n')[0].includes('camera=2 ') && run.log().includes('wall=2')));
+  await d.p.keyboard.press('Escape');
+  await d.p.click('#more button:has-text("Camera and rules")');
+  await d.p.click('#tune button:has-text("As it was")');
+  await d.p.click('#done');
+  await d.p.waitForTimeout(300);
+  expect('and all is as it was', ['', 'playing'], [await d.p.evaluate(() => localStorage.getItem('journey-set')), await title(d)]);
+  await d.p.keyboard.press('Escape');
   await d.p.keyboard.press('Escape');
   await d.p.waitForFunction(() => !document.getElementById('bar').hidden);
   await d.p.evaluate(() => { run.ready = () => false; });
@@ -243,7 +279,7 @@ async function again(b) {
   await g.swipe('up', 700, 200); await g.p.waitForTimeout(250);
   expect('a first swipe up sets him off', true, await y() < y0 - 0.5);
   await g.tap('#pause');
-  await g.tap('#more button:nth-of-type(1)');                     // back to the start: a second run
+  await g.tap('#more button:has-text("Back to the start")');             // a second run
   await g.swipe('right', 700, 200); await g.p.waitForTimeout(100);
   await g.tap('#pause');
   await g.p.reload();

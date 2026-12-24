@@ -110,7 +110,7 @@ def build():
     z.put("attack", 20, 27, 32, 33, every=2, max=1, burst=2, lead="1-5", along=0.2, first=1)
 
     # ------------------------------------------------- 2. islands and portals
-    z.put("lamp", 31, 14, "U")
+    z.put("post", 31, 14, "U")
     # the road breaks off: a portal, and its twin across the gap
     isle(z, "isle", (42, 4, 47, 9))
     portals(z, "purple", (37, 8), (41, 8))
@@ -120,7 +120,7 @@ def build():
     portals(z, "red", (48, 4), (52, 2))
     portals(z, "blue", (48, 9), (53, 10))
     portals(z, "yellow", (58, 6), (60, 9))
-    z.put("button", "green1", 56, 2)
+    z.put("button", "green1", 56, 2, hold=5)
     z.rect(61, 11, 61, 13)
     z.put("gate", "green1", 61, 11, 61, 13)
     z.wire("green1", (56, 2), (62, 2), (62, 10), (61, 10))
@@ -140,7 +140,7 @@ def build():
     road(z, "stars", [(60, 12, 3), (64, 11.4, 3.4), (68, 8.4, 3.8), (73, 6.2, 4), (78.4, 6.8, 4), (81.4, 10.4, 4), (79.6, 14.4, 4), (74.6, 16.4, 4),
                       (69, 17.6, 4), (63, 18.4, 4), (57, 18.5, 4), (52.6, 19.6, 4), (50.4, 22.7, 4), (51.6, 25.8, 4), (54.6, 27, 4)])
     isle(z, "plaza", ("o", *PLAZA), (58, 23, 61, 25), (54, 29, 58, 30))
-    z.put("lamp", 71, 17, "L")
+    z.put("post", 71, 17, "L")
     # the plate that opens this place's gate lies out there on a lane, between
     # two portals: his tail has to reach from there back to the gate
     portals(z, "orange", (53, 30), (71, 23))
@@ -165,7 +165,7 @@ def build():
     isle(z, "moon", ("o", *MOON))
     z.rect(83, 26, 85, 27, GAP)                   # a crater, and somebody is at home:
     z.put("gaps", "-", 83, 26, 85, 27)            # no saucer over it, they all stay outside
-    z.put("lamp", 66, 27, "R")
+    z.put("post", 66, 27, "R")
     for x, y in RING:
         z.put("star", "white1", x, y)
     z.rect(91, 24, 92, 28)
@@ -183,7 +183,7 @@ def build():
                        (100.9, 4.2, 4), (102.7, 6.7, 4), (101.6, 8.9, 3.6), (99.2, 9.4, 2.8)])
     isle(z, "throne", ("o", *THRONE))
     z.rect(96, 7, 98, 7, SOLID)                   # the throne
-    z.put("lamp", 95, 26, "R")
+    z.put("post", 95, 26, "R")
     # he stands on its deck himself; the gate is his, and only his own spear opens it
     z.rect(DECK, 20, DECK, 31, SOLID)
     z.put("tower", DECK, 20, DECK, 31, "L", 98, 22, 108, 30)

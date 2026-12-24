@@ -56,7 +56,7 @@ way 51 6
 harp 36 18
 harp 43 13
 attack 35 12 48 20 every=2.8 max=1 lead=2-5 along=0.15 first=0.8
-button red1 51 6
+button red1 51 6 hold=5
 gate red1 57 5 57 7
 wire red1 51,6 57,6
 way 60 6
@@ -69,26 +69,26 @@ harp 64 11
 harp 79 5
 harp 79 7
 attack 58 3 80 12 every=3.0 max=1 lead=2-6 along=0.2 first=1.6
-lamp 73 14 D
+post 73 14 D
 way 73 17
 way 87 17
 way 73 17
 way 73 22
 gate blue1 72 22 74 22
-button blue1 87 17
+button blue1 87 17 hold=6
 wire blue1 87,17 73,17 73,22
 harp 82 13
 harp 83 21
 attack 72 13 88 24 every=3.4 max=1 lead=2-6 along=0.2 first=2
 frame 72 15 88 21 80 17.5
-lamp 73 23 D
+post 73 23 D
 way 68 26
 way 67 32
 way 86 32
 way 86 26
 way 91 26
-button green1 67 32
-button green1 86 32
+button green1 67 32 hold=8
+button green1 86 32 hold=3.5
 gate green1 88 25 88 27
 wire green1 67,32 67,25 88,25
 wire green1 86,32 87,32 87,27 88,27
@@ -98,7 +98,7 @@ harp 80 32
 harp 84 29
 frame 66 25 87 33 75.7 28
 attack 66 25 87 33 every=2.3 max=2 lead=1-5 along=0.4 first=1.5
-lamp 91 26 R
+post 91 26 R
 way 98 17
 way 102 12
 way 107 13

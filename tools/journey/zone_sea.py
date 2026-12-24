@@ -79,7 +79,7 @@ def build():
     z.lay("deck", box(10, 11, 16, 19) | box(11, 20, 15, 20) | box(12, 21, 14, 21))
     z.rock((5, 17), (13, 13))                            # a crate of fish; the mast
     z.put("lamp", 5, 15, "R")
-    z.put("button", "red41", 13, 11)
+    z.put("button", "red41", 13, 11, hold=5)
     z.put("bridge", "red41", 12, 22, 14, 25, "D")
     z.wire("red41", (13, 11), (11, 11), (11, 20), (13, 20), (13, 21.4))
     z.way((13, 11))
@@ -90,7 +90,7 @@ def build():
     # the island with the palms: a button at its far end, behind a grove
     z.lay("sand", tidy(oval(13.8, 30, 4.4, 4.4) | box(10, 28, 19, 31) | box(7, 31, 10, 33) | oval(4.5, 30, 2.9, 3.5)))
     z.rock((14, 30), (15, 30), (4, 30), (5, 30))
-    z.put("button", "blue42", 2, 30)
+    z.put("button", "blue42", 2, 30, hold=6)
     z.put("bridge", "blue42", 20, 29, 22, 31, "R")
     z.wire("blue42", (2, 30), (2, 31), (7, 31), (7, 32), (17, 32), (17, 30), (19.4, 30))
     z.way((2, 30))
@@ -101,7 +101,7 @@ def build():
     # down. (One cell wide, or he could step aside on it with a single note,
     # and stand on its last plank for good.)
     z.lay("sand", tidy(box(23, 28, 27, 32) | trail([(25, 28.4), (25.6, 25), (23.5, 21.6)], 5.2) & (z.yy >= 20) & (z.xx <= 27)))
-    z.put("lamp", 24, 30, "R")
+    z.put("post", 24, 30, "R")
     z.lay("sand", box(23, 18, 23, 18) | box(22, 19, 24, 19) | box(22, 20, 25, 20))
     z.put("plate", "purple43", 23, 18)
     z.put("bridge", "purple43", 23, 16, 23, 17, "U")
@@ -116,7 +116,7 @@ def build():
     # ------------------------------------------------------- the sea parts
     z.rock((28, 5), (28, 6), (28, 8), (28, 9))
     z.lay("sand", box(28, 7, 28, 7) | box(29, 5, 32, 9))
-    z.put("lamp", 26, 7, "R")
+    z.put("post", 26, 7, "R")
     z.put("button", "yellow44", 28, 7)
     z.wire("yellow44", (28, 7), (32.5, 7))
     z.lay("bed", box(33, 6, 42, 8))
@@ -137,7 +137,7 @@ def build():
     # ------------------------------------------- the long way, that winds
     # (the wall at the beach's end stops him right above the gap with the
     # button: whoever turns down there walks through it)
-    z.put("lamp", 49, 10, "L")
+    z.put("post", 49, 10, "L")
     z.rock((45, 10), (45, 11), (44, 12), (45, 12), (47, 12), (48, 12))
     z.lay("sand", box(46, 12, 46, 12) | box(44, 13, 48, 16))
     z.put("button", "green45", 46, 12)
@@ -157,7 +157,7 @@ def build():
     # buoy, or no bridge comes to the raft. The deck ends one row below the
     # bridge's, so the lamp and the way in are out of his reach.
     z.lay("sand", box(33, 26, 36, 26) | box(33, 27, 37, 27) | box(33, 28, 39, 31) | box(33, 32, 38, 32) | box(34, 33, 38, 33) | box(34, 34, 37, 34))
-    z.put("lamp", 34, 27, "D")
+    z.put("post", 34, 27, "D")
     z.g[box(29, 26, 30, 35)] = SOLID
     z.kind[box(29, 26, 30, 35)] = "galley"
     z.put("tower", 30, 30, 30, 34, "R", 33, 30, 39, 34)
@@ -189,11 +189,11 @@ def build():
     z.put("push", "R", 8)
     z.way((49, 27), (50, 27), (50, 28))
     z.put("push", "D", 5)
-    z.put("lamp", 59, 29, "U")
+    z.put("post", 59, 29, "U")
     z.put("button", "purple47", 59, 26)
     z.lay("bed", box(58, 9, 60, 25))
     z.put("sea", "purple47", 58, 9, 60, 25, 59, 25, hold=1.8, close=0.2)
-    z.wire("purple47", (50, 33), (50, 31), (57, 31), (57, 27), (58.5, 27))
+    z.wire("purple47", (50, 33), (50, 31), (57, 31), (57, 27), (59, 27), (59, 26))
     z.wire("purple47", (59, 26), (59, 25.4))
     z.way((59, 26))
     z.harps((55, 31), (61, 30))
@@ -214,7 +214,7 @@ def build():
     z.lay("whale", box(77, 20, 77, 20) | tidy(box(78, 18, 86, 22) | trail([(84, 20), (87.5, 20), (91, 18.6)], 5.2) & (z.yy <= 22) & (z.yy >= 17) & (z.xx < 92)) | box(90, 17, 91, 20))
     z.put("portal", "teal", 77, 20)
     z.way((68, 20))
-    z.put("lamp", 79, 20, "R")
+    z.put("post", 79, 20, "R")
     z.rock((82, 18), (82, 19), (82, 20), (86, 20), (86, 21), (86, 22))       # barnacles, to wind between and to hide behind
     z.harps((84, 21), (88, 21), (91, 18))
     z.put("attack", 58, 6, 77, 25, every=0)

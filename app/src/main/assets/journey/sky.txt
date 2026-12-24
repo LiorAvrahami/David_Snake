@@ -51,7 +51,7 @@ harp 35 21
 attack 0 0 38 35 every=1.4 max=2 lead=1-5 along=0.2 first=2
 attack 9 1 20 8 every=2 max=1 burst=2 lead=1-5 along=0.2 first=1
 attack 20 27 32 33 every=2 max=1 burst=2 lead=1-5 along=0.2 first=1
-lamp 31 14 U
+post 31 14 U
 portal purple 37 8
 portal purple 41 8
 portal red 48 4
@@ -60,7 +60,7 @@ portal blue 48 9
 portal blue 53 10
 portal yellow 58 6
 portal yellow 60 9
-button green1 56 2
+button green1 56 2 hold=5
 gate green1 61 11 61 13
 wire green1 56,2 62,2 62,10 61,10
 harp 32 10 regrow
@@ -118,7 +118,7 @@ frame 73 4 73 14 71.9 8.5
 frame 74 4 74 14 73.3 8.6
 frame 75 4 75 14 74.6 8.6
 frame 76 4 76 14 76.0 8.6
-lamp 71 17 L
+post 71 17 L
 portal orange 53 30
 portal orange 71 23
 portal green 62 23
@@ -144,7 +144,7 @@ frame 77 5 83 14 79 10.5
 frame 49 22 62 31 60.5 24.4
 frame 65 23 71 23 60.5 24.4
 gaps - 83 26 85 27
-lamp 66 27 R
+post 66 27 R
 star white1 84 22
 star white1 88 24
 star white1 88 29
@@ -181,7 +181,7 @@ frame 77 25 77 29 77.6 26.1
 frame 78 25 78 29 78.8 26.3
 frame 79 25 79 29 79.9 26.4
 frame 80 25 80 29 81.0 26.5
-lamp 95 26 R
+post 95 26 R
 tower 110 20 110 31 L 98 22 108 30
 gong red1 103 23
 gate red1 104 21 107 21

@@ -20,6 +20,8 @@ class Scene(private val g: JourneyGame) {
         const val BLUE = 0xFFA6CAF0.toInt()
         /** The dark house around the music room, before its door has opened. */
         const val DARK = 0xFF24131F.toInt()
+        /** The sky's last column. */
+        private const val BEYOND = 0xFF16143A.toInt()
         private const val INK = 0xFF283C5A.toInt()
         val COLORS = mapOf(
             "red" to 0xFFE03C31.toInt(), "blue" to 0xFF2F6BE0.toInt(), "green" to 0xFF2FA84F.toInt(),
@@ -145,6 +147,9 @@ class Scene(private val g: JourneyGame) {
             "hurt" -> { spray(e.x, e.y, 7, null, 0xFFE03C31.toInt(), 5.0, 0.4); g.camera.shake = 0.35 }
             "fall" -> { spray(e.x, e.y, 14, null, 0xFFE03C31.toInt(), 6.0, 0.6); g.camera.shake = 0.5 }
             "cut" -> g.camera.shake = 0.15
+            "bump" -> { spray(e.x, e.y, 11, "spark", 0, 6.5, 0.7, 1.5); spray(e.x, e.y, 12, null, 0xEEFFFFFF.toInt(), 5.0, 0.35, 8.0); g.camera.shake = 0.7 }
+            "passed" -> spray(e.x, e.y, 12, "spark", colorOf(e.tag.trimEnd { it.isDigit() }), 4.0, 0.6)
+            "buttonUp" -> spray(e.x, e.y, 5, null, 0x88FFFFFF.toInt(), 2.5, 0.3)
             "button" -> spray(e.x, e.y, 10, null, colorOf(e.tag.trimEnd { it.isDigit() }), 4.0, 0.4)
             "plateOn" -> spray(e.x, e.y, 5, null, colorOf(e.tag.trimEnd { it.isDigit() }), 3.0, 0.3)
             "lamp" -> spray(e.x, e.y, 12, "spark", 0, 3.0, 0.6)
@@ -179,6 +184,13 @@ class Scene(private val g: JourneyGame) {
             }
             i++
         }
+        // the fuses spit sparks
+        for (w in wires) {
+            val d = burnt(w)
+            if (d < 0 || rng.nextDouble() > dt * 40) continue
+            val (x, y) = along(w, d) ?: continue
+            if (seen(x, y)) spray(x, y, 1, null, if (rng.nextBoolean()) 0xFFFFD040.toInt() else 0xFFFF8A20.toInt(), 3.5, 0.35, 5.0, 5.0)
+        }
         val dark = g.darks.any { it.has(g.headX, g.headY) }
         nightNow += ((if (dark) 1.0 else 0.0) - nightNow) * min(1.0, dt * 2.2)
         val z = g.map.zoneAt(g.ox)
@@ -193,10 +205,11 @@ class Scene(private val g: JourneyGame) {
 
     private fun px(c: Double): Float = ((c + 0.5) * CELL).toFloat()
 
-    /** One frame on a [width] x [height] canvas, [f] of the way into the next tick. */
-    fun draw(c: Gfx, width: Float, height: Float, f: Double) {
+    /** One frame on a [width] x [height] canvas, [part] of the way into the next tick. */
+    fun draw(c: Gfx, width: Float, height: Float, part: Double) {
         val s = height / (g.viewH * CELL).toFloat()
-        l = g.camera.left(f); t = g.camera.top(f)
+        l = g.camera.left(part); t = g.camera.top(part)
+        val f = if (g.held) 1.0 else part
         val sh = g.camera.shake
         val jx = if (sh > 0) sin(clock * 71) * sh * 0.25 else 0.0
         val jy = if (sh > 0) cos(clock * 83) * sh * 0.25 else 0.0
@@ -208,16 +221,20 @@ class Scene(private val g: JourneyGame) {
         val i1 = min((g.map.w - 1) / SLICE, floor((l + 0.5 + g.viewW) / SLICE).toInt())
         for (i in i0..i1) if (!c.slice(i, (i * SLICE * CELL).toFloat()))
             c.box((i * SLICE * CELL).toFloat(), 0f, (SLICE * CELL).toFloat(), (g.map.h * CELL).toFloat(), 0xFF6E6250.toInt())
+        // the night goes on beyond the end of the world
+        if (l + g.viewW > g.map.w - 0.5) c.box((g.map.w * CELL).toFloat() - 1f, 0f, ((Camera.PAST + 2) * CELL).toFloat(), (g.map.h * CELL).toFloat(), BEYOND)
 
         for (s1 in g.seas) drawSea(c, s1)
         for (d in decor) if (!d.top) drawDecor(c, d)
         for (w in wires) drawWire(c, w)
         for (b in g.bridges) drawBridge(c, b)
-        for (b in g.buttons) if (seen(b.x.toDouble(), b.y.toDouble()))
+        for (b in g.buttons) if (seen(b.x.toDouble(), b.y.toDouble())) {
             c.sprite("button_${b.ch.color}_${if (b.on) 1 else 0}", px(b.x.toDouble()), px(b.y.toDouble()))
+            if (b.runs) bow(c, px(b.x.toDouble()), px(b.y.toDouble()), 27f, 5f, g.left(b), colorOf(b.ch.color))
+        }
         for (b in g.plates) if (seen(b.x.toDouble(), b.y.toDouble()))
             c.sprite("plate_${b.ch.color}_${if (b.on) 1 else 0}", px(b.x.toDouble()), px(b.y.toDouble()))
-        for (a in g.lamps) drawLamp(c, a)
+        for (a in g.lamps) if (g.burns(a)) drawLamp(c, a)
         for (a in g.portals) drawPortal(c, a)
         drawStars(c)
         for (a in g.stuckSpears) if (seen(a.x.toDouble(), a.y.toDouble())) {
@@ -239,6 +256,8 @@ class Scene(private val g: JourneyGame) {
         for (a in g.gates) drawGate(c, a)
         for (a in g.sauls) drawAim(c, a)
         drawDavid(c, f)
+        for (a in g.gates) if (!a.latched && a.ch != null && a.open > 0.3) drawClock(c, a.ch, (a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0)
+        for (a in g.bridges) if (!a.latched && a.out > 0) drawClock(c, a.ch, (a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0)
         for (d in decor) if (d.top) drawDecor(c, d)
         if (nightNow > 0.01) {
             c.night(px(lerp(g.prevHeadX, g.headX, f)), px(lerp(g.prevHeadY, g.headY, f)), (3.9 * CELL).toFloat(), (nightNow * 0.94).toFloat())
@@ -328,15 +347,14 @@ class Scene(private val g: JourneyGame) {
                 val won = if (g.state == JourneyGame.State.WON) (g.now - g.wonAt) * JourneyGame.TICK_MS / 1000.0 else 0.0
                 // crowned, he is great
                 val great = max(0.0, min(1.0, (won - 0.7) / 0.35)).let { 1 + 0.9 * sin(it * 2.2) / sin(2.2) }
-                turned(c, "david", x, y, a, g.portalSize(x, y) * great)
+                // he turns to face us while the crown flies onto his head
+                val w = min(1.0, won / 0.7)
+                if (won > 0) a += (((180 - a) % 360 + 540) % 360 - 180) * w
                 val wear = g.map.zoneAt(g.ox).wear
-                if (wear != "") turned(c, wear, x, y, a, g.portalSize(x, y) * great)
+                if (wear != "" && won <= 0) turned(c, wear, x, y, a, g.portalSize(x, y))
+                turned(c, "david", x, y, a, g.portalSize(x, y) * great)
                 c.alpha(1f)
-                if (won > 0) {
-                    // the crown lands on his head
-                    val w = min(1.0, won / 0.7)
-                    turned(c, "crown", x, y - 1.6 * sin(w * PI) - 0.12, (1 - w) * 360, (1.25 - 0.45 * w) * great)
-                }
+                if (won > 0) turned(c, "crown", x, y - 0.44 * great * w - 1.6 * sin(w * PI), (1 - w) * 360, (1.25 - 0.85 * w) * great)
             }
         }
     }
@@ -424,34 +442,99 @@ class Scene(private val g: JourneyGame) {
         c.restore()
     }
 
+    /** The source a wire begins at, if it begins at one. */
+    private fun sourceOf(w: Wire) = w.ch.sources.firstOrNull { abs(sx(it) - w.pts[0].first) + abs(sy(it) - w.pts[0].second) < 0.1 }
+
+    private fun lengthOf(w: Wire): Double = (1 until w.pts.size).sumOf { abs(w.pts[it].first - w.pts[it - 1].first) + abs(w.pts[it].second - w.pts[it - 1].second) }
+
+    /** The point [d] cells along a wire, or null past its end. */
+    private fun along(w: Wire, d: Double): Pair<Double, Double>? {
+        var left = d
+        for (i in 1 until w.pts.size) {
+            val a = w.pts[i - 1]; val b = w.pts[i]
+            val len = abs(a.first - b.first) + abs(a.second - b.second)
+            if (left <= len) {
+                val k = if (len > 0) left / len else 0.0
+                return Pair(a.first + (b.first - a.first) * k, a.second + (b.second - a.second) * k)
+            }
+            left -= len
+        }
+        return null
+    }
+
+    /** How far (cells) the fuse from a button has burnt, or -1 if none burns there. */
+    private fun burnt(w: Wire): Double {
+        val b = sourceOf(w) as? Button ?: return -1.0
+        return if (b.runs) (1 - g.left(b)) * lengthOf(w) else -1.0
+    }
+
     /** The inlaid line from a button to what it moves: dull, then alight,
-     *  with a pulse running along it when it is switched on. */
+     *  with a pulse running along it when it is switched on. While the
+     *  button's countdown runs, it burns down like a fuse: when the spark
+     *  reaches the gate, the gate shuts. */
     private fun drawWire(c: Gfx, w: Wire) {
         if (w.pts.none { seen(it.first, it.second, 20.0) }) return
         val col = colorOf(w.ch.color)
-        val src = w.ch.sources.firstOrNull { abs(sx(it) - w.pts[0].first) + abs(sy(it) - w.pts[0].second) < 0.1 }
+        val src = sourceOf(w)
         val on = src?.on ?: w.ch.on
+        val gone = burnt(w)
         // a light edge to see it by in the dark, a dark one for light ground, and the wire
-        for (pass in 0..2) for (i in 0 until w.pts.size - 1) {
-            val a = w.pts[i]; val b = w.pts[i + 1]
-            c.line(px(a.first), px(a.second), px(b.first), px(b.second), when (pass) { 0 -> 14f; 1 -> 10f; else -> 5f },
-                when (pass) { 0 -> 0x38FFFFFF; 1 -> 0x78000000; else -> if (on) col else withAlpha(col, 0.5) })
-        }
-        val at = src?.onAt ?: -1
-        if (on && at >= 0) {
-            var d = (g.now - at) * JourneyGame.TICK_MS / 1000.0 * 26
+        for (pass in 0..2) {
+            var d = 0.0
             for (i in 0 until w.pts.size - 1) {
                 val a = w.pts[i]; val b = w.pts[i + 1]
                 val len = abs(a.first - b.first) + abs(a.second - b.second)
-                if (d <= len) {
-                    val k = d / len
-                    val x = px(a.first + (b.first - a.first) * k); val y = px(a.second + (b.second - a.second) * k)
-                    c.disc(x, y, 13f, withAlpha(col, 0.5)); c.disc(x, y, 7f, 0xFFFFFFFF.toInt())
-                    break
+                fun piece(k0: Double, k1: Double, color: Int) {
+                    if (k1 <= k0) return
+                    c.line(px(a.first + (b.first - a.first) * k0), px(a.second + (b.second - a.second) * k0),
+                        px(a.first + (b.first - a.first) * k1), px(a.second + (b.second - a.second) * k1),
+                        when (pass) { 0 -> 14f; 1 -> 10f; else -> 5f }, color)
                 }
-                d -= len
+                when (pass) {
+                    0 -> piece(0.0, 1.0, 0x38FFFFFF)
+                    1 -> piece(0.0, 1.0, 0x78000000)
+                    else -> {
+                        val k = if (len > 0) ((gone - d) / len).coerceIn(0.0, 1.0) else 0.0
+                        piece(0.0, k, 0x90241A14.toInt())                       // burnt
+                        piece(k, 1.0, if (on) col else withAlpha(col, 0.5))
+                    }
+                }
+                d += len
             }
         }
+        val at = src?.onAt ?: -1
+        if (on && at >= 0) along(w, (g.now - at) * JourneyGame.TICK_MS / 1000.0 * 26)?.let { (x, y) ->
+            c.disc(px(x), px(y), 13f, withAlpha(col, 0.5)); c.disc(px(x), px(y), 7f, 0xFFFFFFFF.toInt())
+        }
+        if (gone >= 0) along(w, gone)?.let { (x, y) ->
+            val glow = (3 * sin(clock * 47) + 2 * sin(clock * 31)).toFloat()
+            c.disc(px(x), px(y), 17f + glow, 0x66FF9A20); c.disc(px(x), px(y), 9f + glow * 0.4f, 0xFFFFD040.toInt()); c.disc(px(x), px(y), 4.5f, 0xFFFFFFFF.toInt())
+        }
+    }
+
+    /** What is left of a countdown, as a bow that shrinks towards the top. */
+    private fun bow(c: Gfx, x: Float, y: Float, r: Float, width: Float, left: Double, color: Int) {
+        c.ring(x, y, r, width + 3f, 0x78000000)
+        c.arc(x, y, r, width, (360 * (1 - left)).toFloat(), (360 * left).toFloat(), color)
+    }
+
+    /** The countdown of what [ch] holds open: a clock hangs in the middle of it, with the seconds that are left. */
+    private fun drawClock(c: Gfx, ch: Channel, x: Double, y: Double) {
+        val b = g.buttons.filter { it.ch === ch && it.runs }.minByOrNull { g.left(it) * g.holdOf(it) } ?: return
+        if (!seen(x, y, 2.0)) return
+        val left = g.left(b)
+        val s = left * g.holdOf(b) * JourneyGame.TICK_MS / 1000.0
+        val urgent = s < 3
+        val beat = 1 - (if (urgent) (s * 2) % 1.0 else s % 1.0)               // 0 just as it ticks
+        val size = (1.0 + (if (urgent) 0.28 else 0.10) * max(0.0, 1 - beat * 3)).toFloat()
+        c.save()
+        c.move(px(x), px(y))
+        c.scale(size, size)
+        c.disc(0f, 0f, 27f, 0xFF101828.toInt())
+        c.disc(0f, 0f, 23.5f, if (urgent) 0xFFFFE9E2.toInt() else 0xFFFFFFFF.toInt())
+        c.arc(0f, 0f, 11.75f, 23.5f, (360 * (1 - left)).toFloat(), (360 * left).toFloat(), if (urgent) COLORS["red"]!! else colorOf(ch.color))
+        outlined(c, "${kotlin.math.ceil(s).toInt()}", 0f, 10f, 29f, 0xFFFFFFFF.toInt(), 1.0, 0)
+        c.restore()
     }
 
     private fun sx(s: Source) = when (s) { is Button -> s.x.toDouble(); is Plate -> s.x.toDouble(); is Target -> s.x.toDouble(); else -> -99.0 }
@@ -487,7 +570,7 @@ class Scene(private val g: JourneyGame) {
         val rows = (n + cols - 1) / cols
         val r = i % rows; val col = i / rows
         val u = ((r + 0.5) / rows - 0.5) * (if (a.vertical) a.y1 - a.y0 + 0.9 else a.x1 - a.x0 + 0.9)
-        val v = if (cols == 1) 0.0 else (col - 0.5) * 0.5
+        val v = if (cols == 1) 0.0 else (col - 0.5) * 0.44
         val mx = (a.x0 + a.x1) / 2.0; val my = (a.y0 + a.y1) / 2.0
         return if (a.vertical) Pair(mx + v, my + u) else Pair(mx + u, my + v)
     }
@@ -515,7 +598,7 @@ class Scene(private val g: JourneyGame) {
                 if (y * sgn < -CELL / 2f - 1) continue
                 c.save()
                 c.move(0f, y + sgn * shift)
-                c.scale(1f, JOIN.toFloat())
+                c.scale(if (a.need > 6) 1.4f else 1f, JOIN.toFloat())       // two rows of notes need a wide door
                 c.sprite(name, 0f, 0f)
                 c.restore()
             }
@@ -528,13 +611,15 @@ class Scene(private val g: JourneyGame) {
                 val (x, y) = socketAt(a, i)
                 val on = i < a.filled
                 val fresh = on && i == a.filled - 1 && g.now - a.filledAt < 40
-                turned(c, if (on) "socket_on" else "socket_off", x, y, 0.0, if (fresh) 1.5 - (g.now - a.filledAt) / 80.0 else 1.0)
+                turned(c, if (on) "socket_on" else "socket_off", x, y, 0.0, (if (fresh) 1.5 - (g.now - a.filledAt) / 80.0 else 1.0) * (if (a.need > 6) 0.86 else 1.0))
             }
         } else if (a.ch!!.sources.size > 1 && a.open < 0.05) {
             // one gem per source, each lit by its own
             for ((i, src) in a.ch.sources.withIndex()) {
                 val u = (i - (a.ch.sources.size - 1) / 2.0) * 0.8
-                c.sprite("gem_${a.ch.color}_${if (src.on) 1 else 0}", px(if (a.vertical) mx else mx + u), px(if (a.vertical) my + u else my))
+                val x = px(if (a.vertical) mx else mx + u); val y = px(if (a.vertical) my + u else my)
+                c.sprite("gem_${a.ch.color}_${if (src.on) 1 else 0}", x, y)
+                if (src is Button && src.runs) bow(c, x, y, 19f, 5f, g.left(src), colorOf(a.ch.color))
             }
         } else if (a.open < 0.05) c.sprite("gem_${a.ch.color}_0", px(mx), px(my))
     }
@@ -542,7 +627,7 @@ class Scene(private val g: JourneyGame) {
     private fun drawSea(c: Gfx, s: SeaPath) {
         // the way through the sea: water lies over it until it parts, and comes back behind him
         val open = s.openTo(); val shut = s.closedTo()
-        for (cell in s.cells) {
+        for (pass in 0..1) for (cell in s.cells) {
             val x = cell % g.map.w; val y = cell / g.map.w
             if (!seen(x.toDouble(), y.toDouble())) continue
             val k = s.k[cell]!!
@@ -552,13 +637,10 @@ class Scene(private val g: JourneyGame) {
                 k < shut -> min(1.0, shut - k)
                 else -> 0.0
             }
-            if (wet > 0.02) {
-                c.alpha(wet.toFloat())
-                turned(c, "water${((clock * 3).toInt() + x * 2 + y * 5) % 3}", x.toDouble(), y.toDouble(), 0.0, JOIN)
-                c.alpha(1f)
-            }
-            if (s.t >= 0 && (abs(k - open) < 1.0 || abs(k - shut) < 1.0))
-                c.sprite("foam${((clock * 9).toInt() + x + y) % 3}", px(x.toDouble()), px(y.toDouble()))
+            // the water, then one wave of foam over its edge
+            if (pass == 0) { if (wet >= 0.5) turned(c, "water${((clock * 3).toInt() + x * 2 + y * 5) % 3}", x.toDouble(), y.toDouble(), 0.0, JOIN) }
+            else if (s.t >= 0 && (abs(k - open) < 1.0 || abs(k - shut) < 1.0))
+                turned(c, "foam${((clock * 9).toInt() + x + y) % 3}", x.toDouble(), y.toDouble(), 0.0, 1.6)
         }
     }
 

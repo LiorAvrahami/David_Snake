@@ -16,9 +16,11 @@ import kotlin.random.Random
  *
  * David moves on the grid but glides: the cell he counts as being in is the
  * one whose centre is nearest. A turn acts at once, from that cell ([turn]).
- * Walls, edges and closed gates stop him. His tail (the notes) is his
- * health: a spear takes [HURT] notes, and with none left he falls and gets
- * up at the last lamp. The world itself is never reset.
+ * His tail (the notes) is his health: a spear takes [HURT] notes, a wall, an
+ * edge or a closed gate that he runs into takes them all, unless he turns
+ * away at once, and with none left he falls and gets up at the last lamp.
+ * What he has passed stays open; the world itself is never reset.
+ * The player may change some of this, and the view ([Settings]).
  */
 class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val viewH: Double) {
 
@@ -41,6 +43,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     }
 
     enum class State { WAIT, PLAY, FALLEN, WON }
+
+    var how = Settings.STANDARD; private set
+    /** The player wants it that way from now on. */
+    fun set(s: Settings) {
+        how = s
+        camera.set(s)
+    }
 
     private val rng = Random(seed)
     var state = State.WAIT; private set
@@ -113,7 +122,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             "start" -> { startX = s.cx(0); startY = s.cy(1); startDir = "URDL".indexOf(s.args[2]) }
             "harproom" -> harpRoom = HarpRoom(s.cx(0), s.cy(1), s.cx(2), s.cy(3))
             "harp" -> addHarp(Harp(s.cx(0), s.cy(1), s.has("regrow")))
-            "button" -> Button(s.cx(1), s.cy(2), channel(s)).also {
+            "button" -> Button(s.cx(1), s.cy(2), channel(s), (s.num("hold", 0.0) * 200).toInt()).also {
                 buttons.add(it); it.ch.sources.add(it); buttonAt[id(it.x, it.y)] = it
             }
             "plate" -> Plate(s.cx(1), s.cy(2), channel(s)).also {
@@ -144,7 +153,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 if (o == null) portalWaiting[it.color] = it else { it.other = o; o.other = it }
             }
             "sea" -> addSea(s)
-            "lamp" -> lamps.add(Lamp(s.cx(0), s.cy(1), "URDL".indexOf(s.args[2]), lamps.size))
+            "lamp", "post" -> lamps.add(Lamp(s.cx(0), s.cy(1), "URDL".indexOf(s.args[2]), lamps.size, s.kind == "post"))
             "crown" -> { crownX = s.cx(0); crownY = s.cy(1) }
             "attack" -> {
                 val lead = (s.opts["lead"] ?: "1-5").split('-')
@@ -283,6 +292,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     var grewAt = -9999; private set
     /** ticks he has been standing against something */
     var still = 0; private set
+    /** How often he ran into a wall. */
+    var bumps = 0; private set
 
     /** The cell he is in. */
     val ox: Int get() = trX[last and (CAP - 1)]
@@ -507,6 +518,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (prog == 0) {
             if (!canEnter(nx, ny, dir)) {
                 if (still++ == 0) emit("stop", headX, headY)
+                // a sheep is soft; anything else hurts when he does not turn away at once
+                if (sheepOn(nx, ny) == null && still > how["grace"] * 200) bump()
                 return
             }
             sheepOn(nx, ny)?.let { shove(it, dir) }
@@ -564,8 +577,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         }
         buttonAt[id(x, y)]?.let {
             if (!it.on) { it.on = true; it.onAt = now; emit("button", fx, fy, it.ch.name) }
+            else if (it.runs && now - it.onAt > STEP) { it.onAt = now; emit("button", fx, fy, it.ch.name) }      // once more from the top
         }
-        for (l in lamps) if (!l.lit && abs(l.x - x) <= 1 && abs(l.y - y) <= 1) {
+        val gate = gateAt[id(x, y)]; val bridge = bridgeAt[id(x, y)]
+        if (gate?.ch != null && !gate.latched) { gate.latched = true; settle(gate.ch) }
+        if (bridge != null && !bridge.latched) { bridge.latched = true; settle(bridge.ch) }
+        // a world's lamp is lit by whoever comes past it; any other by whoever comes near
+        for (l in lamps) if (!l.lit && burns(l) && (abs(l.x - x) <= 2 && abs(l.y - y) <= 2 || !l.post && x >= l.x && map.zoneAt(x) === map.zoneAt(l.x))) {
             l.lit = true; l.litAt = now
             emit("lamp", l.x.toDouble(), l.y.toDouble())
         }
@@ -579,6 +597,22 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             emit("crown", fx, fy)
         }
     }
+
+    /** He has passed one of the things that [ch] opens: if that was the last, its buttons stay down for good. */
+    private fun settle(ch: Channel) {
+        if (ch.done || gates.any { it.ch === ch && !it.latched } || bridges.any { it.ch === ch && !it.latched } || seas.any { it.ch === ch }) return
+        ch.done = true
+        for (b in buttons) if (b.ch === ch) b.on = true
+        if (buttons.any { it.ch === ch && it.hold > 0 } && state == State.PLAY) emit("passed", headX, headY, ch.name)
+    }
+
+    /** How long a countdown is, in ticks: as the zone has it, or as the player wants it. */
+    fun holdOf(b: Button): Int = (b.hold * how["clock"] / 100).toInt()
+    /** What is left of a button's countdown, 1..0. */
+    fun left(b: Button): Double = if (!b.runs) 1.0 else max(0.0, 1 - (now - b.onAt) / holdOf(b).toDouble())
+
+    /** This checkpoint is there: one in every world, or all of them. */
+    fun burns(l: Lamp): Boolean = !l.post || how.yes("lamps")
 
     /** The notes from [n] on fly off. */
     private fun scatter(n: Int) {
@@ -621,22 +655,45 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         emit("hurt", headX, headY, n = from)
     }
 
+    /** He ran into a wall, and did not turn away in time. */
+    private fun bump() {
+        val wall = how.word("wall")
+        if (wall == Settings.STOP || now < safeUntil || state != State.PLAY) return
+        bumps++
+        emit("bump", headX + 0.45 * dx(dir), headY + 0.45 * dy(dir), n = notes)
+        if (notes == 0 || wall == Settings.DEAD) {
+            scatter(0)
+            riseNotes = RISE_NOTES
+            falls++
+            fall()
+            emit("fall", headX, headY, n = dir)
+            return
+        }
+        scatter(if (wall == Settings.HALF) notes / 2 else 0)
+        safeUntil = now + SAFE
+    }
+
     private fun fall() {
         state = State.FALLEN
         fellAt = now
+        ashore = null
         want.clear()
     }
 
     /** The lamp he gets up at: the furthest one lit. */
     val lamp: Lamp? get() = lamps.lastOrNull { it.lit }
+    /** ... but the sea washes him back to where he set out. */
+    private var ashore: Lamp? = null
 
     private var riseNotes = RISE_NOTES
     /** When he last got up at a lamp. */
     var upAt = -1; private set
 
     private fun getUp() {
-        val l = lamp
+        val l = ashore ?: lamp
         if (l != null) putDavid(l.x, l.y, l.dir, riseNotes) else putDavid(startX, startY, startDir, 0)
+        // the way lies before him again, and so do its harps
+        if (ashore == null) for (h in harps) if (h.taken && noteOn(h.x, h.y) < 0) { h.taken = false; h.bornAt = now }
         camera.jump()
         upAt = now
         sauls.clear(); spears.clear()
@@ -675,6 +732,12 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             s.on = false
             emit("starOff", s.x.toDouble(), s.y.toDouble())
         }
+        for (b in buttons) if (b.runs) {
+            val left = holdOf(b) - (now - b.onAt)
+            if (left <= 0) { b.on = false; emit("buttonUp", b.x.toDouble(), b.y.toDouble(), b.ch.name) }
+            // the clock ticks, and faster towards the end
+            else if (left % (if (left <= 600) 100 else 200) == 0) emit("clock", b.x.toDouble(), b.y.toDouble(), b.ch.name, left / 100)
+        }
         for (g in gates) gateTick(g)
         for (b in bridges) bridgeTick(b)
         for (s in sheep) sheepTick(s)
@@ -695,7 +758,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 val near = harpRoom != null && g === gates[0] || abs(ox - gx) + abs(oy - gy) < 9
                 val f = if (near) min(notes, g.need) else 0
                 // one socket at a time, so that they are seen filling
-                if (f != g.filled && now - g.filledAt > (if (f > g.filled) 22 else 6) && (f < g.filled || now - grewAt > 46)) {
+                // (the great door in time for somebody who walks straight up to it)
+                if (f != g.filled && now - g.filledAt > (if (f <= g.filled) 6 else if (g.need > 6) 13 else 22) && (f < g.filled || now - grewAt > 46)) {
                     g.filled += if (f > g.filled) 1 else -1
                     g.filledAt = now
                     if (f >= g.filled && f > 0) emit("socket", gx, gy, n = g.filled)
@@ -714,7 +778,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 }
             }
         } else {
-            val on = g.ch!!.on
+            val on = g.ch!!.on || g.latched
             if (on && !g.target) { g.target = true; emit("gateOpen", gx, gy, g.ch.name) }
             if (!on && g.target) {
                 var free = true
@@ -726,7 +790,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     }
 
     private fun bridgeTick(b: Bridge) {
-        if (b.ch.on) {
+        if (b.ch.on || b.latched) {
             if (b.out < b.len) {
                 val o = b.out
                 b.out = min(b.len.toDouble(), b.out + 1 / 16.0)
@@ -764,7 +828,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (!seen.add(c)) continue
             for (d in 0..3) {
                 val nx = c % map.w + dx(d); val ny = c / map.w + dy(d)
-                if (map.at(nx, ny) != FLOOR || gateAt[id(nx, ny)] != null) continue
+                if (map.at(nx, ny) != FLOOR || gateAt[id(nx, ny)] != null || plates.any { it.x == nx && it.y == ny }) continue
                 val n = id(nx, ny)
                 if (n !in dist) { dist[n] = dist[c]!! + 1; q.addLast(n) }
             }
@@ -805,7 +869,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (s.ch.on) {
                 s.t = 0
                 emitAt(s, "seaOpen")
-            }
+            } else for (b in s.ch.sources) if (b is Button && b.on && !busy(b.x, b.y)) b.on = false     // it was not enough: once more, please
             return
         }
         s.t++
@@ -818,6 +882,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             riseNotes = max(notes, RISE_NOTES)
             falls++
             fall()
+            val from = goalAt(s.cells[0] % map.w, s.cells[0] / map.w)
+            ashore = lamps.filter { goalAt(it.x, it.y) > from }.minByOrNull { goalAt(it.x, it.y) }
             return
         }
         if (s.closedTo() > s.len + 2) resetSea(s)
@@ -825,7 +891,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     private fun resetSea(s: SeaPath) {
         s.t = -1
-        for (src in s.ch.sources) if (src is Button) src.on = false
+        for (src in s.ch.sources) if (src is Button) src.on = state == State.PLAY && src.x == ox && src.y == oy
         emitAt(s, "seaShut")
     }
 
@@ -920,11 +986,12 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (a != null) attackWait = max(attackWait, (a.first * 200).toInt())
         }
         if (attackWait > 0) { attackWait--; return }
-        if (a == null || a.every <= 0 || state == State.WAIT || state == State.WON) return
+        if (a == null || a.every <= 0 || state == State.WAIT || state == State.WON || how["spears"] <= 0) return
+        if (camera.sliding) return                    // nobody aims while the world is on the move
         if (sauls.count { !it.thrown && it.tower == null } + a.burst > a.max * a.burst) return
         var made = 0
         for (k in 0 until a.burst) if (attack(a)) made++
-        attackWait = if (made == 0) 20 else (a.every * 200 * (0.7 + 0.6 * rng.nextDouble())).toInt()
+        attackWait = if (made == 0) 20 else (a.every * 200 * (0.7 + 0.6 * rng.nextDouble()) * 100 / how["spears"]).toInt()
     }
 
     private fun attack(a: Attack): Boolean {
@@ -1105,7 +1172,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             putDavid(startX, startY, startDir, if (withNotes >= 0) withNotes else if (harpRoom != null) 0 else 5)
             if (harpRoom == null) revealAt = -100000
         } else {
-            for (l in lamps) if (l.order <= at) { l.lit = true; l.litAt = -9999 }
+            for (l in lamps) if (l.order <= at && burns(l)) { l.lit = true; l.litAt = -9999 }
             val l = lamps.last { it.order <= at }        // a kept number may be from a version with more lamps
             putDavid(l.x, l.y, l.dir, if (withNotes >= 0) withNotes else 5)
             revealAt = -100000
@@ -1115,11 +1182,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             }
             // what he had to do on the way to it is as he left it
             for (s in sheep) if (s.plateX >= 0 && passed(s.plateX, s.plateY, s.plateX, s.plateY, l)) {
+                val plate = plates.first { it.x == s.plateX && it.y == s.plateY }
+                if (gates.any { it.ch === plate.ch && !passed(it.x0, it.y0, it.x1, it.y1, l) }) continue      // that riddle still lies before him
                 s.x = s.plateX; s.y = s.plateY; s.px = s.x; s.py = s.y
-                plates.first { it.x == s.x && it.y == s.y }.let { it.on = true; it.onAt = -9999 }
+                plate.on = true; plate.onAt = -9999
             }
-            for (g in gates) if (g.ch != null && passed(g.x0, g.y0, g.x1, g.y1, l) && done(g.ch)) { g.target = true; g.open = 1.0 }
-            for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1, l) && done(b.ch)) b.out = b.len.toDouble()
+            for (g in gates) if (g.ch != null && passed(g.x0, g.y0, g.x1, g.y1, l)) { done(g.ch); g.latched = true; g.target = true; g.open = 1.0; settle(g.ch) }
+            for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1, l)) { done(b.ch); b.latched = true; b.out = b.len.toDouble(); settle(b.ch) }
             state = State.PLAY
         }
         camera.jump()
@@ -1129,20 +1198,27 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun passed(x0: Int, y0: Int, x1: Int, y1: Int, l: Lamp): Boolean =
         (y0..y1).any { y -> (x0..x1).any { x -> goalAt(x, y) > goalAt(l.x, l.y) } }
 
-    /** Sets off whatever stays on for good; true if that is all it takes (a plate needs somebody on it). */
-    private fun done(ch: Channel): Boolean {
+    /** Sets off whatever stays on (a plate needs somebody on it). */
+    private fun done(ch: Channel) {
         for (s in ch.sources) when (s) {
             is Button -> { s.on = true; s.onAt = -9999 }
             is Target -> { s.on = true; s.onAt = -9999 }
             is Star -> { s.on = true; s.onAt = -9999 }
         }
-        return ch.on
     }
 
     /** For the checks: a spear from cell (x, y) in direction [d], flying now. */
     fun testSpear(x: Int, y: Int, d: Int) { spears.add(Spear(laneFrom(x, y, d), now)) }
 
+    /** Everything but the view stands still for the moment. */
+    val held: Boolean get() = camera.waits && state != State.FALLEN
+
     fun tick() {
+        if (held) {
+            prevHeadX = headX; prevHeadY = headY; prevHeadAng = headAng; prevBodyS = bodyS
+            camera.tick()
+            return
+        }
         now++
         if (state == State.PLAY) playTicks++
         glide()
