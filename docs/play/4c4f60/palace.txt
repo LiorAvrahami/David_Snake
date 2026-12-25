@@ -1,0 +1,272 @@
+name: palace
+title: The palace|הארמון
+size: 240 36
+saul: plain -
+wear: 
+grid:
+                                                                                                                                                                                                                                                
+                                                                                                                                                                                                         ........                               
+                                                                      ............     ............                                                                                  .................   ........                               
+                                                                      ............     ............                                                                                  .... .... .... ..   ........                               
+                                                                      ............     ............                                                                                                      ...  ...                               
+                                                                      ............     ............                                                                                                      ...  ...                               
+                                     .............................................     ............                                                                       ......... ...................  ...  ...                               
+                                     ........       ..............................     ............                                                                       ..................................  ...                               
+                                     ........       ..............................     ............    ........................................................           ..    ............................  ...   ...................         
+                                     ...  ...       .............     ...    .....     .....    ...    ........................................................           ..    ............................  ...                               
+                                     ...  ...       ....     ....     ...    .....     .....    ...    ...... ..... ..... .........   .................  ......           ..    ... .....     .........       ...                               
+                                     ...  ...       ....     ....     ............     ............    ...... ..... ..... .........   ....  ...........  ......  .................. .....     .........       .............................     
+      .....................          ........       ....     ....     ............     ............    ......                 .....   ....  ...    ............  .................. ...................       .............................     
+      .....................          ............................             ...                      ........  ..........  ......   .........    ............  ...                                          ..................     ......     
+      .....................          ............................             ...                      ........  ..........  ......   .........    ............  ...                                          ..................     ......     
+      .....................          ............................             ...                      ........  ....  ....  ......   ....  ..........  .......  ...                                          .............................     
+      .....................                                  ...              ...                      ........  ....  ....  ......   ....  ..........  .......  ...                                          .............................     
+      .............................                          ...              ..................       ..............  ............   .........................  ...                                                     ...                 ...
+      .............................                          ...              ..................       ..............  ............   .........................  ...                                                     ...                 ...
+      ................................                      ....              ..................         ...                                                ...  ...                                                     ...                 ...
+      .....................      ...............................                             ...         ...                                                ...  ...                                                     ...................... 
+      .....................       .............................                              ...         ...                                                ...  ...                                                     .....................  
+      .....................         ..........................                               ...         ...                                                ...  ...                                                      ...................   
+      .....................           ....................                                   ...         ...                                                ...  ...   ....                                                ....         ...     
+      .....................                                                                 .............................                                   ...  ...                                                       ...          ...     
+                                                                                            .............................                                   ...  ...                                                       .....      .....     
+                                                                                            .............................                                   ...  ...                                                        ..............      
+                                                                                            .....                   .....                              .............................                                         ............       
+                                                                                            .....                   .....                              .............................                                          ..........        
+                                                                                            .....        ...        .....                              .................      ......                                                            
+                                                                                            .....        ...        .....                              .................      ......                                                            
+                                                                                            .............................                              .............................                                                            
+                                                                                            .............................                              .............................                                                            
+                                                                                            .............................                                                                                                                       
+                                                                                                                                                                                                                                                
+                                                                                                                                                                                                                                                
+things:
+attack 0 0 239 35 rate=1
+start 16 20 U
+sockets 5 27 17 27 19
+harproom 7 13 25 23
+lit 5 11 27 25
+view 0 11 0 11 32 25
+attack 5 11 27 25 rate=1 along=0.5
+view 32 15 33 17 34 24 35 19 64 24
+lamp 36 20 R
+button red90 46 20 to=46,23
+gate red90 53 20 53 23
+wire red90 46,21 52,21 52,19 53,19
+button red10 49 6 hold=4.5
+gate red10 65 6 65 8 v
+harp 54 10
+room honey_cake 35 4 67 18 62 16 U 67 7
+attack 35 4 67 18 rate=0.5
+caption honey_cake Honey_cake 1_Samuel_14:27 עוגת_דבש שמואל_א_י"ד_27 at=16.95,0
+wire red10 49,6 65,6 65,5
+view 35 4 35 4 67 18
+twin 98 7 L mirror
+button red21 87 7
+button red22 92 4 to=93,4
+gate red21+red22 78 13 80 13 h
+room not_a_mirror 68 0 100 14 70 7 R 79 14
+attack 68 0 100 14 rate=0.0
+caption not_a_mirror Spot_the_difference 1_Samuel_18:4 מצאו_את_ההבדלים שמואל_א_י"ח_4 at=22.88,0
+view 68 0 68 0 100 14
+wire red21 87,7 81,7 81,13
+wire red22 92,4 89,4 89,12 82,12 82,13 81,13
+button red31 92 26 hold=4
+button red32 95 33 hold=6.5
+button red33 110 33 hold=10
+gate red31+red32+red33 105 23 107 23 h
+harp 106 29
+room ice_cream_last 90 21 122 35 94 23 D 106 21
+attack 90 21 122 35 rate=0.4
+caption ice_cream_last Snow_of_Lebanon Jeremiah_18:14 שלג_לבנון ירמיהו_י"ח_14 at=28.05,12.75
+view 90 21 90 21 122 35
+wire red31 92,26 92,24 104,24 104,23
+wire red32 95,33 96,33 96,25 104,25 104,23
+wire red33 110,33 116,33 116,25 108,25 108,23
+button red40 105 8 hold=7
+plate blue40 108 8
+gate blue40 109 8 109 9 v
+plate green40 116 8
+gate green40 115 8 115 9 v
+plate yellow40 122 8
+gate yellow40 121 8 121 9 v
+gate red40 131 8 131 9 v
+harp 118 10
+room doormats 101 6 133 20 106 18 U 133 8
+attack 101 6 133 20 rate=0.4
+caption doormats Doormats 1_Samuel_18:20 מחצלות שמואל_א_י"ח_20 at=29.41,12.75
+wire blue40 108,8 109,8 109,7
+wire green40 116,8 115,8 115,7
+wire yellow40 122,8 121,8 121,7
+view 101 6 101 6 133 20
+wire red40 105,8 105,11 131,11 131,10
+plate red50 167 23
+twin 167 23 R same
+gate red50 161 22 163 22 h
+harp 153 31
+room after_you 149 20 181 34 157 22 D 162 20
+attack 149 20 181 34 rate=0.0
+caption after_you After_you 1_Samuel_20:4 אחריך שמואל_א_כ'_4 at=18.43,0
+view 149 20 149 20 181 34
+wire red50 167,23 164,23 164,22
+twin 181 3 R same
+button red60 196 3
+gate red60 179 7 179 9 v
+harp 187 12
+room samsons_mill 168 0 200 14 170 11 R 200 8
+attack 168 0 200 14 rate=0.0
+caption samsons_mill Samson's_mill Judges_16:21 הטחנה_של_שמשון שופטים_ט"ז_21 at=19.26,12.75
+wire red60 196,3 196,6 179,6
+view 168 0 168 0 200 14
+twin 222 8 D same
+plate red70 212 8
+gate red70 217 17 219 17 h
+button blue70 213 11 hold=3.5
+gate blue70 216 8 216 8 bare v
+harp 233 12
+room he_is_sick 204 5 236 19 207 7 D 218 19
+attack 204 5 236 19 rate=0.0
+caption he_is_sick He_is_sick 1_Samuel_19:14 חולה_הוא שמואל_א_י"ט_14 at=15.95,0
+wire red70 212,8 212,16 216,16 216,17
+wire blue70 213,11 216,11 216,9
+view 204 5 204 5 236 19
+view 72 9 77 15 96 20
+view 148 6 160 11 167 19
+view 190 0 201 1 208 4 201 1 203 9
+view 133 6 134 8 158 19
+attack 134 8 158 18 rate=1.7
+harp 136 16
+harp 156 9
+view 207 15 217 20 238 28 236 17 239 19
+harp 226 27
+decor palace_candles 11.688 10.792 ms=200 frames=3
+decor palace_candles 20.312 10.792 ms=230 frames=3
+decor palace_cat 16 10.875 ms=700 frames=4
+decor palace_metronome 4.94 19.35 ms=450 frames=4
+decor palace_glasses 29.229 12.287 ms=1300 frames=2
+decor palace_sheep 31.438 12.287 ms=900 frames=2
+decor palace_old 30.417 13.996 ms=900 frames=4
+decor palace_eater 30.333 22.407 ms=1100 frames=2
+decor palace_lady 28.208 24.116 ms=800 frames=2
+decor palace_sheep 31.521 24.116 ms=1000 frames=2
+decor palace_zzz 31.037 13.046 ms=800 frames=4
+decor palace_smoke 1.542 14.875 ms=420 frames=4
+decor palace_flame 35.84 17 ms=160 frames=3
+decor palace_flame 42.12 17 ms=160 frames=3
+decor palace_flame 45.1 17 ms=160 frames=3
+decor palace_flame 51.3 17 ms=160 frames=3
+decor palace_flame 56.5 17 ms=160 frames=3
+decor palace_trainer 37.395 27.618 ms=240 frames=2
+decor palace_painter 48.008 28.228 ms=520 frames=2
+decor palace_model 50.175 28.249 ms=1300 frames=2
+decor palace_bather 63.217 27.179 ms=900 frames=2
+decor palace_duck 59.258 26.617 drift=0.45 sway=5
+decor palace_duckling 60.717 27.335 drift=0.45 sway=5
+decor palace_duckling 61.8 26.752 drift=0.45 sway=5
+decor palace_duckling 65.717 26.877 drift=0.45 sway=5
+decor palace_bubble 60.925 25.773 drift=0.35
+decor palace_fire 46.083 11.479 ms=170 frames=3
+decor palace_fire 49.917 11.479 ms=170 frames=3
+decor palace_cook 49.208 7.75 ms=650 frames=4
+decor palace_zzz 48.292 7.708 ms=700 frames=4
+decor palace_smoke 45.917 6.625 ms=320 frames=4
+decor palace_cook_chase 58 9.771 ms=300 frames=2
+decor palace_chicken 58 10.5 flip ms=130 drift=0.85 frames=2
+decor palace_boy_washes 65.75 10.271 ms=700 off=red10 frames=2
+decor palace_boy_holds 65.75 10.271 ms=230 on=red10 frames=2
+decor palace_bed_cat 74.5 9.846 ms=900 frames=4
+decor palace_mirror_cat 93.5 9.696 ms=900 frames=4
+decor palace_w_beard 77.004 22.208 ms=770 frames=2
+decor palace_w_knitter 79.233 22.208 ms=940 frames=2
+decor palace_w_farmer 81.463 22.208 ms=1110 frames=2
+decor palace_w_sleeper 85.921 22.208 ms=1450 frames=2
+decor palace_w_kid 88.15 22.208 ms=1620 frames=2
+decor palace_hours 80.921 20.958 spin=14
+decor palace_minutes 80.921 20.958 spin=168
+decor palace_card0_ 73.025 17.967 ms=1100 frames=2
+decor palace_card1_ 75.692 17.967 ms=900 frames=2
+decor palace_reader 97.879 17.05 ms=1400 frames=2
+decor palace_g_burp 97.5 27.104 ms=1040 frames=2
+decor palace_g_knight 99.333 27.104 ms=650 frames=2
+decor palace_g_soup 103 27.188 ms=780 frames=2
+decor palace_g_drinker 114.083 27.104 ms=900 frames=2
+decor palace_saul_eats 106 26.792 ms=900 frames=4
+decor palace_cake 106 27.833
+decor palace_dog 100.25 29.958 ms=380 frames=4
+decor palace_jester 111.083 28.833 ms=210 frames=4
+decor palace_butler 101.85 22.027 ms=1300 frames=2
+decor palace_server_ice_ 90.5 25.721 ms=1100 off=red31 frames=2
+decor palace_serves_ice_ 90.5 25.721 ms=210 on=red31 frames=2
+decor palace_server_soup_ 95 34.771 ms=1230 off=red32 frames=2
+decor palace_serves_soup_ 95 34.771 ms=420 on=red32 frames=2
+decor palace_server_roast_ 110 34.771 ms=1360 off=red33 frames=2
+decor palace_serves_roast_ 110 34.771 ms=420 on=red33 frames=2
+decor palace_mouse_cheese 104.1 34.921 flip ms=150 drift=1.4 frames=2
+decor palace_maid 131.55 16.208 ms=420 frames=2
+decor palace_smoke 117.5 15.792 ms=360 frames=4
+decor palace_stowaway 120.7 19.108 ms=1300 frames=4
+decor palace_ding_red 113.417 12.146 ms=110 on=red40 frames=2
+decor palace_ding_blue 114.125 12.146 ms=110 on=blue40 frames=2
+decor palace_ding_green 114.833 12.146 ms=110 on=green40 frames=2
+decor palace_ding_yellow 115.542 12.146 ms=110 on=yellow40 frames=2
+decor palace_fountain 144.5 12.812 ms=160 frames=4
+decor palace_flag 159.45 9.2 ms=190 frames=3
+decor palace_flag 159.45 15.2 ms=190 frames=3
+decor palace_sergeant 134.708 19.458 ms=900 frames=2
+decor palace_guard 138.333 19.5 ms=960 frames=3
+decor palace_guard 139.875 19.5 ms=1020 frames=3
+decor palace_guard 142.958 19.5 ms=960 frames=3
+decor palace_guard 146.042 19.5 ms=900 frames=3
+decor palace_zzz 140.583 19 ms=800 frames=4
+decor palace_fire 175.708 22.179 ms=160 frames=3
+decor palace_apprentice 175.708 24.242 flip ms=190 drift=1.0 frames=2
+decor palace_smith 178.25 24.45 ms=300 frames=3
+decor palace_grinder 180.25 22.929 ms=90 frames=3
+decor palace_bed_cat 163.1 32.996 ms=900 frames=4
+decor palace_zzz 163.9 32.658 ms=800 frames=4
+decor palace_coin 163.626 5.958 ms=420 frames=4
+decor palace_mouse_coin 165.938 8.521 flip ms=160 drift=0.9 frames=2
+decor palace_chess_cat 172.083 17.274 ms=900 frames=4
+decor palace_thinker 167.917 17.212 ms=700 frames=4
+decor palace_librarian 177.5 17.253 ms=1200 frames=2
+decor palace_hush 178.625 16.649 ms=700 frames=3
+decor palace_bookworm 179.375 17.358 ms=520 frames=2
+decor palace_lying 165.617 13.895 ms=650 frames=4
+decor palace_zzz 164.742 13.645 ms=700 frames=4
+decor palace_millstone 173.5 8.9 spin=30
+decor palace_cupbearer 187.5 0.562 ms=700 frames=2
+decor palace_horn 191.688 0.5 ms=700 frames=2
+decor palace_pots 193.396 0.5 ms=260 frames=2
+decor palace_sing 196.188 0.458 ms=640 frames=2
+decor palace_white_note 192.6 0.004 ms=900 drift=0.22 sway=8 frames=2
+decor palace_white_note 195.7 0.004 ms=900 drift=0.22 sway=8 frames=2
+decor palace_deaf 199.5 11.2 ms=500 frames=2
+decor palace_pecking 182.5 13.818 ms=420 frames=2
+decor palace_zzz 186.1 9.558 ms=750 frames=4
+decor palace_zzz 189 9.558 ms=750 frames=4
+decor palace_porter 193.7 13.604 ms=650 frames=4
+decor palace_scout 210.15 3.183 ms=900 frames=2
+decor palace_tailor 219.397 2.642 ms=600 frames=2
+decor palace_hiding 201.53 12.233 ms=900 frames=4
+decor palace_curtain_up 216 7.94 on=blue70
+decor palace_curtain 216 7.94 off=blue70
+decor post_blue_1 216 7 on=blue70
+decor post_blue_1 216 9 on=blue70
+decor palace_michal_waits 217.35 8.938 ms=1100 off=blue70 frames=2
+decor palace_michal_pulls 217.35 8.938 ms=180 on=blue70 frames=2
+decor palace_eye 220 9.448 ms=800 off=red70 frames=4
+decor palace_eye_sees 220 9.448 ms=900 on=red70 frames=4
+decor palace_sick 222.5 9.287 on=red70
+decor palace_stretcher 226.85 9.402 ms=600 frames=2
+decor palace_goat 232.4 9.34 ms=520 frames=2
+decor palace_wig 210.95 7.55 off=red70
+decor palace_wig 211.98 8.02 top on=red70
+decor palace_zzz 212.5 7.558 ms=700 on=red70 frames=4
+decor palace_donkey 208.12 23.187 ms=760 frames=2
+decor palace_donkey 210.2 23.187 ms=930 frames=2
+decor palace_donkey 212.28 23.187 ms=1100 frames=2
+decor palace_carousel 211.6 27 spin=26
+decor palace_peacock 215.1 27.8 ms=1000 frames=2
+decor palace_chariot 236.3 27.792 ms=420 frames=2
+decor palace_lookout 215.2 21.542 ms=1100 frames=2
+decor palace_chicken 236.9 25.275 flip ms=150 drift=1.0 frames=2

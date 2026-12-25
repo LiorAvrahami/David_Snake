@@ -1,0 +1,378 @@
+name: sea
+title: The sea|הים
+size: 240 36
+saul: plain boat
+wear: 
+grid:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~   ...........................   ~~~~~~~~~~~~~~~~~~~~~~  ~~....             ................. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~     .......................     ~~~~~~~~~~~   ...........................   ~~~~~~~~~~~~~~~~~~~~~~  ~~....             ................. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~   ......             ........   ~~~~~~~~~~~~~~~~~~~~~~  ~~....             ................. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~         ......             .......................         ~  ~~....             .....~~~~     ... ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~ ..............  .........  .......................         ~  .~... ..................~~.~     ... ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~ ..............             .......................         ~  ~~......       .........~~~~     ... ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~ ..............             ........   ............         ~  ~~......       .........~~~~   ..... ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~ ...     ...........................   ...   ......~~~~~~~~~~  ~~......       .........~~~~   ..... ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~ ...~~   ...........................   ...   ......~~~~~~~~~~  ~~......       .........~~~~   ..... ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...........................   ~~~~~ ...~~   ...........................   ............~~~~~~~~~~                 .........~~~~   ...   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~            ...       ...        ~~~~~ ...~~   ...........................   .......  .....    ...~                   ...           ...  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~            ...       ...        ~~~~~ ...~~                                 .......  .....    ...~                   ...           ...  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~            ...       ...        ~~~~~ ...~~                                 .....................~   ~~~~~~~~~~~~~~~ ...           ...  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~                                 ~~~~~    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...       ...              ..       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....................    ...................~~~~       ...                              ~~~~
+~~~~~~  ~  .....              ......      ~~~~~    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...       ...              ..       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....................    ...................~~~~       ...                              ~~~~
+........~  .....              .................    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...       ...              ..       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                   ..    ...................~~~~  ~~~.................~~~~~~~~~    .........
+........~  ....................................    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   ...~~~~~~~...              ..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~               ..    ...                ~~~~  ~~~.................~~~~~~~~.    .........
+........~  .....              .................    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ....~~~.~~~..........       ..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~               ..    ...                ~~~~  ~~~.................~~~~~~~~~    .........
+~~~  ...~                                 ~....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ....~~~~~~~..........      ....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~               ..    ...         ~~~~~~~~~~~  .~~.................~~~~~~~~.    ...  ~~~~
+~~~  ...~  .......................        ~....~                                  ....~~~~~~~..........      ....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...............         ~~~~~~~~~~~  ~~~.................~~~~~~~~~    ...  ~~~~
+~~~~~...~  .......................        ~....~                                  ....  ...............      ....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...............         ~~~~~~~~~~~  .~~.................~~~~~~~~.    ...  ~~~~
+~~~~~...~  ..........   ..........        ~....~  ..........~~~~~~~~~.................  ...............      ....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...............         ~~~~~~~~~~~  ~~~.................~~~~~~~~~    ...  ~~~~
+~~~~~................   ..........        ~....   ..........~~~~~~~~~.................  .........................~~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...............         ~~~~~~~~~~~  .~~... .............................  ~~~~
+~~~~~.............................        ~....   ..........~~~~~~~~~.................                 ~~~~~~....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...............         ~~~~~~~~~~~  ~~~.................................  ~~~~
+~~~~~~~~~                                 ~....   ..........~~~~~~~~~.........        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...                     ~~~~~~~~~~~  ~~~.................................  ~~~~
+~~~~~~~~~                                  ...................................                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...                     ~~~~~~~~~~~                                        ~~~~
+~~~~~~~~~                                  ............................ ......                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         ...                     ~~~~~~~~~~~                                        ~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ............. .....................   ~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~                                 ~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        ..........~~~~~~~~~.........   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  .............................  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        ..........~~~~~~~~~.........   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ..........~~~~~~~~~.........   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~            ~~~~~~~~~ .          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+things:
+gaps - 3 22 4 24
+lamp 2 18 R
+view 0 14 0 14 8 28
+attack 0 0 8 35 rate=1.2
+portal purple 22 18
+portal purple 22 25
+button red10 30 22 hold=7.5
+gate red10 36 17 36 19 v
+harp 12 17
+room which_way_in 9 14 41 28 11 24 R 41 18
+attack 9 14 41 28 rate=0.0
+caption which_way_in The_lighthouse_has_two_sides Jonah_1:3 למגדלור_יש_שני_צדדים יונה_א'_3 at=18.31,0
+wire red10 30,22 30,21 36,21 36,20
+view 9 14 9 14 41 28
+button teal90 43 19 to=46,19
+sea teal90 43 20 46 26 44 20 hold=6
+view 28 16 42 16 47 30
+attack 42 0 47 35 rate=0
+harp 43 24
+portal purple 76 25
+portal purple 53 26
+sheep 56 24
+button blue20 51 28
+sea blue20 60 27 68 29 60 28 hold=4
+plate yellow20 70 33
+gate yellow20 78 23 78 25 v
+harp 52 31
+room not_a_hoof 48 21 80 35 50 28 R 80 24
+attack 48 21 80 35 rate=0.0
+caption not_a_hoof Not_a_hoof_shall_be_left_behind Exodus_10:26 לא_תישאר_פרסה שמות_י'_26 at=17.12,0
+wire blue20 51,28 59,28 59.5,28.0
+wire yellow20 70,33 70,32 77,32 77,26 78,26
+view 48 21 48 21 80 35
+view 66 13 81 15 85 26
+attack 81 15 85 26 rate=1.2
+twin 98 3 L mirror skin=jonah
+plate green30 98 3
+gate green30 93 12 95 12 h
+portal yellow 74 8
+portal yellow 100 8
+portal teal 80 6
+portal teal 89 9
+harp 99 6
+room arise_go 71 0 103 14 84 12 U 94 14
+attack 71 0 103 14 rate=0.0
+caption arise_go Arise,_go_to_Nineveh Jonah_1:2 קום_לך_אל_נינווה יונה_א'_2 at=14.15,0
+wire green30 98,3 96,3 96,12
+view 71 0 71 0 103 14
+button blue40 93 24 hold=7.5
+sling 103 24
+portal white 89 19
+portal white 116 24
+gong red40 103 19 hold=8
+gate red40 110 19 111 19 not h
+gate blue40 110 18 111 18 h
+sheep 98 21
+harp 109 25
+room sleeper 86 15 118 29 94 17 D 110 15
+attack 86 15 118 29 rate=0.0
+caption sleeper What_meanest_thou,_O_sleeper? Jonah_1:6 מה_לך_נרדם יונה_א'_6 at=20.33,0
+wire red40 103,19 109,19
+wire blue40 93,24 102,24 102,18 109,18
+view 86 15 86 15 118 29
+gaps - 113 10 114 14
+view 105 3 110 5 114 14
+attack 110 5 114 14 rate=1.1
+twin 126 6 R same skin=jonathan_lit
+plate green50 126 6
+button orange50 127 9 hold=6
+gate orange50 127 6 127 6 not v
+gate green50 145 5 145 7 v
+harp 119 12
+room ark 115 0 147 14 117 7 R 147 6
+attack 115 0 147 14 rate=0.0
+caption ark And_the_LORD_shut_him_in Genesis_7:16 ויסגר_ה'_בעדו בראשית_ז'_16 at=15.23,0
+wire orange50 127,9 127,7
+wire green50 126,6 126,2 144,2 144,4 145,4
+view 115 0 115 0 147 14
+gaps - 158 9 169 11
+gaps - 161 5 169 8
+gaps - 169 15 172 16
+view 147 3 148 4 168 17
+attack 148 0 168 17 rate=1.7
+harp 157 8
+harp 150 13
+harp 158 15
+portal white 161 24
+portal white 175 24
+twin 169 30 L same skin=ape
+plate yellow61 154 30
+button yellow62 163 22 hold=3
+gate yellow61+yellow62 173 20 175 20 h
+plate purple60 182 30
+gate purple60 161 26 163 26 h
+harp 162 27
+room ape_of_tarshish 152 18 184 32 167 20 D 174 18
+attack 152 18 184 32 rate=0.0
+caption ape_of_tarshish The_ape_of_Tarshish 1_Kings_10:22 הקוף_מתרשיש מלכים_א_י'_22 at=13.38,12.75
+view 152 18 152 18 184 32
+wire yellow61 154,30 168,30 168,26.1 176.25,26.1 176.25,20 176,20
+wire yellow62 163,22 165,22 165,25 172,25 172,20
+wire purple60 182,30 170,30 170,29 164.25,29 164.25,26 164,26
+view 169 12 173 15 191 17
+attack 173 15 191 17 rate=1.2
+harp 190 17
+sling 183 6
+sheep 175 6
+gong green70 177 6 hold=4
+gate green70 200 2 200 4 v
+portal purple 172 6
+portal purple 198 6
+harp 175 3
+room bread 170 0 202 14 190 12 U 202 3
+attack 170 0 202 14 rate=0.0
+caption bread Bread_upon_the_waters Ecclesiastes_11:1 שלח_לחמך_על_פני_המים קהלת_י"א_1 at=14.42,0.25
+wire green70 177,6 177,2 200,2 200,1
+view 170 0 170 0 202 14
+view 190 1 203 2 207 14
+attack 203 0 207 14 rate=1.2
+harp 206 9
+harp 223 26
+sling 204 18
+portal white 226 18
+portal white 198 20
+portal purple 226 20
+portal purple 198 22
+portal orange 226 22
+portal orange 198 24
+gong blue80 204 24 hold=0.5
+sea blue80 218 24 224 26 218 25 hold=1.7
+room nachshon 196 15 228 29 204 17 D 228 25
+attack 196 15 228 29 rate=0.0
+caption nachshon Nachshon_jumps_first Exodus_14:22 קפיצת_נחשון שמות_י"ד_22 at=22.65,0
+wire blue80 204,24 204,26 217,26 217.5,26.0
+view 196 15 196 15 228 29
+gaps - 236 13 239 23
+view 207 13 229 16 239 27
+attack 229 15 239 27 rate=1.2
+harp 231 18
+decor sea_fisher 1.95 22.9 frames=3 ms=800 drift=0.12
+decor sea_cat 3.05 20.55 frames=4 ms=420
+decor sea_sit 2.15 16.0 frames=4 ms=1300
+decor sea_noharps 0.4 26.1 sway=5
+decor sea_shark 2.95 26.75 spin=38
+decor sea_duck 2.95 26.75 sway=9
+decor sea_gull 8.2 15.2 top flip frames=4 ms=190 drift=1.6 shade=sea_bird_shade,0.5,0.95
+decor sea_beam 22 15.34 top spin=30
+decor sea_keeper 18.2 16.62 frames=4 ms=700
+decor sea_dolphin 38.6 23.4 frames=6 ms=270
+decor sea_snout_r 20.0 19.58 frames=4 ms=900
+decor sea_snout_l 24.95 19.58 frames=4 ms=900
+decor sea_palm_a 9.55 26.1 sway=3
+decor sea_palm_b 18.4 26.9 sway=3
+decor sea_palm_c 34.2 26.2 sway=3
+decor sea_crab 27.6 26.9 frames=2 ms=240 drift=0.6
+decor sea_bottle 40.0 26.4 sway=12 drift=0.2
+decor sea_fire 50.3 16.35 frames=3 ms=130
+decor sea_basket 54.9 18.0 frames=4 ms=1300 drift=0.25 sway=3
+decor sea_moses 48.9 17.6 frames=2 ms=900 off=teal90
+decor sea_parting 48.9 17.6 frames=2 ms=200 on=teal90
+decor sea_crest_l 42.14 20.5 frames=3 ms=150 on=teal90
+decor sea_crest_r 46.86 20.5 frames=3 ms=150 on=teal90
+decor sea_crest_l 42.14 22.167 frames=3 ms=150 on=teal90
+decor sea_crest_r 46.86 22.167 frames=3 ms=150 on=teal90
+decor sea_crest_l 42.14 23.833 frames=3 ms=150 on=teal90
+decor sea_crest_r 46.86 23.833 frames=3 ms=150 on=teal90
+decor sea_crest_l 42.14 25.5 frames=3 ms=150 on=teal90
+decor sea_crest_r 46.86 25.5 frames=3 ms=150 on=teal90
+decor sea_orange 42.3 21.4 frames=6 ms=420 on=teal90
+decor sea_yellow 46.75 22.5 frames=6 ms=420 on=teal90
+decor sea_orange 42.3 24.6 frames=6 ms=420 on=teal90
+decor sea_yellow 46.75 24.9 frames=6 ms=420 on=teal90
+decor sea_school 37.0 26.7 frames=2 ms=260 drift=0.5
+decor sea_crest_u 60.5 26.14 frames=3 ms=150 on=blue20
+decor sea_crest_d 60.5 29.86 frames=3 ms=150 on=blue20
+decor sea_crest_u 62.25 26.14 frames=3 ms=150 on=blue20
+decor sea_crest_d 62.25 29.86 frames=3 ms=150 on=blue20
+decor sea_crest_u 64.0 26.14 frames=3 ms=150 on=blue20
+decor sea_crest_d 64.0 29.86 frames=3 ms=150 on=blue20
+decor sea_crest_u 65.75 26.14 frames=3 ms=150 on=blue20
+decor sea_crest_d 65.75 29.86 frames=3 ms=150 on=blue20
+decor sea_crest_u 67.5 26.14 frames=3 ms=150 on=blue20
+decor sea_crest_d 67.5 29.86 frames=3 ms=150 on=blue20
+decor sea_orange 61.6 26.35 frames=6 ms=420 on=blue20
+decor sea_snorkel 64.4 26.3 frames=6 ms=500 on=blue20
+decor sea_yellow 67.2 26.35 frames=6 ms=420 on=blue20
+decor sea_yellow 62.6 30.55 frames=6 ms=470 on=blue20
+decor sea_orange 66.4 30.55 frames=6 ms=380 on=blue20
+decor sea_jump 67.0 26.0 frames=5 ms=240 off=blue20
+decor sea_turtle 63.9 23.9 frames=2 ms=900 drift=0.4 sway=2
+decor sea_octopus 64.6 33.2 frames=3 ms=260 drift=0.1
+decor sea_warden 55.35 34.05 frames=4 ms=330
+decor sea_frog 48.75 31.9 frames=4 ms=640
+decor sea_frog 48.95 25.72 frames=4 ms=810
+decor sea_bored0_ 78.9 27.35 frames=2 ms=1300 off=yellow20
+decor sea_timbrel0_ 78.9 27.35 frames=2 ms=240 on=yellow20
+decor sea_bored1_ 79.9 29.4 frames=2 ms=1300 off=yellow20
+decor sea_timbrel1_ 79.9 29.4 frames=2 ms=240 on=yellow20
+decor sea_bored2_ 78.9 31.5 frames=2 ms=1300 off=yellow20
+decor sea_timbrel2_ 78.9 31.5 frames=2 ms=240 on=yellow20
+decor sea_palm_a 48.95 23.5 sway=3
+decor sea_palm_b 59.3 35.2 sway=3
+decor sea_palm_c 80.2 21.9 sway=3
+decor sea_beaver 73.2 19.3 frames=4 ms=420 drift=0.2
+decor sea_captain 74.55 2.05 frames=4 ms=260
+decor sea_lurk 97.0 1.35 frames=4 ms=900
+decor sea_seller 71.86 6.55 frames=4 ms=1100
+decor sea_sit 80.0 2.0 frames=4 ms=1300
+decor sea_sit 91.3 2.0 frames=4 ms=1500
+decor sea_cat 73.35 11.9 frames=4 ms=420
+decor sea_spear 103.75 20.55 off=red40
+decor sea_jug 103.5 22.15 off=red40
+decor sea_spear_gone 103.75 20.55 on=red40
+decor sea_jug_gone 103.5 22.15 on=red40
+decor sea_king 105.9 20.75 frames=4 ms=520 off=red40
+decor sea_woken 105.9 20.75 frames=16 ms=230 on=red40
+decor sea_abner 106.3 22.55 frames=4 ms=560
+decor sea_snore 106.0 20.15 top frames=4 ms=520 off=red40
+decor sea_snore 105.1 21.7 top frames=4 ms=460
+decor sea_jonah_sleeps 106.2 26.1 frames=4 ms=640
+decor sea_snore 106.0 24.95 top frames=4 ms=640
+decor sea_guard 108.15 18.15 frames=4 ms=700 off=red40
+decor sea_alert 108.15 18.15 on=red40
+decor sea_owl 99.0 16.5 frames=6 ms=700
+decor sea_lurk_n 98.6 27.9 frames=4 ms=900
+decor sea_rooster 107.1 12.1 frames=6 ms=420
+decor sea_gull 107.0 5.2 top flip frames=4 ms=190 drift=1.4 shade=sea_bird_shade,0.5,0.95
+decor sea_giraffe_a 124.15 5.9 sway=4
+decor sea_giraffe_b 124.65 5.75 sway=4
+decor sea_peek 124.2 7.25 frames=6 ms=650
+decor sea_peek 125.33 5.0 frames=6 ms=650
+decor sea_raven 133.0 13.3 top flip frames=4 ms=150 drift=3.4 shade=sea_bird_shade,0.5,0.95
+decor sea_noah 130.6 4.6 frames=2 ms=1700
+decor sea_snail 132.6 8.05 frames=4 ms=620
+decor sea_snail 133.7 8.15 frames=4 ms=830
+decor sea_unicorns 121.3 13.66 frames=2 ms=600 drift=0.15 sway=2
+decor sea_coo 145.15 3.75 frames=4 ms=700 off=green50
+decor sea_dove 145.6 2.7 flip frames=2 ms=210 drift=1.2 on=green50
+decor sea_gates_open 127.9 6.0 off=orange50
+decor sea_gates_shut 127.0 6.0 on=orange50
+decor sea_lookout 162.93 9.86 sway=50
+decor sea_officer 165.55 12.2 frames=4 ms=520
+decor sea_peek 151.23 8.88 frames=6 ms=650
+decor sea_glint 155.4 12.1 frames=4 ms=300
+decor sea_glint 165.3 9.6 frames=4 ms=370
+decor sea_sit 162.6 3.45 frames=4 ms=1300
+decor sea_fishing 161.75 7.0 frames=14 ms=150
+decor sea_leap1_ 160.761 6.204 frames=14 ms=150
+decor sea_leap2_ 161.206 5.731 frames=14 ms=150
+decor sea_leap3_ 161.65 5.558 frames=14 ms=150
+decor sea_leap4_ 162.094 5.731 frames=14 ms=150
+decor sea_leap5_ 162.539 6.204 frames=14 ms=150
+decor sea_leap8_ 162.539 6.204 frames=14 ms=150
+decor sea_leap9_ 162.094 5.731 frames=14 ms=150
+decor sea_leap10_ 161.65 5.558 frames=14 ms=150
+decor sea_leap11_ 161.206 5.731 frames=14 ms=150
+decor sea_leap12_ 160.761 6.204 frames=14 ms=150
+decor sea_plop0_ 160.317 6.65 frames=14 ms=150
+decor sea_plop1_ 162.983 6.65 frames=14 ms=150
+decor sea_wheel 167.65 7.25 spin=50
+decor sea_mouse 167.65 7.6 frames=4 ms=90
+decor sea_load 165.2 4.65 sway=7 shade=sea_load_shade,0.3,4.2
+decor sea_parrot 167.32 3.32 frames=12 ms=430
+decor sea_chess 170.5 15.4 frames=12 ms=700
+decor sea_gull 158.0 4.0 top flip frames=4 ms=190 drift=3.0 shade=sea_bird_shade,0.5,0.95
+decor sea_gull 156.0 15.4 top flip frames=4 ms=170 drift=2.6 shade=sea_bird_shade,0.5,0.95
+decor sea_peacock 173.3 27.6 frames=4 ms=900
+decor sea_glint 179.8 18.2 frames=4 ms=330
+decor sea_gull 155.6 25.0 top flip frames=4 ms=190 drift=1.6 shade=sea_bird_shade,0.5,0.95
+decor sea_jump 154.4 27.8 frames=5 ms=250
+decor sea_bather 193.9 20.9 sway=7 drift=0.3
+decor sea_navy0 190.6 21.0 sway=8 drift=0.3
+decor sea_navy1 188.6 21.9 sway=8 drift=0.3
+decor sea_navy2 186.7 21.1 sway=8 drift=0.3
+decor sea_periscope 183.3 22.4 frames=6 ms=800
+decor sea_loaf2_ 198.0 8.2 frames=14 ms=170
+decor sea_loaf3_ 197.6 7.5 frames=14 ms=170
+decor sea_loaf4_ 198.4 6.8 frames=14 ms=170
+decor sea_loaf5_ 198.5 5.7 frames=14 ms=170
+decor sea_loaf6_ 197.7 5.7 frames=14 ms=170
+decor sea_loaf7_ 198.0 6.2 frames=14 ms=170
+decor sea_loaf8_ 172.0 6.1 frames=14 ms=170
+decor sea_loaf9_ 171.5 6.6 frames=14 ms=170
+decor sea_loaf10_ 171.1 7.4 frames=14 ms=170
+decor sea_loaf11_ 171.0 8.2 frames=14 ms=170
+decor sea_baker 198.75 9.0 frames=14 ms=170
+decor sea_eater 170.45 8.85 frames=14 ms=170
+decor sea_mallard 170.95 10.15 frames=3 ms=900 drift=0.12
+decor sea_mallard 170.75 3.7 frames=3 ms=1100 drift=0.15
+decor sea_sit 187.4 2.9 frames=4 ms=1500
+decor sea_gleaner 180.6 8.5 frames=4 ms=620
+decor sea_gull 195.5 8.6 top flip frames=4 ms=190 drift=2.2 shade=sea_bird_shade,0.5,0.95
+decor sea_serpent 214.4 5.6 frames=2 ms=700 drift=0.2
+decor sea_palm_a 218.3 11.7 sway=3
+decor sea_palm_b 211.6 11.5 sway=3
+decor sea_crab 219.4 12.9 frames=2 ms=240 drift=0.4
+decor sea_crest_u 218.5 23.14 frames=3 ms=150 sea=blue80
+decor sea_crest_d 218.5 26.86 frames=3 ms=150 sea=blue80
+decor sea_crest_u 220.167 23.14 frames=3 ms=150 sea=blue80
+decor sea_crest_d 220.167 26.86 frames=3 ms=150 sea=blue80
+decor sea_crest_u 221.833 23.14 frames=3 ms=150 sea=blue80
+decor sea_crest_d 221.833 26.86 frames=3 ms=150 sea=blue80
+decor sea_crest_u 223.5 23.14 frames=3 ms=150 sea=blue80
+decor sea_crest_d 223.5 26.86 frames=3 ms=150 sea=blue80
+decor sea_orange 220.7 23.35 frames=6 ms=420 sea=blue80
+decor sea_snorkel 222.3 23.3 frames=6 ms=500 sea=blue80
+decor sea_yellow 223.9 23.35 frames=6 ms=420 sea=blue80
+decor sea_yellow 219.3 27.55 frames=6 ms=470 sea=blue80
+decor sea_orange 222.9 27.55 frames=6 ms=380 sea=blue80
+decor sea_nachshon 219.2 22.75 frames=4 ms=800
+decor sea_ducker 199.55 18.7 frames=8 ms=520
+decor sea_ducker 199.6 20.95 frames=8 ms=520
+decor sea_ducker 199.5 22.95 frames=8 ms=520
+decor sea_ducker 199.6 25.3 frames=8 ms=520
+decor sea_pilgrim0_ 196.8 28.0 frames=4 ms=1100
+decor sea_pilgrim1_ 199.9 28.15 frames=4 ms=1100
+decor sea_pilgrim2_ 205.0 28.05 frames=4 ms=1100
+decor sea_pilgrim3_ 206.2 28.2 frames=4 ms=1100
+decor sea_pilgrim4_ 207.4 28.0 frames=4 ms=1100
+decor sea_pilgrim5_ 209.9 28.15 frames=4 ms=1100
+decor sea_pilgrim0_ 211.0 27.95 frames=4 ms=1100
+decor sea_guide 217.05 27.6 frames=4 ms=420
+decor sea_hats 197.6 26.9 frames=4 ms=170 sea=blue80
+decor sea_hats 205.6 26.7 frames=4 ms=170 sea=blue80
+decor sea_hats 210.4 26.9 frames=4 ms=170 sea=blue80
+decor sea_jump 222.4 19.4 frames=5 ms=260
+decor sea_eye 229.75 15.55 frames=6 ms=700
+decor sea_eye 234.25 15.55 frames=6 ms=700
+decor sea_brink 237.5 14.2 frames=3 ms=120
+decor sea_brink 237.5 22.6 frames=3 ms=120
+decor sea_brink 237.5 26.6 frames=3 ms=120
+decor sea_list 235.0 22.6 frames=4 ms=900
+decor sea_glint 236.0 17.3 frames=4 ms=160
+decor sea_glint 237.6 18.7 frames=4 ms=160
+decor sea_glint 238.7 17.1 frames=4 ms=160
