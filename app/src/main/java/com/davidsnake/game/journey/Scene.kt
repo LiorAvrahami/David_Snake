@@ -295,7 +295,8 @@ class Scene(private val g: JourneyGame) {
         val dark = g.darks.any { it.has(g.headX, g.headY) }
         // (while everything waits in the door it is only dusk: one is to see where one is going)
         nightNow += ((if (dark) (if (g.looking) DUSK else 1.0) else 0.0) - nightNow) * min(1.0, dt * 2.2)
-        val under = g.headX - g.camera.left(1.0) < 6.6 && g.headY - g.camera.top(1.0) < 1.9
+        fun beneath(x: Double, y: Double) = x - g.camera.left(1.0) < 6.6 && y - g.camera.top(1.0) < 1.9
+        val under = beneath(g.headX, g.headY) || g.towers.any { it.skin == "" && it.px > g.camera.left(1.0) - 1 && it.py > g.camera.top(1.0) - 1 && beneath(it.px, it.py) }
         countNow += ((if (under) 0.25 else 1.0) - countNow) * min(1.0, dt * 9)
         val z = g.map.zoneAt(g.ox)
         if (z !== titleZone && (g.revealAt >= 0 || g.revealAt < -1)) {
