@@ -90,7 +90,7 @@ fun drive(files: List<String>, opt: Map<String, String>): Boolean {
             val all = word.endsWith("*")
             val n = if (all) 99 else word.drop(1).toIntOrNull() ?: 1
             // the turn is made in the middle of the cell he is in
-            if (g.looking) { while (g.lookFor < 95) { g.tick(); hear(last) }; turn(g.dir) }
+            if (g.looking) { while (g.lookFor < 95 || g.camera.sliding) { g.tick(); hear(last) }; turn(g.dir) }
             if (g.state == JourneyGame.State.WAIT) turn(g.dir)
             if (d != g.dir) {
                 if (d == (g.dir + 2) % 4) {
@@ -126,7 +126,7 @@ fun drive(files: List<String>, opt: Map<String, String>): Boolean {
         }
     }
     // (the room's title comes up while everything waits)
-    if (g.looking) while (g.lookFor < 95) { g.tick(); hear(true) }
+    if (g.looking) while (g.lookFor < 95 || g.camera.sliding) { g.tick(); hear(true) }
     log.append("""{"k":"end","n":${g.ticks}}""").append('\n')
     File(f.path + ".log").writeText(log.toString())
     File(f.path + ".times").writeText("$began ${g.ticks}")

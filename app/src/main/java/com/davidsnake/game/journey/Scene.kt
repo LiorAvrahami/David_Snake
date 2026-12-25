@@ -1136,8 +1136,10 @@ class Scene(private val g: JourneyGame) {
                 val u = (i - (all.size - 1) / 2.0) * min(0.8, (n + 0.3) / all.size)
                 val x = px(if (a.vertical) mx else mx + u); val y = px(if (a.vertical) my + u else my)
                 val src = gem.of.firstOrNull { it is Timed && it.runs } as? Timed
-                if (src != null) clock(c, src, x, y, 0.74)
-                else c.sprite("gem_${gem.color}_${if (gem.on) 1 else 0}", x, y)
+                if (src != null && g.stopped) { clock(c, src, x, y, 0.74); continue }
+                c.sprite("gem_${gem.color}_${if (gem.on) 1 else 0}", x, y)
+                // lit for the moment: no number, on a shut gate that would read like "opens in 2"
+                if (src != null) bow(c, x, y, 16.5f, 5f, g.left(src), 0xFFFFFFFF.toInt())
             }
         } else if (a.open < 0.05) c.sprite("gem_${a.ch!!.color}_0", px(mx), px(my))
     }
