@@ -1551,6 +1551,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (at < 0) {
             putDavid(startX, startY, startDir, if (withNotes >= 0) withNotes else if (harpRoom != null) 0 else 5)
             if (harpRoom == null) revealAt = -100000
+            else attackWait = THINK                     // in the first room of all a beginner finds out how to steer
         } else {
             val past = rooms.getOrNull(at - PAST)
             if (past != null) return beginBehind(past, withNotes, rests)
