@@ -6,6 +6,8 @@ A room file (tools/journey/rooms/<world>/<name>.txt):
     title: Samson's mill     (what the player reads at its door; "from:" where that is told,
     from: Judges 16:21        "he:" and "he-from:" the same in Hebrew)
     spears: 0.6              (how often Saul attacks here, 1 is the usual; may be left out)
+    along: 1                 (the share of his throws along David's way, not across it: where
+                              a spear is to ring something; may be left out)
     grid:
     <15 rows of 33 characters: # scenery, . path, ~ gap, and letters>
     legend:
@@ -106,6 +108,7 @@ class Room:
                 self.head[k.strip().lower()] = v.strip()
         self.name = self.head.get("room", name)
         self.spears = float(self.head.get("spears", SPEARS))
+        self.along = self.head.get("along")
         self.problems = []
         if len(rows) != H:
             raise Bad(f"{len(rows)} rows instead of {H}")
@@ -387,7 +390,7 @@ class Room:
         ex, ey, _ = self.exit
         px, py, d = self.entry
         z.put("room", self.name, X(0), Y(0), X(W - 1), Y(H - 1), X(px), Y(py), d, X(ex), Y(ey))
-        z.put("attack", X(0), Y(0), X(W - 1), Y(H - 1), rate=self.spears)
+        z.put("attack", X(0), Y(0), X(W - 1), Y(H - 1), rate=self.spears, **({"along": self.along} if self.along else {}))
         if "title" in self.head:
             z.put("caption", self.name, *[words(self.head.get(h, "")) or "_" for h in ("title", "from", "he", "he-from")])
         if wires:

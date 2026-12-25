@@ -3,7 +3,8 @@ title: The golden calf
 from: Exodus 32:24
 he: עגל הזהב
 he-from: שמות ל"ב 24
-spears: 1.2
+spears: 1.5
+along: 1
 grid:
 ###OOO###########################
 ###OOO###########################

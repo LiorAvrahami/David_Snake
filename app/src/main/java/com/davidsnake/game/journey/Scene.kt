@@ -272,6 +272,9 @@ class Scene(private val g: JourneyGame) {
         for (w in wires) drawWire(c, w)
         for (b in g.bridges) drawBridge(c, b)
         for (b in g.buttons) if (seen(b.midX, b.midY, 3.0)) {
+            // one that is longer than a cell lies in a frame of its own
+            if (b.x1 > b.x || b.y1 > b.y) for (pass in 0..1)
+                c.line(px(b.x.toDouble()), px(b.y.toDouble()), px(b.x1.toDouble()), px(b.y1.toDouble()), if (pass == 0) 44f else 38f, if (pass == 0) 0xFF101010.toInt() else 0xFFB4B8C4.toInt())
             each(b) { x, y -> c.sprite("button_${b.ch.color}_${if (b.on) 1 else 0}", px(x), px(y)) }
             if (b.runs) bow(c, px(b.midX), px(b.midY), 27f, 5f, g.left(b), colorOf(b.ch.color))
         }
