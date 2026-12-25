@@ -1,257 +1,276 @@
 ape 1031 1008 88 96 sea
-ape_edge 79 1 92 100
-bearer 351 341 72 158 desert
-bearer_edge 1 1 76 162
-button_blue_0 457 339 40 42
-button_blue_1 499 339 40 42
-button_green_0 541 339 40 42
-button_green_1 583 339 40 42
-button_orange_0 625 339 40 42
-button_orange_1 667 339 40 42
-button_purple_0 709 339 40 42
-button_purple_1 751 339 40 42
-button_red_0 793 339 40 42
-button_red_1 835 339 40 42
-button_teal_0 877 339 40 42
-button_teal_1 919 339 40 42
-button_white_0 961 339 40 42
-button_white_1 1 385 40 42
-button_yellow_0 43 385 40 42
-button_yellow_1 85 385 40 42
-crown 219 291 48 44
-david 521 385 34 40
-david_edge 269 291 38 44
-desert_aaron0 1607 515 96 114 desert
-desert_aaron1 1705 515 96 114 desert
-desert_abner0 539 657 96 104 desert
-desert_abner1 637 657 96 104 desert
-desert_bat0 1567 1035 50 22 desert
-desert_bat1 1619 1035 50 22 desert
-desert_bat2 1671 1035 50 22 desert
-desert_bees0 1125 1035 54 38 desert
-desert_bees1 859 1035 54 42 desert
-desert_brew0 673 961 144 68 desert
-desert_brew1 379 961 150 70 desert
-desert_brew2 531 961 140 70 desert
-desert_bush0 1953 869 52 72 desert
-desert_bush1 1 961 54 72 desert
-desert_bush2 57 961 54 72 desert
-desert_camel0 735 657 50 104 desert
-desert_camel1 787 657 50 104 desert
-desert_camel2 839 657 50 104 desert
-desert_cat0 1143 961 52 62 desert
-desert_cat1 1197 961 52 62 desert
-desert_city0 1447 1 348 172 desert
-desert_city1 1 341 348 172 desert
-desert_conga0 1159 657 234 102 desert
-desert_conga1 1395 657 224 102 desert
-desert_cook0 1209 515 110 122 desert
-desert_cook1 1321 515 110 122 desert
-desert_crab0 1181 1035 46 38 desert
-desert_crab1 915 1035 46 40 desert
-desert_cup0 819 961 42 68 desert
-desert_cup1 863 961 42 68 desert
-desert_cup2 907 961 42 68 desert
-desert_digger0 203 771 108 94 desert
-desert_digger1 313 771 118 94 desert
-desert_dizzy0 1751 961 112 56 desert
-desert_dizzy1 1639 961 110 58 desert
-desert_dizzy2 1865 961 112 56 desert
-desert_dizzy3 77 1035 106 50 desert
-desert_dog0 399 1035 68 48 desert
-desert_dog1 469 1035 68 48 desert
-desert_door_down0 831 1 188 192 desert
-desert_door_down1 641 1 188 198 desert
-desert_door_down2 1433 515 172 122 desert
-desert_door_down3 1433 515 172 122 desert
-desert_eliab 1901 657 54 96 desert
-desert_eliab0 1957 657 58 96 desert
-desert_eliab1 1 771 44 96 desert
-desert_eliab2 47 771 56 96 desert
-desert_eliab3 1 771 44 96 desert
-desert_enemy0 433 771 46 92 desert
-desert_enemy1 481 771 46 92 desert
-desert_fire0 951 961 62 64 desert
-desert_fire1 1015 961 62 64 desert
-desert_fire2 1079 961 62 64 desert
-desert_firefly0 1883 1035 12 12 desert
-desert_firefly1 1787 1035 18 18 desert
-desert_firefly2 1851 1035 14 14 desert
-desert_firefly3 1969 1035 1 1 desert
-desert_flame0 1723 1035 12 20 desert
-desert_flame1 1737 1035 12 20 desert
-desert_flame2 1751 1035 12 20 desert
-desert_flash0 1969 1035 1 1 desert
-desert_flash1 963 1035 40 40 desert
-desert_flash2 1969 1035 1 1 desert
-desert_flash3 1969 1035 1 1 desert
-desert_flash4 1969 1035 1 1 desert
-desert_flash5 1969 1035 1 1 desert
-desert_flash6 1969 1035 1 1 desert
-desert_flash7 1969 1035 1 1 desert
-desert_flash8 1969 1035 1 1 desert
-desert_floater 1847 657 52 98 desert
-desert_gondola 189 657 84 110 desert
-desert_guide0 529 771 54 92 desert
-desert_guide1 585 771 54 92 desert
-desert_halt0 1181 341 176 142 desert
-desert_halt1 1359 341 176 142 desert
-desert_hyrax0 1229 1035 42 36 desert
-desert_hyrax1 1273 1035 42 36 desert
-desert_ibex0 1045 869 78 84 desert
-desert_ibex1 1125 869 78 82 desert
-desert_ibex2 1205 869 78 82 desert
-desert_ibex3 1045 869 78 84 desert
-desert_ishmaelite0 1621 657 62 102 desert
-desert_ishmaelite1 1685 657 62 102 desert
-desert_joseph0 1813 869 68 74 desert
-desert_joseph1 1883 869 68 74 desert
-desert_joysa0 793 771 261 90 desert
-desert_joysa1 1056 771 261 90 desert
-desert_joysb0 1319 771 261 90 desert
-desert_joysb1 1582 771 261 90 desert
-desert_lid0 1897 1035 22 12 desert
-desert_lid1 1969 1035 1 1 desert
-desert_lid10 1969 1035 1 1 desert
-desert_lid11 1969 1035 1 1 desert
-desert_lid12 1969 1035 1 1 desert
-desert_lid13 1969 1035 1 1 desert
-desert_lid2 1969 1035 1 1 desert
-desert_lid3 1969 1035 1 1 desert
-desert_lid4 1969 1035 1 1 desert
-desert_lid5 1969 1035 1 1 desert
-desert_lid6 1969 1035 1 1 desert
-desert_lid7 1969 1035 1 1 desert
-desert_lid8 1969 1035 1 1 desert
-desert_lid9 1969 1035 1 1 desert
-desert_lids0 1921 1035 46 12 desert
-desert_lids1 1969 1035 1 1 desert
-desert_lids10 1969 1035 1 1 desert
-desert_lids11 1969 1035 1 1 desert
-desert_lids12 1969 1035 1 1 desert
-desert_lids13 1969 1035 1 1 desert
-desert_lids2 1969 1035 1 1 desert
-desert_lids3 1969 1035 1 1 desert
-desert_lids4 1969 1035 1 1 desert
-desert_lids5 1969 1035 1 1 desert
-desert_lids6 1969 1035 1 1 desert
-desert_lids7 1969 1035 1 1 desert
-desert_lids8 1969 1035 1 1 desert
-desert_lids9 1969 1035 1 1 desert
-desert_lightning0 275 657 46 110 desert
-desert_lightning1 1969 1035 1 1 desert
-desert_lightning2 323 657 80 110 desert
-desert_lightning3 1969 1035 1 1 desert
-desert_lightning4 1969 1035 1 1 desert
-desert_lightning5 1969 1035 1 1 desert
-desert_lightning6 1969 1035 1 1 desert
-desert_lightning7 1969 1035 1 1 desert
-desert_lightning8 1969 1035 1 1 desert
-desert_little_bird0 1317 1035 44 36 desert
-desert_little_bird1 1363 1035 44 34 desert
-desert_lizard0 1443 1035 60 24 desert
-desert_lizard1 1505 1035 60 24 desert
-desert_marshal0 1749 657 96 100 desert
-desert_marshal1 105 771 96 96 desert
-desert_mattress0 1803 515 186 112 desert
-desert_mattress1 1 657 186 112 desert
-desert_mirage0 425 341 190 150 desert
-desert_mirage1 617 341 184 150 desert
-desert_mirage10 1969 1035 1 1 desert
-desert_mirage11 989 341 190 150 desert
-desert_mirage2 803 341 184 150 desert
-desert_mirage3 425 341 190 150 desert
-desert_mirage4 617 341 184 150 desert
-desert_mirage5 803 341 184 150 desert
-desert_mirage6 425 341 190 150 desert
-desert_mirage7 617 341 184 150 desert
-desert_mirage8 989 341 190 150 desert
-desert_mirage9 1969 1035 1 1 desert
-desert_moses0 1285 869 54 78 desert
-desert_moses1 1341 869 54 78 desert
-desert_moses2 1397 869 54 78 desert
-desert_moses3 1397 869 54 78 desert
-desert_moth0 1807 1035 24 16 desert
-desert_moth1 1833 1035 16 16 desert
-desert_offer0 1969 1035 1 1 desert
-desert_offer1 1005 1035 86 40 desert
-desert_owl0 539 1035 32 48 desert
-desert_owl1 573 1035 32 48 desert
-desert_partridge0 607 1035 54 48 desert
-desert_partridge1 607 1035 54 48 desert
-desert_partridge2 185 1035 54 50 desert
-desert_partridge3 663 1035 54 48 desert
-desert_philistine_up0 1565 869 122 76 desert
-desert_philistine_up1 1689 869 122 76 desert
-desert_picnic0 1537 341 230 140 desert
-desert_picnic1 1769 341 230 140 desert
-desert_picnic_oh0 1 515 230 140 desert
-desert_picnic_oh1 233 515 230 140 desert
-desert_pot0 241 1035 40 50 desert
-desert_pot1 283 1035 40 50 desert
-desert_pot2 241 1035 40 50 desert
-desert_pot3 325 1035 40 50 desert
-desert_priest0 641 771 74 92 desert
-desert_priest1 717 771 74 92 desert
-desert_rahab0 891 657 132 104 desert
-desert_rahab1 1025 657 132 104 desert
-desert_samuel0 465 515 88 134 desert
-desert_samuel1 555 515 88 134 desert
-desert_samuel2 645 515 88 134 desert
-desert_samuel3 735 515 88 134 desert
-desert_saul0 825 515 190 132 desert
-desert_saul1 1017 515 190 132 desert
-desert_score 113 961 154 72 desert
-desert_scorpion0 1979 961 38 56 desert
-desert_scorpion1 1 1035 42 56 desert
-desert_shieldman0_0 1845 771 58 90 desert
-desert_shieldman0_1 1905 771 58 90 desert
-desert_shieldman1_0 1965 771 58 90 desert
-desert_shieldman1_1 1 869 58 90 desert
-desert_shieldman2_0 61 869 58 90 desert
-desert_shieldman2_1 121 869 58 90 desert
-desert_sleepy_sun0 181 869 130 90 desert
-desert_sleepy_sun1 313 869 138 90 desert
-desert_steam0 367 1035 30 50 desert
-desert_steam1 1093 1035 30 40 desert
-desert_steam2 719 1035 30 48 desert
-desert_steam3 45 1035 30 52 desert
+ape_edge 399 1 92 100
+bearer 627 599 72 158 desert
+bearer_edge 321 1 76 162
+button_blue_0 745 345 40 42
+button_blue_1 787 345 40 42
+button_green_0 829 345 40 42
+button_green_1 871 345 40 42
+button_orange_0 913 345 40 42
+button_orange_1 955 345 40 42
+button_purple_0 1 391 40 42
+button_purple_1 43 391 40 42
+button_red_0 85 391 40 42
+button_red_1 127 391 40 42
+button_teal_0 169 391 40 42
+button_teal_1 211 391 40 42
+button_white_0 253 391 40 42
+button_white_1 295 391 40 42
+button_yellow_0 337 391 40 42
+button_yellow_1 379 391 40 42
+crown 513 295 48 44
+david 815 391 34 40
+david_edge 563 295 38 44
+desert_aaron0 287 915 96 114 desert
+desert_aaron1 385 915 96 114 desert
+desert_abner0 1251 915 96 104 desert
+desert_abner1 1349 915 96 104 desert
+desert_bat0 1595 1395 50 22 desert
+desert_bat1 1647 1395 50 22 desert
+desert_bat2 1699 1395 50 22 desert
+desert_bees0 1153 1395 54 38 desert
+desert_bees1 887 1395 54 42 desert
+desert_brew0 295 1323 144 68 desert
+desert_brew1 1 1323 150 70 desert
+desert_brew2 153 1323 140 70 desert
+desert_brick0 1717 1323 50 50 desert
+desert_brick1 1769 1323 62 50 desert
+desert_brick2 1833 1323 74 50 desert
+desert_brick3 1909 1323 62 50 desert
+desert_brick4 1973 1323 50 50 desert
+desert_brick5 1909 1323 62 50 desert
+desert_brick6 1833 1323 74 50 desert
+desert_brick7 1909 1323 62 50 desert
+desert_brick8 1 1395 50 50 desert
+desert_brick9 53 1395 50 50 desert
+desert_bush0 1547 1235 52 72 desert
+desert_bush1 1601 1235 54 72 desert
+desert_bush2 1657 1235 54 72 desert
+desert_camel0 1447 915 50 104 desert
+desert_camel1 1499 915 50 104 desert
+desert_camel2 1551 915 50 104 desert
+desert_cat0 765 1323 52 62 desert
+desert_cat1 819 1323 52 62 desert
+desert_city0 1545 341 348 172 desert
+desert_city1 1 599 348 172 desert
+desert_conga0 1 1039 234 102 desert
+desert_conga1 237 1039 224 102 desert
+desert_cook0 1881 773 110 122 desert
+desert_cook1 1 915 110 122 desert
+desert_crab0 1209 1395 46 38 desert
+desert_crab1 943 1395 46 40 desert
+desert_cup0 441 1323 42 68 desert
+desert_cup1 485 1323 42 68 desert
+desert_cup2 529 1323 42 68 desert
+desert_digger0 1061 1039 108 94 desert
+desert_digger1 1171 1039 118 94 desert
+desert_dizzy0 1373 1323 112 56 desert
+desert_dizzy1 1261 1323 110 58 desert
+desert_dizzy2 1487 1323 112 56 desert
+desert_dizzy3 105 1395 106 50 desert
+desert_dog0 427 1395 68 48 desert
+desert_dog1 497 1395 68 48 desert
+desert_door_down0 931 341 188 192 desert
+desert_door_down1 741 341 188 198 desert
+desert_door_down2 113 915 172 122 desert
+desert_door_down3 113 915 172 122 desert
+desert_dust0 859 915 174 110 desert
+desert_dust1 1673 773 206 128 desert
+desert_dust2 1265 599 240 146 desert
+desert_dust3 351 599 274 164 desert
+desert_dust4 1237 341 306 182 desert
+desert_dust5 1997 1395 1 1 desert
+desert_eliab 743 1039 54 96 desert
+desert_eliab0 799 1039 58 96 desert
+desert_eliab1 859 1039 44 96 desert
+desert_eliab2 905 1039 56 96 desert
+desert_eliab3 859 1039 44 96 desert
+desert_enemy0 1291 1039 46 92 desert
+desert_enemy1 1339 1039 46 92 desert
+desert_fire0 573 1323 62 64 desert
+desert_fire1 637 1323 62 64 desert
+desert_fire2 701 1323 62 64 desert
+desert_firefly0 1911 1395 12 12 desert
+desert_firefly1 1815 1395 18 18 desert
+desert_firefly2 1879 1395 14 14 desert
+desert_firefly3 1997 1395 1 1 desert
+desert_flame0 1751 1395 12 20 desert
+desert_flame1 1765 1395 12 20 desert
+desert_flame2 1779 1395 12 20 desert
+desert_flash0 1997 1395 1 1 desert
+desert_flash1 991 1395 40 40 desert
+desert_flash2 1997 1395 1 1 desert
+desert_flash3 1997 1395 1 1 desert
+desert_flash4 1997 1395 1 1 desert
+desert_flash5 1997 1395 1 1 desert
+desert_flash6 1997 1395 1 1 desert
+desert_flash7 1997 1395 1 1 desert
+desert_flash8 1997 1395 1 1 desert
+desert_floater 689 1039 52 98 desert
+desert_gondola 1035 915 84 110 desert
+desert_guide0 1387 1039 54 92 desert
+desert_guide1 1443 1039 54 92 desert
+desert_halt0 1507 599 176 142 desert
+desert_halt1 1685 599 176 142 desert
+desert_hyrax0 1257 1395 42 36 desert
+desert_hyrax1 1301 1395 42 36 desert
+desert_ibex0 75 1235 78 84 desert
+desert_ibex1 289 1235 78 82 desert
+desert_ibex2 369 1235 78 82 desert
+desert_ibex3 75 1235 78 84 desert
+desert_ishmaelite0 463 1039 62 102 desert
+desert_ishmaelite1 527 1039 62 102 desert
+desert_joseph0 1407 1235 68 74 desert
+desert_joseph1 1477 1235 68 74 desert
+desert_joysa0 1651 1039 261 90 desert
+desert_joysa1 1 1143 261 90 desert
+desert_joysb0 264 1143 261 90 desert
+desert_joysb1 527 1143 261 90 desert
+desert_lid0 1925 1395 22 12 desert
+desert_lid1 1997 1395 1 1 desert
+desert_lid10 1997 1395 1 1 desert
+desert_lid11 1997 1395 1 1 desert
+desert_lid12 1997 1395 1 1 desert
+desert_lid13 1997 1395 1 1 desert
+desert_lid2 1997 1395 1 1 desert
+desert_lid3 1997 1395 1 1 desert
+desert_lid4 1997 1395 1 1 desert
+desert_lid5 1997 1395 1 1 desert
+desert_lid6 1997 1395 1 1 desert
+desert_lid7 1997 1395 1 1 desert
+desert_lid8 1997 1395 1 1 desert
+desert_lid9 1997 1395 1 1 desert
+desert_lids0 1949 1395 46 12 desert
+desert_lids1 1997 1395 1 1 desert
+desert_lids10 1997 1395 1 1 desert
+desert_lids11 1997 1395 1 1 desert
+desert_lids12 1997 1395 1 1 desert
+desert_lids13 1997 1395 1 1 desert
+desert_lids2 1997 1395 1 1 desert
+desert_lids3 1997 1395 1 1 desert
+desert_lids4 1997 1395 1 1 desert
+desert_lids5 1997 1395 1 1 desert
+desert_lids6 1997 1395 1 1 desert
+desert_lids7 1997 1395 1 1 desert
+desert_lids8 1997 1395 1 1 desert
+desert_lids9 1997 1395 1 1 desert
+desert_lightning0 1121 915 46 110 desert
+desert_lightning1 1997 1395 1 1 desert
+desert_lightning2 1169 915 80 110 desert
+desert_lightning3 1997 1395 1 1 desert
+desert_lightning4 1997 1395 1 1 desert
+desert_lightning5 1997 1395 1 1 desert
+desert_lightning6 1997 1395 1 1 desert
+desert_lightning7 1997 1395 1 1 desert
+desert_lightning8 1997 1395 1 1 desert
+desert_little_bird0 1345 1395 44 36 desert
+desert_little_bird1 1391 1395 44 34 desert
+desert_lizard0 1471 1395 60 24 desert
+desert_lizard1 1533 1395 60 24 desert
+desert_marshal0 591 1039 96 100 desert
+desert_marshal1 963 1039 96 96 desert
+desert_mattress0 483 915 186 112 desert
+desert_mattress1 671 915 186 112 desert
+desert_mirage0 701 599 190 150 desert
+desert_mirage1 893 599 184 150 desert
+desert_mirage2 1079 599 184 150 desert
+desert_moses0 819 1235 54 78 desert
+desert_moses1 875 1235 54 78 desert
+desert_moses2 931 1235 54 78 desert
+desert_moses3 931 1235 54 78 desert
+desert_moth0 1835 1395 24 16 desert
+desert_moth1 1861 1395 16 16 desert
+desert_offer0 1997 1395 1 1 desert
+desert_offer1 1033 1395 86 40 desert
+desert_owl0 567 1395 32 48 desert
+desert_owl1 601 1395 32 48 desert
+desert_partridge0 635 1395 54 48 desert
+desert_partridge1 635 1395 54 48 desert
+desert_partridge2 213 1395 54 50 desert
+desert_partridge3 691 1395 54 48 desert
+desert_philistine_up0 1099 1235 122 76 desert
+desert_philistine_up1 1223 1235 122 76 desert
+desert_picnic0 1 773 230 140 desert
+desert_picnic1 233 773 230 140 desert
+desert_picnic_oh0 465 773 230 140 desert
+desert_picnic_oh1 697 773 230 140 desert
+desert_pot0 269 1395 40 50 desert
+desert_pot1 311 1395 40 50 desert
+desert_pot2 269 1395 40 50 desert
+desert_pot3 353 1395 40 50 desert
+desert_priest0 1499 1039 74 92 desert
+desert_priest1 1575 1039 74 92 desert
+desert_rahab0 1603 915 132 104 desert
+desert_rahab1 1737 915 132 104 desert
+desert_rubble 633 1 286 302 desert
+desert_samuel0 929 773 88 134 desert
+desert_samuel1 1019 773 88 134 desert
+desert_samuel2 1109 773 88 134 desert
+desert_samuel3 1199 773 88 134 desert
+desert_saul0 1289 773 190 132 desert
+desert_saul1 1481 773 190 132 desert
+desert_score 1713 1235 154 72 desert
+desert_scorpion0 1601 1323 38 56 desert
+desert_scorpion1 1641 1323 42 56 desert
+desert_shadow_play0 921 1 420 256 desert
+desert_shadow_play1 1343 1 420 256 desert
+desert_shadow_play2 1 341 420 256 desert
+desert_shadow_play3 1343 1 420 256 desert
+desert_shieldman0_0 790 1143 58 90 desert
+desert_shieldman0_1 850 1143 58 90 desert
+desert_shieldman1_0 910 1143 58 90 desert
+desert_shieldman1_1 970 1143 58 90 desert
+desert_shieldman2_0 1030 1143 58 90 desert
+desert_shieldman2_1 1090 1143 58 90 desert
+desert_sleepy_sun0 1150 1143 130 90 desert
+desert_sleepy_sun1 1282 1143 138 90 desert
+desert_splash0 449 1235 86 82 desert
+desert_splash1 537 1235 102 82 desert
+desert_splash2 641 1235 104 82 desert
+desert_splash3 1347 1235 58 76 desert
+desert_splash4 747 1235 70 80 desert
+desert_splash5 1422 1143 84 86 desert
+desert_splash6 1997 1395 1 1 desert
+desert_steam0 395 1395 30 50 desert
+desert_steam1 1121 1395 30 40 desert
+desert_steam2 747 1395 30 48 desert
+desert_steam3 1685 1323 30 52 desert
 desert_surf0 1 1 64 338 desert
-desert_surf1 67 1 64 318 desert
-desert_toad0 751 1035 52 46 desert
-desert_toad1 805 1035 52 46 desert
-desert_twinkle0 1969 1035 1 1 desert
-desert_twinkle1 1867 1035 14 14 desert
-desert_twinkle2 1409 1035 32 32 desert
-desert_twinkle3 1765 1035 20 20 desert
-desert_vulture 1021 1 56 186 desert
-desert_vulture_shadow 1079 1 56 186 desert
-desert_vulture_sits0 1453 869 54 78 desert
-desert_vulture_sits1 1509 869 54 78 desert
-desert_witch0 405 657 74 110 desert
-desert_witch1 481 657 56 110 desert
-desert_wizard0 453 869 72 86 desert
-desert_wizard1 527 869 72 86 desert
-desert_wizard2 601 869 72 86 desert
-desert_wizard3 675 869 72 86 desert
-desert_wizardb0 749 869 72 86 desert
-desert_wizardb1 823 869 72 86 desert
-desert_wizardb2 897 869 72 86 desert
-desert_wizardb3 971 869 72 86 desert
-desert_wolf0 1251 961 82 62 desert
-desert_wolf1 1335 961 82 62 desert
-desert_zzz0 1969 1035 1 1 desert
-desert_zzz1 1419 961 54 62 desert
-desert_zzz2 1475 961 54 62 desert
-desert_zzz3 269 961 54 72 desert
-desert_zzzl0 1969 1035 1 1 desert
-desert_zzzl1 1531 961 52 62 desert
-desert_zzzl2 1585 961 52 62 desert
-desert_zzzl3 325 961 52 72 desert
-door 786 165 40 48
-foam0 828 165 48 48
-foam1 878 165 48 48
-foam2 928 165 48 48
+desert_surf1 567 1 64 318 desert
+desert_toad0 779 1395 52 46 desert
+desert_toad1 833 1395 52 46 desert
+desert_twinkle0 1997 1395 1 1 desert
+desert_twinkle1 1895 1395 14 14 desert
+desert_twinkle2 1437 1395 32 32 desert
+desert_twinkle3 1793 1395 20 20 desert
+desert_vulture 1121 341 56 186 desert
+desert_vulture_shadow 1179 341 56 186 desert
+desert_vulture_sits0 987 1235 54 78 desert
+desert_vulture_sits1 1043 1235 54 78 desert
+desert_witch0 155 1235 74 84 desert
+desert_witch1 231 1235 56 84 desert
+desert_wizard0 1508 1143 72 86 desert
+desert_wizard1 1582 1143 72 86 desert
+desert_wizard2 1656 1143 72 86 desert
+desert_wizard3 1730 1143 72 86 desert
+desert_wizardb0 1804 1143 72 86 desert
+desert_wizardb1 1878 1143 72 86 desert
+desert_wizardb2 1952 1143 72 86 desert
+desert_wizardb3 1 1235 72 86 desert
+desert_wolf0 873 1323 82 62 desert
+desert_wolf1 957 1323 82 62 desert
+desert_zzz0 1997 1395 1 1 desert
+desert_zzz1 1041 1323 54 62 desert
+desert_zzz2 1097 1323 54 62 desert
+desert_zzz3 1869 1235 54 72 desert
+desert_zzzl0 1997 1395 1 1 desert
+desert_zzzl1 1153 1323 52 62 desert
+desert_zzzl2 1207 1323 52 62 desert
+desert_zzzl3 1925 1235 52 72 desert
+door 51 243 40 48
+foam0 93 243 48 48
+foam1 143 243 48 48
+foam2 193 243 48 48
 gardens_arbour 749 1157 208 44 gardens
 gardens_arch 199 1 44 208 gardens
 gardens_basket0 1 837 96 72 gardens
@@ -456,93 +475,94 @@ gardens_zzz0 221 1255 1 1 gardens
 gardens_zzz1 303 1041 54 58 gardens
 gardens_zzz2 359 1041 54 58 gardens
 gardens_zzz3 345 979 54 60 gardens
-gate_blue 978 165 28 48
-gate_green 1 241 28 48
-gate_orange 31 241 28 48
-gate_purple 61 241 28 48
-gate_red 91 241 28 48
-gate_teal 121 241 28 48
-gate_white 151 241 28 48
-gate_yellow 181 241 28 48
-gem_blue_0 949 429 20 20
-gem_blue_1 421 429 26 26
-gem_green_0 971 429 20 20
-gem_green_1 449 429 26 26
-gem_orange_0 993 429 20 20
-gem_orange_1 477 429 26 26
-gem_purple_0 1 461 20 20
-gem_purple_1 505 429 26 26
-gem_red_0 23 461 20 20
-gem_red_1 533 429 26 26
-gem_teal_0 45 461 20 20
-gem_teal_1 561 429 26 26
-gem_white_0 67 461 20 20
-gem_white_1 589 429 26 26
-gem_yellow_0 89 461 20 20
-gem_yellow_1 617 429 26 26
-gemnot_blue_0 757 429 22 22
-gemnot_blue_1 671 385 30 30
-gemnot_green_0 781 429 22 22
-gemnot_green_1 703 385 30 30
-gemnot_orange_0 805 429 22 22
-gemnot_orange_1 735 385 30 30
-gemnot_purple_0 829 429 22 22
-gemnot_purple_1 767 385 30 30
-gemnot_red_0 853 429 22 22
-gemnot_red_1 799 385 30 30
-gemnot_teal_0 877 429 22 22
-gemnot_teal_1 831 385 30 30
-gemnot_white_0 901 429 22 22
-gemnot_white_1 863 385 30 30
-gemnot_yellow_0 925 429 22 22
-gemnot_yellow_1 895 385 30 30
-goliath_0 1137 1 136 182 desert
-goliath_1 1275 1 170 182 desert
-goliath_down 133 1 506 200 desert
-gong_blue_0 309 291 46 44
-gong_blue_1 357 291 46 44
-gong_green_0 405 291 46 44
-gong_green_1 453 291 46 44
-gong_orange_0 501 291 46 44
-gong_orange_1 549 291 46 44
-gong_purple_0 597 291 46 44
-gong_purple_1 645 291 46 44
-gong_red_0 693 291 46 44
-gong_red_1 741 291 46 44
-gong_teal_0 789 291 46 44
-gong_teal_1 837 291 46 44
-gong_white_0 885 291 46 44
-gong_white_1 933 291 46 44
-gong_yellow_0 1 339 46 44
-gong_yellow_1 49 339 46 44
-harp0 211 241 42 48
-harp1 255 241 42 48
-harp2 299 241 44 48
-helmet 534 165 48 52
-horn_0 645 429 30 24
-horn_1 677 429 30 24
-jericho0 345 241 48 48
-jericho1 395 241 48 48
-jericho2 445 241 48 48
-jericho3 495 241 48 48
+gate_blue 243 243 28 48
+gate_green 273 243 28 48
+gate_orange 303 243 28 48
+gate_purple 333 243 28 48
+gate_red 363 243 28 48
+gate_teal 393 243 28 48
+gate_white 423 243 28 48
+gate_yellow 453 243 28 48
+gem_blue_0 241 467 20 20
+gem_blue_1 735 435 26 26
+gem_green_0 263 467 20 20
+gem_green_1 763 435 26 26
+gem_orange_0 285 467 20 20
+gem_orange_1 791 435 26 26
+gem_purple_0 307 467 20 20
+gem_purple_1 819 435 26 26
+gem_red_0 329 467 20 20
+gem_red_1 847 435 26 26
+gem_teal_0 351 467 20 20
+gem_teal_1 875 435 26 26
+gem_white_0 373 467 20 20
+gem_white_1 903 435 26 26
+gem_yellow_0 395 467 20 20
+gem_yellow_1 931 435 26 26
+gemnot_blue_0 49 467 22 22
+gemnot_blue_1 965 391 30 30
+gemnot_green_0 73 467 22 22
+gemnot_green_1 1 435 30 30
+gemnot_orange_0 97 467 22 22
+gemnot_orange_1 33 435 30 30
+gemnot_purple_0 121 467 22 22
+gemnot_purple_1 65 435 30 30
+gemnot_red_0 145 467 22 22
+gemnot_red_1 97 435 30 30
+gemnot_teal_0 169 467 22 22
+gemnot_teal_1 129 435 30 30
+gemnot_white_0 193 467 22 22
+gemnot_white_1 161 435 30 30
+gemnot_yellow_0 217 467 22 22
+gemnot_yellow_1 193 435 30 30
+goliath_0 423 341 138 240 desert
+goliath_1 563 341 176 240 desert
+goliath_down 67 1 498 332 desert
+gong_blue_0 603 295 46 44
+gong_blue_1 651 295 46 44
+gong_green_0 699 295 46 44
+gong_green_1 747 295 46 44
+gong_orange_0 795 295 46 44
+gong_orange_1 843 295 46 44
+gong_purple_0 891 295 46 44
+gong_purple_1 939 295 46 44
+gong_red_0 1 345 46 44
+gong_red_1 49 345 46 44
+gong_teal_0 97 345 46 44
+gong_teal_1 145 345 46 44
+gong_white_0 193 345 46 44
+gong_white_1 241 345 46 44
+gong_yellow_0 289 345 46 44
+gong_yellow_1 337 345 46 44
+harp0 483 243 42 48
+harp1 527 243 42 48
+harp2 571 243 44 48
+helmet 788 167 48 52
+horn_0 959 435 30 24
+horn_1 991 435 30 24
+jericho0 617 243 48 48
+jericho1 667 243 48 48
+jericho2 717 243 48 48
+jericho3 767 243 48 48
 jonah 167 1206 82 86 sea
-jonah_edge 207 1 86 90
-jonathan 599 385 36 38
-jonathan_edge 127 385 40 42
+jonah_edge 527 1 86 90
+jonathan 893 391 36 38
+jonathan_edge 421 391 40 42
 jonathan_lit 895 1438 49 51 sea
-jonathan_lit_edge 323 165 53 55
-lamp_off 869 241 44 46
-lamp_on0 915 241 46 46
-lamp_on1 963 241 48 46
-lamp_on2 1 291 48 46
-note0 51 291 40 46
-note1 93 291 40 46
-note2 135 291 40 46
-note_count 486 165 46 52
-note_gold 177 291 40 46
-note_small 709 429 22 24
-over_bush 209 165 58 62
-over_ufo 534 165 48 52
+jonathan_lit_edge 685 167 53 55
+lamp_off 151 295 44 46
+lamp_on0 197 295 46 46
+lamp_on1 245 295 48 46
+lamp_on2 295 295 48 46
+note0 345 295 40 46
+note1 387 295 40 46
+note2 429 295 40 46
+note_count 740 167 46 52
+note_gold 471 295 40 46
+note_small 1 467 22 24
+over_bush 571 167 58 62
+over_plain 817 243 30 48
+over_ufo 788 167 48 52
 palace_apprentice0 1213 513 96 86 palace
 palace_apprentice1 1311 513 96 86 palace
 palace_bather0 733 605 104 74 palace
@@ -781,53 +801,53 @@ palace_zzz0 522 803 1 1 palace
 palace_zzz1 831 757 46 40 palace
 palace_zzz2 879 757 46 40 palace
 palace_zzz3 621 689 46 58 palace
-plank 545 241 48 48
-plate_blue_0 97 339 42 44
-plate_blue_1 169 385 42 42
-plate_green_0 141 339 42 44
-plate_green_1 213 385 42 42
-plate_orange_0 185 339 42 44
-plate_orange_1 257 385 42 42
-plate_purple_0 229 339 42 44
-plate_purple_1 301 385 42 42
-plate_red_0 273 339 42 44
-plate_red_1 345 385 42 42
-plate_teal_0 317 339 42 44
-plate_teal_1 389 385 42 42
-plate_white_0 361 339 42 44
-plate_white_1 433 385 42 42
-plate_yellow_0 405 339 42 44
-plate_yellow_1 477 385 42 42
-portal_blue 429 1 74 74
-portal_green 505 1 74 74
-portal_orange 581 1 74 74
-portal_purple 657 1 74 74
-portal_red 733 1 74 74
-portal_teal 809 1 74 74
-portal_white 885 1 74 74
-portal_yellow 1 165 74 74
-post_blue_0 927 385 28 30
-post_blue_1 957 385 28 30
-post_green_0 987 385 28 30
-post_green_1 1 429 28 30
-post_orange_0 31 429 28 30
-post_orange_1 61 429 28 30
-post_purple_0 91 429 28 30
-post_purple_1 121 429 28 30
-post_red_0 151 429 28 30
-post_red_1 181 429 28 30
-post_teal_0 211 429 28 30
-post_teal_1 241 429 28 30
-post_white_0 271 429 28 30
-post_white_1 301 429 28 30
-post_yellow_0 331 429 28 30
-post_yellow_1 361 429 28 30
-rail 195 461 48 10
-rope 245 461 48 8
-rope_cut 129 461 48 14
-saul_steady 637 385 32 38
-saul_throw 595 241 36 48
-score_count 584 165 46 52
+plank 849 243 48 48
+plate_blue_0 385 345 42 44
+plate_blue_1 463 391 42 42
+plate_green_0 429 345 42 44
+plate_green_1 507 391 42 42
+plate_orange_0 473 345 42 44
+plate_orange_1 551 391 42 42
+plate_purple_0 517 345 42 44
+plate_purple_1 595 391 42 42
+plate_red_0 561 345 42 44
+plate_red_1 639 391 42 42
+plate_teal_0 605 345 42 44
+plate_teal_1 683 391 42 42
+plate_white_0 649 345 42 44
+plate_white_1 727 391 42 42
+plate_yellow_0 693 345 42 44
+plate_yellow_1 771 391 42 42
+portal_blue 749 1 74 74
+portal_green 825 1 74 74
+portal_orange 901 1 74 74
+portal_purple 1 167 74 74
+portal_red 77 167 74 74
+portal_teal 153 167 74 74
+portal_white 229 167 74 74
+portal_yellow 305 167 74 74
+post_blue_0 225 435 28 30
+post_blue_1 255 435 28 30
+post_green_0 285 435 28 30
+post_green_1 315 435 28 30
+post_orange_0 345 435 28 30
+post_orange_1 375 435 28 30
+post_purple_0 405 435 28 30
+post_purple_1 435 435 28 30
+post_red_0 465 435 28 30
+post_red_1 495 435 28 30
+post_teal_0 525 435 28 30
+post_teal_1 555 435 28 30
+post_white_0 585 435 28 30
+post_white_1 615 435 28 30
+post_yellow_0 645 435 28 30
+post_yellow_1 675 435 28 30
+rail 501 467 48 10
+rope 551 467 48 8
+rope_cut 435 467 48 14
+saul_steady 931 391 32 38
+saul_throw 899 243 36 48
+score_count 838 167 46 52
 sea_abner0 379 1370 200 64 sea
 sea_abner1 683 1298 200 66 sea
 sea_abner2 133 1298 200 68 sea
@@ -1516,8 +1536,8 @@ sea_yellow2 1259 1496 38 34 sea
 sea_yellow3 1339 1496 38 34 sea
 sea_yellow4 1379 1496 38 34 sea
 sea_yellow5 1419 1496 38 34 sea
-sheep0 633 241 38 48
-sheep1 673 241 38 48
+sheep0 937 243 38 48
+sheep1 977 243 38 48
 sky_after0 433 457 135 124 sky
 sky_after1 570 457 135 124 sky
 sky_alien0 270 1281 38 50 sky
@@ -1639,7 +1659,7 @@ sky_ice_a 590 1281 50 50 sky
 sky_ice_b 790 1281 37 41 sky
 sky_ice_c 825 1205 60 60 sky
 sky_jonathan 220 1281 48 52 sky
-sky_jonathan_edge 269 165 52 56
+sky_jonathan_edge 631 167 52 56
 sky_just 1 1377 208 25 sky
 sky_king0 185 821 64 100 sky
 sky_king1 251 821 70 100 sky
@@ -1739,23 +1759,24 @@ sky_yes1 401 323 120 132 sky
 sky_zzz0 133 1121 72 80 sky
 sky_zzz1 207 1121 72 80 sky
 sky_zzz2 281 1121 72 80 sky
-sling_0 686 165 48 50
-sling_1 736 165 48 50
-socket_off 733 429 22 24
-socket_on 391 429 28 28
-spark 111 461 16 16
-spear 449 339 6 44
-spear_stuck 713 241 4 48
-star_off 557 385 40 40
-star_on 632 165 52 52
-stone 179 461 14 12
-sun_0 378 165 52 54
-sun_1 432 165 52 54
-under_boat 379 1 48 78
-under_camel 173 1 32 94
-under_cloud 77 165 82 68
-under_rug 161 165 46 64
-under_ufo 295 1 82 82
-water0 719 241 48 48
-water1 769 241 48 48
-water2 819 241 48 48
+sling_0 940 167 48 50
+sling_1 1 243 48 50
+socket_off 25 467 22 24
+socket_on 705 435 28 28
+spark 417 467 16 16
+spear 737 345 6 44
+spear_stuck 1017 243 4 48
+star_off 851 391 40 40
+star_on 886 167 52 52
+stone 485 467 14 12
+sun_0 1 1 158 164
+sun_1 161 1 158 164
+under_boat 699 1 48 78
+under_camel 493 1 32 94
+under_cloud 381 167 82 68
+under_plain 465 167 56 68
+under_rug 523 167 46 64
+under_ufo 615 1 82 82
+water0 1 295 48 48
+water1 51 295 48 48
+water2 101 295 48 48

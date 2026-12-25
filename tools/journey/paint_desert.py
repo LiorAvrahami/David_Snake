@@ -20,11 +20,11 @@ from art_desert import (BLUE, BRASS, BROWN, CREAM, DARK, DARKWOOD, GOLD, GREEN, 
                         arm, board, body, curve, ground, hat, head, rbox, ribbon, rope, text)
 from paint import C, SAND, SEA, SLICE, Scenery, blur, dilate, fewer, noise, shift, up
 from sprites import BLACK, Pic, shade, star_points
-from worldlib import ASSETS, FLOOR, SOLID
+from worldlib import ASSETS, FLOOR, SOLID, spline
 
 TRACK = (252, 241, 214)         # the way in the open
 STONE = (204, 182, 144)         # what the king builds with
-RUNNER = (92, 24, 46)           # the carpet on the walls Saul runs along
+RUNNER, BRAID = (218, 88, 98), (255, 230, 160)     # the carpet on the walls Saul runs along: light, so that his purple robe and his crown stand out
 INK = (70, 40, 30)              # soft outline of rock
 
 
@@ -270,16 +270,17 @@ LANDS = dict(
     pasture=dict(ground=PASTURE, line=(176, 158, 92), at=[(6.6, 4), (7.0, -2), (44, -2), (44, 14.9), (36, 15.4), (30, 15.0), (22, 15.3), (14, 15.0), (10.5, 15.4), (8.4, 15.2), (7.4, 13), (6.7, 10), (7.6, 7.6)]),
     # the rock Masada stands on
     massif=dict(ground=MASSIF, walls=[(104, 78, 66), (128, 97, 78), (150, 118, 92)], front=4, ink=(58, 42, 38),
-                at=[(42.66, -2), (79.2, -2), (78.5, 1.5), (79.4, 5), (78.3, 8.5), (79.1, 11), (77.8, 13.6), (76, 14.55), (68, 14.6), (60, 14.52), (50.4, 14.6), (49.8, 15.7), (47.2, 16.3), (44.4, 15.6), (42.9, 14.4), (42.6, 10), (42.8, 6)]),
+                at=[(42.66, -2), (79.2, -2), (78.5, 1.5), (79.4, 5), (78.3, 8.5), (79.1, 11), (77.9, 13.2), (76.3, 14.35), (74.6, 14.2), (72.9, 13.95), (71.6, 14.6), (69.8, 15.2), (67.6, 14.7), (65.6, 14.5), (63.4, 14.95), (61.2, 15.35), (59.2, 14.8),
+                    (57.4, 15.25), (55, 15.5), (52.8, 15.35), (51.4, 16.05), (49.6, 15.7), (47.2, 16.3), (44.4, 15.6), (42.9, 14.4), (42.6, 10), (42.8, 6)]),
     # the town of palm trees
-    oasis=dict(ground=OASIS, line=(126, 146, 78), at=[(47.6, 17.2), (48.4, 15.4), (50, 14.2), (77, 14.2), (81, 14.7), (84.0, 15.6), (84.9, 17.2), (84.0, 19.2), (82.9, 20.6), (82.6, 21.6), (82.6, 32), (70, 36.5), (61, 36.5), (58.6, 34.4), (54, 32.4),
+    oasis=dict(ground=OASIS, line=(126, 146, 78), at=[(47.6, 17.2), (48.4, 15.4), (50, 14.2), (77, 14.2), (81, 14.7), (83.6, 15.6), (84.3, 17.2), (83.9, 19.2), (83.65, 20.6), (83.6, 21.6), (83.9, 25), (83.9, 30.6), (82.6, 32), (70, 36.5), (61, 36.5), (58.6, 34.4), (54, 32.4),
                                                       (50, 31.6), (47.6, 29.4), (48.4, 25.6), (47.2, 21.4)]),
     # the valley of the shadow and all around it
     red=dict(ground=REDROCK, walls=[(112, 52, 46), (146, 70, 56)], front=7, ink=INK,
-             at=[(119.3, 23), (118.9, 20.9), (117.5, 20.45), (117.0, 19.7), (118.0, 17.0), (118.9, 14.9), (121.2, 13.4), (124.4, 12.2), (127.4, 11.8), (129.9, 12.4), (131.3, 13.7), (131.8, 15.2), (144, 15.2), (157, 15.2), (160.6, 18.8), (161.9, 21.6), (160.4, 25), (162.2, 29), (160.8, 33), (161.8, 37), (118, 37)]),
+             at=[(119.3, 26), (118.7, 24), (118.66, 22.3), (118.35, 21.35), (117.75, 20.75), (117.1, 19.95), (117.0, 19.3), (118.0, 17.0), (118.9, 14.9), (121.2, 13.4), (124.4, 12.2), (127.4, 11.8), (129.9, 12.4), (131.3, 13.7), (131.8, 15.6), (144, 15.7), (157, 15.7), (160.6, 18.8), (161.9, 21.6), (160.4, 25), (162.2, 29), (160.8, 33), (161.8, 37), (118, 37)]),
     # the heights of Michmash
     lime=dict(ground=LIMESTONE, walls=[(118, 100, 88), (156, 136, 112), (190, 170, 138)], front=4, ink=(96, 80, 70),
-              at=[(187, 2.2), (194, 1.6), (204, 2.1), (214, 1.4), (222, 2.0), (225.4, 4), (224.4, 8), (225.4, 11), (223.8, 14), (221.9, 15.8), (221.5, 17.6), (220.4, 18.5), (210, 18.6), (201, 18.55), (196, 18.6), (187, 18.55)]),
+              at=[(187, 2.2), (194, 1.6), (204, 2.1), (214, 1.4), (222, 2.0), (225.4, 4), (224.4, 8), (225.4, 11), (223.8, 14), (221.9, 15.8), (221.5, 17.4), (220.2, 18.3), (217.6, 18.95), (214.8, 18.5), (212.2, 18.9), (209.4, 18.35), (206.2, 18.85), (203.4, 18.45), (201, 18.75), (196, 18.6), (187, 18.55)]),
     # the red canyon
     canyon=dict(ground="strata", rim=(246, 186, 128), ink=(84, 30, 32),
                 at=[(200.5, 20.4), (201.3, 18.0), (219, 18.0), (221.2, 15), (223.6, 12.6), (229, 10.6), (236.2, 9.6), (236.6, 14), (235.4, 19), (236.6, 24), (235.2, 30), (236.4, 37), (199.4, 37), (200.5, 33.4), (200.2, 27), (200.7, 23.6)]),
@@ -288,51 +289,103 @@ LANDS = dict(
 )
 
 
+def inside(c, name, front=0, wide=0):
+    """Where in window [c] this land is, right up to the window's edge (with a wall [front] pixels high below it, and [wide] pixels more all around)."""
+    x0, y0 = max(0, c.x0 - 1), max(0, c.y0 - 1)
+    b = Spot(c.s, x0, y0, min(c.s.z.w, c.x0 + c.cw + 1) - x0, min(c.s.z.h, c.y0 + c.ch + 1) - y0)
+    m = b.poly([(x - x0, y - y0) for x, y in LANDS[name]["at"]], LANDS[name].get("wob", 0.24), 12)
+    if front:
+        m = raised(m, front, False)
+    m = dilate(m, wide)
+    X, Y = (c.x0 - x0) * C, (c.y0 - y0) * C
+    return m[Y:Y + c.h, X:X + c.w]
+
+
 def land(c, *names):
-    """Paints these lands, as far as they lie in window [c]."""
+    """Paints these lands, as far as they lie in window [c]. (What is one cell around it is looked at as well: a ledge hangs down into
+    this window from the next one.)"""
+    x0, y0 = max(0, c.x0 - 1), max(0, c.y0 - 1)
+    b = Spot(c.s, x0, y0, min(c.s.z.w, c.x0 + c.cw + 1) - x0, min(c.s.z.h, c.y0 + c.ch + 1) - y0)
+    was = b.a.copy()
     for n in names:
         a = LANDS[n]
-        m = c.poly([(x - c.x0, y - c.y0) for x, y in a["at"]], a.get("wob", 0.24), 12)
+        m = b.poly([(x - x0, y - y0) for x, y in a["at"]], a.get("wob", 0.24), 12)
         if not m.any():
             continue
         if "walls" in a:
-            c.plateau(m, a["walls"] + [a["ground"][0]], a["front"], a["ink"])
+            b.plateau(m, a["walls"] + [a["ground"][0]], a["front"], a["ink"])
         if a["ground"] == "strata":
-            c.drop(m, ~m, 6, 8, 0.2)
-            c.ring(m, 3, a["ink"])
-            strata(c, m)
-            c.rim(m, 6, a["rim"], 0.8)
+            b.drop(m, ~m, 6, 8, 0.2)
+            b.ring(m, 3, a["ink"])
+            strata(b, m)
+            b.rim(m, 6, a["rim"], 0.8)
         else:
             if "line" in a:
-                c.ring(m, 2, a["line"])
-            c.ground(m, *a["ground"])
+                b.ring(m, 2, a["line"])
+            b.ground(m, *a["ground"])
+    mine = c.a.copy()
+    b.a[:] = was
+    c.a[:] = mine
+
+
+def night_from(c):
+    """How far every place is from the night that lies over the king's camp (cells; below 0: night). Its border runs in waves just above
+    the camp's own picture. Every window that has a piece of it draws it by this."""
+    xx, yy = c.grid()
+    X, Y = xx / C + c.x0, yy / C + c.y0
+    edge = 20.60 + 0.22 * np.sin(0.93 * X + 1.1) + 0.09 * np.sin(2.3 * X + 0.6) + 0.03 * np.sin(6.1 * X)
+    up_, aside = edge - Y, np.maximum(85.05 - X, X - 119.6) + 0.10 * np.sin(Y * 1.9) + 0.05 * np.sin(Y * 5.3)
+    return np.where((up_ > 0) & (aside > 0), np.hypot(up_, aside), np.maximum(up_, aside))
+
+
+def west_of_the_way(c):
+    """The rock between the camp and the way down into the valley, as far as the night colours it."""
+    xx, yy = c.grid()
+    X, y = xx / C + c.x0, yy + (c.y0 - 20) * C
+    return X < 119.30 + 0.12 * np.sin(y / 37) + 0.07 * np.sin(y / 13)
 
 
 def dawn(c, m=None):
-    """Around the king's camp it is night, and all around that evening, or morning: how far a place is from the night, in
-    bands of cells, and their colours on the ground ([m]: only there)."""
-    xx, yy = c.grid()
-    X, Y = xx / C + c.x0, yy / C + c.y0
-    d = np.hypot(np.maximum(0, np.maximum(85.1 - X, X - 119.6)), np.maximum(0, 20.72 - Y)) + 0.13 * np.sin(X * 1.3) + 0.09 * np.sin(X * 3.1 + 1) + 0.05 * np.sin(Y * 5)
+    """All around the king's camp it is evening, or morning: bands of colour on the ground, and then the night ([m]: only there)."""
+    d = night_from(c)
     m = np.ones(d.shape, bool) if m is None else m
     for far, col in ((1.95, (226, 180, 134)), (1.25, (196, 142, 136)), (0.6, (150, 118, 146))):
         c.fill(m & (d < far), col)
-    c.ground(m & (d < 0.02), *NIGHTLY)
+    c.ground(m & (d < 0), *NIGHTLY)
     return d
 
 
-def evening(c):
-    """East of the dunes the sun goes down once more."""
+def evening(c, m=None):
+    """East of the dunes the sun goes down once more ([m]: only there)."""
+    m = (c.grid()[1] + c.y0 * C < 15 * C) & (True if m is None else m)
+    e, f = eastwards(c), dusk_height(c)
+    for a, col in ((0, (226, 178, 126)), (1.4, (206, 152, 128)), (2.7, (178, 130, 132)), (3.9, (146, 114, 134))):
+        c.fill((e >= a) & m, col)
+    for a, col in EVENING:
+        c.fill((e >= 4.9) & (f >= a) & m, col)
+    c.tint((e >= 4.9) & (c.n150 > 0.60) & m, (70, 40, 80), 0.10)
+    c.tint((e >= 4.9) & (c.n150 < 0.36) & m, (230, 190, 220), 0.10)
+
+
+def eastwards(c):
+    """How far east of the dunes' end a place is (cells): from 4.9 on it is all evening there."""
     xx, yy = c.grid()
     X, Y = xx / C + c.x0, yy / C + c.y0
-    e = X - 125.9 - 0.45 * np.sin(Y * 0.9) - 0.2 * np.sin(Y * 2.3 + 1) - 0.12 * np.maximum(0, 9 - Y)
-    for a, col in ((0, (226, 178, 126)), (1.4, (206, 152, 128)), (2.7, (178, 130, 132)), (3.9, (146, 114, 134))):
-        c.fill((e >= a) & (Y < 15), col)
-    f = (13.6 - Y) + 0.5 * np.sin((xx + (c.x0 - 130) * C) / 55) + 0.3 * np.sin((xx + (c.x0 - 130) * C) / 21 + 1)
-    for a, col in EVENING:
-        c.fill((e >= 4.9) & (f >= a), col)
-    c.tint((e >= 4.9) & (c.n150 > 0.60), (70, 40, 80), 0.10)
-    c.tint((e >= 4.9) & (c.n150 < 0.36), (230, 190, 220), 0.10)
+    return X - 125.9 - 0.45 * np.sin(Y * 0.9) - 0.2 * np.sin(Y * 2.3 + 1) - 0.12 * np.maximum(0, 9 - Y)
+
+
+def dusk_height(c):
+    """How high a place lies in the evening's colours: below 0.9 the ground is as red as the rock."""
+    xx, yy = c.grid()
+    X = xx + (c.x0 - 130) * C
+    return (13.6 - yy / C - c.y0) + 0.5 * np.sin(X / 55) + 0.3 * np.sin(X / 21 + 1)
+
+
+def red_rock(c):
+    """The red rock beside the dunes. Its edge is seen as long as the ground before it has another colour; then a boulder lies there."""
+    land(c, "red")
+    evening(c, (eastwards(c) >= 4.9) & (dusk_height(c) < 1.6))
+    c.put(rock(np.random.default_rng(12), 74, 56, (170, 98, 88)), 130.0 - c.x0, 12.42)
 
 
 EVENING = ((-9, (178, 90, 74)), (0.9, (190, 112, 96)), (3.0, (170, 116, 120)), (5.2, (142, 110, 134)), (7.4, (118, 100, 138)))
@@ -692,7 +745,7 @@ def merlons(c, x0, y0, x1, y1, side, stone=STONE):
     p.box(8, 10, w + 12, h + 12, (0, 0, 0, 70), None)
     p.box(0, 0, w, h, shade(stone, 1.12))
     a = {"R": 3, "L": e + 3, "D": 3, "U": e + 3}[side]
-    wide, gold = 41, (222, 176, 76)
+    wide, gold = 41, BRAID
     p.box(*((0, a, w, a + wide) if lie else (a, 0, a + wide, h)), RUNNER)
     for k in (4, wide - 4):
         p.line([(0, a + k), (w, a + k)] if lie else [(a + k, 0), (a + k, h)], gold, 2)
@@ -838,6 +891,86 @@ def cable_car(c):
     c.paste(p, c.w / 2, c.h / 2)
 
 
+def puddle():
+    """All that is left of the water. (Flat, and without an outline: it is nothing but wet floor.)"""
+    p = Pic(96, 54)
+    def blob(k):
+        return [(46 + (38 + 4 * math.sin(3 * a + 1) + 3 * math.sin(2 * a)) * k * math.cos(a), 26 + (16 + 3 * math.sin(2 * a + 2) + 2 * math.sin(5 * a)) * k * math.sin(a)) for a in np.arange(0, 6.28, 0.1)]
+    p.d.polygon(blob(1.16), fill=(224, 220, 206))
+    p.d.polygon(blob(1.0), fill=(168, 208, 226))
+    p.d.polygon([(x - 2, y + 3) for x, y in blob(0.72)], fill=(150, 196, 220))
+    p.d.arc([20, 14, 62, 34], 195, 285, fill=(232, 245, 250), width=3)
+    p.d.arc([58, 26, 78, 36], 20, 120, fill=(232, 245, 250), width=2)
+    return p
+
+
+def drain():
+    """Where it has gone."""
+    p = Pic(34, 34)
+    p.d.ellipse([1, 1, 31, 31], fill=(214, 212, 200), outline=(180, 178, 166))
+    for x, h in ((7, 6), (12, 10), (17, 11), (22, 9), (26, 5)):
+        p.d.rectangle([x - 1, 16 - h, x, 16 + h], fill=(140, 146, 146))
+    return p
+
+
+def leaf(rng):
+    p = Pic(14, 12)
+    c = [(196, 146, 78), (176, 116, 62), (212, 176, 100)][int(rng.integers(0, 3))]
+    p.d.polygon([(1, 6), (5, 2), (12, 5), (6, 9)], fill=c)
+    p.line([(2, 6), (11, 5)], shade(c, 0.78))
+    return pic_turned(p, int(rng.integers(0, 360)))
+
+
+def pic_turned(p, deg):
+    return art.pic_of(art.turned(p, deg))
+
+
+def pool_ladder():
+    """It leads down into nothing."""
+    p = Pic(46, 74)
+    for x in (9, 33):
+        l = curve((x + (-6 if x < 20 else 6), 13), (x, -3), (x, 14), 8) + [(x, 70)]
+        for w, col in ((7, BLACK), (5, STEEL)):
+            p.d.line(l, fill=col, width=w, joint="curve")
+        p.line([(x - 1, 12), (x - 1, 69)], WHITE)
+    for y in (28, 42, 56):
+        p.box(11, y, 31, y + 4, shade(STEEL, 0.9))
+    return p
+
+
+def rubber_ring(r=23, c=((250, 206, 60), (240, 110, 70))):
+    """Somebody has forgotten it."""
+    n = 2 * r + 10
+    p = Pic(n, n)
+    x = y = r + 2
+    p.d.ellipse([x - r + 4, y - r + 7, x + r + 4, y + r + 7], fill=(0, 0, 0, 50))
+    for i in range(8):
+        p.d.pieslice([x - r, y - r, x + r, y + r], i * 45 + 10, i * 45 + 55, fill=c[i % 2])
+    p.disc(x, y, r, None)
+    p.d.arc([x - r + 4, y - r + 4, x + r - 4, y + r - 4], 200, 280, fill=(255, 246, 200), width=3)
+    q = np.array(p.im)
+    yy, xx = np.mgrid[0:n, 0:n]
+    d = np.hypot(xx - x, yy - y)
+    q[d < r * 0.46] = 0
+    q[(d >= r * 0.46) & (d < r * 0.46 + 1.4)] = BLACK
+    return art.pic_of(Image.fromarray(q))
+
+
+def doorstep(c):
+    """Between the pool of Masada and the race track at its foot: a sill, and a post on either side. (Both windows paint it.)"""
+    xx, yy = c.grid()
+    X, Y = xx + c.x0 * C, yy + c.y0 * C
+    m = (X >= 54 * C) & (X < 57 * C) & (np.abs(Y - 15 * C + 0.5) < 6)
+    c.fill(m, (222, 206, 172))
+    c.fill(m & (np.abs(Y - 15 * C + 0.5) > 4.6), (150, 128, 98))
+    c.fill(m & ((X - 54 * C) % 48 == 0) & (X > 54 * C), (150, 128, 98))
+    for x in (53.62, 57.38):
+        p = Pic(48, 50)
+        p.d.rectangle([6, 9, 47, 49], fill=(0, 0, 0, 56))
+        p.box(1, 1, 40, 42, shade(STONE, 0.92)).box(1, 1, 40, 36, shade(STONE, 1.25)).box(8, 7, 33, 30, shade(STONE, 1.05), (150, 128, 98, 255))
+        c.paste(p, (x - c.x0) * C + 3, (15 - c.y0) * C + 4)
+
+
 def under_the_bell(c):
     rng = c.rng
     c.ground(np.ones((c.h, c.w), bool), *OASIS)
@@ -847,7 +980,8 @@ def under_the_bell(c):
     upper = c.cells((-1, -1, 33, 5)) & way
     lower = c.cells((-1, 8, 33, 15)) & way
     # beyond the king's wall there is only air: the desert far below, in the haze
-    air = c.cells((0, 0, 32, 0))
+    yy = c.grid()[1]
+    air = c.cells((0, 0, 32, 0)) & (c.grid()[0] > (1.35 + 0.15 * np.sin(yy / 9)) * C) & (c.grid()[0] < (31.95 + 0.15 * np.sin(yy / 7)) * C)
     c.fill(air, (232, 214, 184))
     for x, w in ((2, 7), (8, 9), (22, 8), (29, 6)):
         c.fill(c.disc(x, 1.1, w, 0.75) & air, (222, 198, 164))
@@ -865,6 +999,12 @@ def under_the_bell(c):
     merlons(c, 2, 1, 30, 1, "U")
     for x in (0.9, 31.3):
         c.put(tower_square(64), x, 1.0)
+    b = Pic(270, 34)                                                        # (who it is that runs there all day)
+    for x in (20, 234):
+        b.box(x, 22, x + 5, 33, DARKWOOD)
+    rbox(b, 1, 1, 260, 24, 3, CREAM)
+    text(b, 131, 6, "the king's jogging track", (150, 40, 60), 2)
+    c.put(b, 12.35, -0.14)
     c.put(deckchair(), 31.42, 3.85)
     c.put(umbrella(r=30), 31.62, 2.95)
     # the rock between, seen from the cistern: layers, a niche for the bells, and what they are for
@@ -874,6 +1014,11 @@ def under_the_bell(c):
     for a, b, q in ((6.0, 6.9, (150, 116, 90)), (6.9, 7.5, (132, 100, 80)), (7.5, 8.0, (112, 84, 70))):
         n = 5 * np.sin(c.grid()[0] / 31 + a * 7) + 3 * np.sin(c.grid()[0] / 11 + a * 3)
         c.fill(band & (yy >= a * C + n) & (yy < b * C + 20), q)
+    tiles = c.checker((146, 198, 218), (168, 212, 228), 12, (126, 180, 202))
+    edge = c.cells((1, 7, 29, 7)) & ~way & (yy >= 8 * C - 24) & (xx > 1.36 * C) & (xx < 29.64 * C)                    # the far wall of the pool
+    c.fill(edge, tiles)
+    c.fill(edge & (yy < 8 * C - 18), (242, 240, 230))
+    c.fill(edge & (yy < 8 * C - 22), BLACK[:3])
     c.fill(top, c.bricks(STONE, 32, 13, 0.80))
     c.fill(top & (yy < 6 * C + 7), shade(STONE, 1.45))
     c.fill(top & (yy >= 6 * C + 24), BLACK[:3])
@@ -903,18 +1048,25 @@ def under_the_bell(c):
         r_.box(0, 0, 11, 2 * C + 12, shade(STONE, 1.3))
         c.paste(r_, (x + 0.14) * C, 7 * C)
     c.take(0, 0, 32, 7)
-    # the cistern: plaster, cool and blue, with the lines the water has left
+    # the cistern, where one used to swim: its walls are still tiled, but there has been no water in it for ages
     wall = dilate(lower, 30) & ~way & c.cells((0, 8, 32, 14))
     c.ring(wall, 2)
-    c.fill(wall, (214, 222, 224))
-    c.rim(wall, 4, (240, 244, 244), 1)
+    c.fill(wall, tiles)
+    c.rim(wall, 6, (242, 240, 230), 1)
     c.ring(lower, 3)
-    c.fill(lower, c.bricks((212, 221, 224), 96, 96, 0.93, 0.02))
-    c.tint(lower & (c.n150 > 0.57), (200, 211, 216), 0.6)
-    for k, col in ((10, (180, 199, 210)), (22, (190, 207, 215)), (37, (198, 212, 219))):
+    c.fill(lower, c.bricks((243, 237, 221), 96, 96, 0.95, 0.012))
+    c.tint(lower & (c.n150 > 0.57), (235, 227, 208), 1)
+    for k, col in ((11, (208, 216, 212)), (15, (221, 224, 214)), (27, (226, 226, 214))):        # rings, as in a bath
         e = ~dilate(~lower, k)
-        c.tint(e & ~(~dilate(~e, 3)), col, 1)
+        c.tint(e & ~(~dilate(~e, 3 if k == 11 else 2)), col, 1)
     c.drop(~way, lower, 0, 16, 0.14)
+    for x, y, a_ in ((8.1, 9.3, 10), (19.2, 8.9, 170), (22.6, 10.6, 20)):   # cracks
+        c.cell(art.turned(crack(rng, 84, 36, (224, 214, 192)), a_), x, y)
+    c.cell(puddle(), 27.30, 10.62)                                          # the last of it, on its way out
+    c.cell(drain(), 27.55, 9.72)
+    for x, y, n, w in ((2.7, 11.15, 9, 0.9), (28.0, 8.35, 5, 0.4), (15.4, 11.2, 4, 0.7), (9.2, 11.2, 4, 0.8)):       # dry leaves, swept into the corners
+        for _ in range(n):
+            c.cell(leaf(rng), x + rng.uniform(-w, w), y + rng.uniform(-0.18, 0.18))
     # its visitors, behind a cord
     for i, (k, x, y) in enumerate((("guide", 15.6, 13.0), ("photo", 17.0, 13.12), ("lady", 18.4, 13.06), ("map", 19.8, 13.12), ("child", 21.0, 13.2))):
         if k != "guide":
@@ -929,13 +1081,33 @@ def under_the_bell(c):
     text(b, 97, 24, "touch the spears", (60, 36, 24), 2)
     c.put(b, 17.0, 6.92)
     c.put(spear_stall(), 5.2, 12.78)
+    c.put(pool_ladder(), 19.95, 6.86)
+    b = Pic(136, 48)                                                        # (Numbers 20:2 and 11)
+    rbox(b, 1, 1, 130, 43, 3, (244, 248, 248)).d.rounded_rectangle([4, 4, 127, 40], 2, outline=(70, 130, 196), width=2)
+    text(b, 66, 7, "no water", (196, 44, 44), 2)
+    text(b, 66, 25, "call Moses", (44, 74, 120), 2)
+    c.put(b, 28.45, 6.86)
     cable_car(c)                                                            # (its cabin is the game's)
+    c.put(rubber_ring(), 29.85, 12.55)
     c.take(22, 7, 32, 14)
-    for x, y, a, b in ((31.7, 13.2, 24, 18), (29.2, 12.2, 20, 15)):
+    for x, y, a, b in ((31.7, 13.2, 24, 18), (28.3, 13.7, 20, 15)):
         c.put(rock(rng, a, b, (170, 140, 112)), x, y)
+    doorstep(c)
 
 
 # ------------------------------------------- Jericho, the short version (J)
+
+TAR = (62, 46, 52)               # what is written on a track
+
+
+def start_line(c, x, y0, y1, k, on):
+    """Two columns of squares, black and white, their middle at the left edge of column [x]; from [y0] to [y1] (pixels)."""
+    xx, yy = c.grid()
+    m = (xx >= x * C - k) & (xx < x * C + k) & (yy >= y0) & (yy < y1) & on
+    c.ring(m, 2, TAR)
+    c.fill(m, (255, 252, 244))
+    c.fill(m & ((xx - x * C + 4 * k) // k + (yy - y0) // k) % 2 == 1, TAR)
+
 
 def lap_board():
     """Joshua 6 has seven times around it. (A room's title may stand at the bottom: this must be seen, so it hangs above.)"""
@@ -982,7 +1154,8 @@ def stand(w, rng, n=2, seats=((196, 120, 80), (214, 140, 96))):
 def jericho(c):
     rng = c.rng
     clay = (246, 208, 170)
-    c.ground(np.ones((c.h, c.w), bool), *OASIS)
+    c.ground(np.ones((c.h, c.w), bool), *SANDY)
+    land(c, "oasis", "massif")                                              # (the town of palm trees at the foot of the rock)
     way = c.way(12, 0.03)
     c.drop(dilate(way, 12) & ~way, ~way, 5, 8, 0.2)
     c.ring(way, 15, BLACK[:3])
@@ -1000,14 +1173,11 @@ def jericho(c):
         d.rounded_rectangle(box, int((0.9 + e) * C), outline=255, width=4)
     dash = (np.arctan2(yy - 7.5 * C, (xx - 16.5 * C) * 0.55) * 24 / math.pi) % 1 < 0.62
     c.fill((np.asarray(im) > 0) & way & room & dash, (255, 246, 232))
-    # the line, black and white, with numbers for the lanes
-    for i in range(2):
-        for j in range(int(4 * C / 16)):
-            m = (xx >= 10.6 * C + i * 16) & (xx < 10.6 * C + 16 + i * 16) & (yy >= 2 * C + j * 16) & (yy < 2 * C + 16 + j * 16) & way
-            c.fill(m, (70, 60, 64) if (i + j) % 2 else (255, 252, 244))
-    q = Pic(130, 30)
-    text(q, 65, 4, "start", (255, 246, 232), 3)
-    c.cell(art.turned(q, 90), 9.8, 3.5)
+    # the start: here the horn sounds (the room's line=15,10), from the wall straight down to the city, right under the board
+    start_line(c, 15, 2 * C, 6 * C, 16, way)
+    q = Pic(170, 40)
+    text(q, 85, 2, "start", TAR, 5)
+    c.cell(q, 12.38, 2.53)                                                  # (between two of the lines: none of them crosses it)
     # what will be left of the city: the ground plan, a market place, sherds
     city = c.cells((13, 6, 19, 8))
     c.tint(city, (232, 196, 150), 0.8)
@@ -1037,6 +1207,7 @@ def jericho(c):
         c.put(art.palm(r, 9, x, int(x * 7)), x, y)
     c.take(0, 13, 10, 14)
     c.take(21, 12, 24, 14)
+    doorstep(c)
     out = ~dilate(way, 40)
     c.strew(lambda r: tuft(r, (106, 140, 62)), 14, out, 1)
     c.strew(lambda r: flower(r, [(250, 250, 244), (240, 110, 90)][int(r.integers(0, 2))]), 10, out, 0)
@@ -1051,10 +1222,10 @@ def log_tops(c, band, w=19, col=(150, 108, 72)):
     """A palisade, seen from above: one round trunk beside the other."""
     im = Image.new("RGBA", (c.w, c.h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    for y in range((w // 2 - c.y0 * C) % w - w, c.h + w, w):                 # (the same rows in every picture)
+    for y in range((w // 2 - c.y0 * C) % w - w, c.h + w, w):                 # (the same rows, and the same logs, in every picture)
         for x in range((w // 2 - c.x0 * C) % w - w, c.w + w, w):
             if band[min(max(y, 0), c.h - 1), min(max(x, 0), c.w - 1)]:
-                k = shade(col, c.rng.uniform(0.85, 1.15))
+                k = shade(col, 0.85 + 0.3 * (((x + c.x0 * C) * 7919 + (y + c.y0 * C) * 104729) % 997) / 997)
                 r = w / 2 + 1
                 d.ellipse([x - r, y - r, x + r, y + r], fill=shade(k, 0.7), outline=(20, 18, 34))
                 d.ellipse([x - r + 3, y - r + 2, x + r - 4, y + r - 5], fill=k)
@@ -1185,6 +1356,7 @@ def jug():
 
 def dont_wake_abner(c):
     rng, n = c.rng, art.night
+    dunes = c.a.copy()
     c.ground(np.ones((c.h, c.w), bool), *NIGHTLY)
     c.strew(lambda r: ripples(r, int(r.integers(2, 4)), int(r.integers(50, 80)), (112, 114, 166)), 10, None, 0, wide=1)
     way = c.way(12, 0.08)
@@ -1201,7 +1373,8 @@ def dont_wake_abner(c):
     c.pebbles(way, 50, ((164, 166, 206), (226, 228, 246)))
     # the camp lies at the foot of the rocks: behind them it goes down into the valley
     xx, yy = c.grid()
-    m = xx > (32.42 + 0.10 * np.sin(yy / 31) + 0.06 * np.sin(yy / 11)) * C
+    rock_ = inside(c, "red", 15, 6)                                         # (at the top it is the foot of the red rock, which the dunes' picture has)
+    m = (xx > (32.42 + 0.10 * np.sin(yy / 31) + 0.06 * np.sin(yy / 11)) * C) & ((yy > 1.5 * C) | rock_)
     c.ring(m, 3, (30, 16, 40))
     c.fill(m, (92, 50, 82))
     # what stands in the middle: two rows of tents, and between them the runway
@@ -1225,7 +1398,7 @@ def dont_wake_abner(c):
     # and all his men
     hairs = [(60, 44, 36), (120, 76, 44), (40, 32, 34), (170, 120, 70)]
     for i in range(6):
-        c.put(n(bedroll(rng, [BLUE, (150, 60, 60), OLIVE, TEAL, PURPLE, (190, 130, 60)][i], hairs[i % 4], (90, 130, 210) if i in (1, 4) else None)), 24.9 + 1.42 * i, 12.35 + 0.35 * (i % 2))
+        c.put(n(bedroll(rng, [BLUE, (150, 60, 60), OLIVE, TEAL, PURPLE, (190, 130, 60)][i], hairs[i % 4], (90, 130, 210) if i in (1, 4) else None)), 24.8 + 1.40 * i, 12.35 + 0.35 * (i % 2))
     for i in range(4):
         c.put(n(bedroll(rng, [TEAL, (150, 60, 60), BLUE, OLIVE][i], hairs[(i + 1) % 4], (200, 90, 90) if i == 2 else None)), 26.7 + 1.5 * i, 2.15 + 0.3 * (i % 2))
     for i in range(5):                                                      # shields and spears, stacked
@@ -1236,6 +1409,9 @@ def dont_wake_abner(c):
     c.cell(n(do_not_disturb()), 7.1, 5.35)
     out = ~dilate(way, 34)
     c.strew(lambda r: tuft(r, (104, 110, 130)), 8, out, 1)
+    # in the upper right corner the foot of the red rock comes down from the dunes
+    foot = dilate(rock_, 2) & (yy < 1.5 * C)
+    c.a[foot] = dunes[foot]
 
 
 def do_not_disturb():
@@ -1346,12 +1522,13 @@ def valley(c):
     # high walls on both sides: the way lies deep, and most of it in the shadow
     c.all_cliffs(11, 0.10, np.ones_like(way), [(h, d, col) for (h, d), col in zip(WALLS, DEEP)], (56, 26, 32))
     c.floor(way, (240, 206, 188), (232, 196, 178), (206, 160, 146), dark=0.0)
-    gorge = way & c.cells((11, 0, 32, 14))
+    # it begins at the corner of the rock and falls aslant into the hall, not along a cell's edge
+    xx, yy = c.grid()
+    gorge = way & c.cells((11, 0, 32, 14)) & (xx - 11 * C > 0.95 * (yy - 6 * C) + 7 * np.sin(yy / 13) + 4 * np.sin(yy / 5.5))
     c.fill(gorge, (222, 186, 176))
     c.tint(gorge & (c.n150 > 0.57), (212, 175, 166), 1)
-    c.rim(gorge, 7, (186, 142, 138), 1)
-    # the shadow of the southern wall falls into it, in two bands
-    xx, yy = c.grid()
+    c.tint(gorge & dilate(~way, 7), (186, 142, 138), 1)
+    # the shadow of the wall above it lies in it, in two bands
     e = 6 * np.sin(xx / 60) + 4 * np.sin(xx / 23)
     for k, q in ((0.52, 0.10), (0.24, 0.12)):
         c.tint(gorge & c.cells((10, 6, 28, 7)) & (yy < (6 + k) * C + e), (90, 50, 80), q)
@@ -1487,19 +1664,19 @@ def cauldron(w=276, h=140):
 
 
 def brooms():
-    """Where her guests park."""
-    p = Pic(96, 170)
-    q = Pic(92, 46)
-    rbox(q, 0, 0, 90, 43, 3, (70, 110, 200))
-    text(q, 45, 5, "broom", WHITE, 2)
-    text(q, 45, 24, "parking", WHITE, 2) if art.text_width("PARKING", 2) < 88 else text(q, 45, 24, "park", WHITE, 2)
-    p.paste(q, 2, 0)
-    for x, a in ((24, 5), (50, -4), (74, 3)):
-        p.line([(x, 50), (x + a, 118)], BLACK, 6).line([(x, 50), (x + a, 118)], (176, 122, 70), 4)
-        p.poly([(x + a - 6, 116), (x + a + 6, 116), (x + a + 13, 160), (x + a - 13, 160)], (222, 184, 96))
-        for u in (-8, -3, 3, 8):
-            p.line([(x + a + u * 0.4, 122), (x + a + u, 158)], (176, 136, 60))
-        p.box(x + a - 7, 118, x + a + 7, 123, RED)
+    """Where her guests park. (No wider than the wall is thick: beside it the darkness begins.)"""
+    p = Pic(80, 172)
+    rbox(p, 20, 0, 58, 38, 5, (56, 104, 206))
+    p.d.rounded_rectangle([23, 3, 55, 35], 3, outline=WHITE, width=2)
+    text(p, 40, 8, "P", WHITE, 3)
+    rbox(p, 3, 42, 77, 62, 3, (250, 250, 244))
+    text(p, 40, 46, "brooms", (40, 60, 120), 2)
+    for x, a in ((20, 3), (41, -3), (60, 2)):
+        p.line([(x, 66), (x + a, 124)], BLACK, 6).line([(x, 66), (x + a, 124)], (176, 122, 70), 4)
+        p.poly([(x + a - 5, 122), (x + a + 5, 122), (x + a + 10, 164), (x + a - 10, 164)], (222, 184, 96))
+        for u in (-6, -2, 2, 6):
+            p.line([(x + a + u * 0.4, 128), (x + a + u, 162)], (176, 136, 60))
+        p.box(x + a - 6, 124, x + a + 6, 129, RED)
     return p
 
 
@@ -1575,26 +1752,27 @@ def endor(c):
     text(q, 54, 36, "bye", (96, 66, 60), 2)
     c.cell(q, 25.6, 3.5)
     # along the walls
-    c.put(witch_shelf(300, rng, "eye of newt (kosher)"), 9.6, 0.58)
-    c.put(witch_shelf(196, rng, "bat's milk"), 15.7, 0.58)
-    c.put(brooms(), 0.75, 4.4)
-    for x, y in ((0.8, 7.6), (0.7, 8.8)):
+    # (all of it keeps clear of the dark, which begins a quarter of a cell before the floor does)
+    c.put(witch_shelf(300, rng, "eye of newt (kosher)"), 9.6, 0.34)
+    c.put(witch_shelf(196, rng, "bat's milk"), 15.7, 0.34)
+    c.put(brooms(), 0.30, 4.4)
+    for x, y in ((0.47, 7.6), (0.42, 8.8)):
         c.put(barrel((120, 90, 80)), x, y)
-    c.put(crystal_ball(), 2.8, 13.65)
+    c.put(crystal_ball(), 2.8, 13.82)
     t = Pic(200, 60)                                                        # her guest at the table
     t.poly([(6, 14), (194, 14), (199, 58), (1, 58)], (150, 104, 74)).box(4, 8, 196, 18, (184, 130, 92))
-    c.put(art.false_nose(), 14.7, 13.2)
-    c.put(t, 14.7, 14.35)
+    c.put(art.false_nose(), 14.7, 13.80)
+    c.put(t, 14.7, 14.58)
     u = Pic(60, 40)
     u.oval(4, 12, 40, 34, WHITE).oval(8, 12, 36, 22, (170, 110, 60)).d.arc([34, 14, 52, 30], 270, 90, fill=BLACK, width=3)
-    c.put(u, 16.0, 14.1)
+    c.put(u, 16.0, 14.32)
     c.put(board(["never at home", "to kings"], c=(170, 140, 160), posts=14), 8.3, 13.75)
-    for x, y in ((21.7, 0.95), (26.6, 0.95)):                               # portraits of those she has called up
+    for x, y in ((21.7, 0.52), (26.6, 0.52)):                               # portraits of those she has called up
         q = Pic(58, 66)
         q.box(0, 0, 55, 62, (196, 150, 70)).box(6, 6, 49, 56, (70, 80, 100))
         head(q, 28, 32, 11, (206, 220, 236), "shut" if x < 24 else "glad", lips="flat" if x < 24 else "smile", beard=((240, 244, 250), "full"))
         c.put(q, x, y)
-    c.put(art.pic_of(coat_stand()), 24.1, 0.72)
+    c.put(art.pic_of(coat_stand()), 24.1, 0.42)
     for x, y in ((29.0, 8.4), (30.2, 8.8), (29.4, 9.7), (30.6, 10.2), (29.2, 11.2)):
         c.put(barrel([(150, 100, 62), (130, 84, 60)][int(x * 10) % 2]), x, y)
     for x, y in ((21.8, 13.5), (23.2, 13.6), (24.6, 13.5), (26.0, 13.6)):
@@ -1679,11 +1857,31 @@ def note_on_post(lines, tilt=-3):
     return p
 
 
+def hand_mark(side=1, c=(255, 253, 246), edge=(214, 170, 128)):
+    """Chalk: here somebody has held on."""
+    p = Pic(22, 24)
+    for k, col in ((3, edge), (0, c)):
+        p.d.ellipse([6 - k / 2, 10 - k / 2, 15 + k / 2, 20 + k / 2], fill=col)
+        for x0, x1, y in ((7, 5, 4), (10, 9, 2), (12, 13, 3), (14, 17, 5)):
+            p.d.line([(x0, 13), (x1, y)], fill=col, width=3 + k // 2 * 2)
+        p.d.line([(10 - 4 * side, 16), (10 - 8 * side, 11)], fill=col, width=3 + k // 2 * 2)
+    return p
+
+
+def foot_mark(c=(218, 174, 132)):
+    p = Pic(14, 24)
+    p.d.ellipse([2, 5, 10, 15], fill=c)
+    p.d.ellipse([3, 13, 9, 22], fill=c)
+    for x, y in ((2, 3), (5, 1), (8, 1), (10, 3)):
+        p.d.ellipse([x - 1, y, x + 1, y + 3], fill=c)
+    return p
+
+
 def the_climb(c):
     rng = c.rng
     c.ground(np.ones((c.h, c.w), bool), *SANDY)
     land(c, "canyon", "lime")
-    here = c.poly([(x - c.x0, y - c.y0) for x, y in LANDS["lime"]["at"]], 0.24, 12)
+    here = inside(c, "lime")
     c.strew(lambda r: crack(r, c=(168, 148, 118)), 14, ~dilate(~here, 30), 0, 0.2, wide=1)
     xx, yy = c.grid()
     was = c.a.copy()
@@ -1709,15 +1907,22 @@ def the_climb(c):
     c.fill(his, (252, 224, 188))
     c.drop(~his, his, 0, 12, 0.26)
     c.drop(~his, his, 7, 0, 0.16)
-    # the climbing rope in front of it
+    # beside the rope is the way past the ledges: there the stone is worn, and full of the marks of hands and feet
+    for y in (5.5, 9.5):
+        c.fill(c.disc(24.42, y, 0.46, 1.30) & his & (xx > 24.02 * C), (255, 240, 214))
+    for i, y in enumerate(np.arange(12.45, 2.5, -0.52)):
+        hand, side = i % 4 < 2, -1 if i % 2 else 1
+        q = hand_mark(side) if hand else foot_mark()
+        c.paste(art.turned(q, 8 * side), (24.30 + 0.135 * side) * C, y * C)
+    # the climbing rope
     r = Pic(22, int(10.7 * C))
     for y in range(0, r.h, 9):
         r.d.ellipse([5, y, 15, y + 12], fill=(210, 170, 104) if (y // 9) % 2 else (190, 146, 84), outline=BLACK)
-    c.cell(r, 24.3, 6.95)
+    c.cell(r, 24.345, 6.95)
     for y in (3.2, 6.9, 10.4):                                              # with a knot now and then
         k = Pic(24, 20)
         k.oval(2, 2, 21, 17, (226, 186, 116))
-        c.cell(k, 24.3, y)
+        c.cell(k, 24.345, y)
     # the ledges themselves, thick slabs one can get a foot on
     for y in (5, 9, 13):
         s = Pic(int(2.1 * C) + 8, 62)
@@ -1727,7 +1932,7 @@ def the_climb(c):
         s.poly([(0, 4), (w - 10, 0), (w + 3, 8), (w + 2, 14), (0, 18)], (246, 200, 150))
         for x in (24, 52, 78):
             s.line([(x, 20), (x + 5, 32)], (110, 48, 46), 2)
-        c.cell(s, 22.72, y + 0.12)
+        c.cell(s, 22.42, y + 0.12)                                          # (its end is the cell's: beside it he can go on)
     c.take(21, 0, 26, 14)
     # the other side of the gorge, full of holes
     far = c.cells((26, 0, 32, 14)) & ~dilate(m, 2) & (xx > 26.6 * C)
@@ -1766,7 +1971,7 @@ def the_climb(c):
 STRATA = [(206, 92, 64), (224, 124, 78), (238, 162, 106), (196, 80, 60), (230, 142, 92), (214, 104, 70)]
 
 
-def strata(c, m, colors=STRATA, scale=30.0, turn=0.0):
+def strata(c, m, colors=STRATA, scale=30.0, turn=0.0, line=0.55):
     """Rock in bands, as the wind and the water have cut it."""
     xx, yy = c.grid()
     xx, yy = xx + c.x0 * C, yy + (c.y0 - 19) * C                            # (it goes on from one picture to the next)
@@ -1775,33 +1980,114 @@ def strata(c, m, colors=STRATA, scale=30.0, turn=0.0):
     for i, col in enumerate(colors):
         c.fill(m & (k == i), col)
     e = (np.floor(f / scale) != np.floor((f + 1.6) / scale))
-    c.tint(m & e, (120, 46, 40), 0.55)
+    c.tint(m & e, (120, 46, 40), line)
 
 
 def falling_kings():
     """A warning, as on every road down here."""
-    p = Pic(92, 112)
-    p.oval(30, 100, 66, 111, (0, 0, 0, 50), None)
-    p.box(44, 66, 49, 106, (150, 150, 156))
-    p.poly([(46, 3), (88, 74), (4, 74)], (214, 48, 44))
-    p.poly([(46, 17), (76, 67), (17, 67)], (250, 248, 240), None)
-    k = (30, 26, 28)
-    p.disc(44, 50, 6, k, None)                                              # he comes down head first, his crown before him
-    p.line([(43, 46), (50, 34)], k, 7).line([(50, 35), (44, 26)], k, 4).line([(50, 35), (56, 28)], k, 4).line([(45, 42), (34, 40)], k, 4).line([(47, 42), (58, 46)], k, 4)
-    p.poly([(36, 58), (39, 64), (50, 64), (53, 58), (48, 60), (44, 56), (41, 60)], (240, 180, 30), None)
+    p = Pic(122, 158)
+    p.oval(36, 146, 92, 157, (0, 0, 0, 56), None)
+    p.box(57, 100, 64, 153, (150, 150, 156))
+    for r, col in ((3, BLACK), (0, (214, 48, 44))):                         # a triangle with round corners
+        for x, y in ((60, 12), (12, 94), (108, 94)):
+            p.d.ellipse([x - 8 - r / 2, y - 8 - r / 2, x + 8 + r / 2, y + 8 + r / 2], fill=col)
+        p.d.polygon([(60, 4 - r), (60 + 7 + r, 8), (115 + r, 90), (108, 102 + r / 2), (12, 102 + r / 2), (5 - r, 90), (60 - 7 - r, 8)], fill=col)
+    p.d.polygon([(60, 22), (98, 88), (22, 88)], fill=(252, 250, 242))
+    k = (26, 22, 24)
+    p.d.polygon([(74, 47), (98, 88), (80, 88), (76, 74), (80, 62)], fill=(150, 104, 84))        # the rock, and who comes off it head first
+    p.line([(58, 60), (65, 42)], k, 10).line([(64, 46), (58, 30)], k, 6).line([(66, 44), (72, 34)], k, 6)
+    p.line([(60, 57), (45, 50)], k, 5).line([(60, 58), (71, 64)], k, 5)
+    p.disc(54, 69, 8, k, None)
+    p.poly([(41, 76), (45, 86), (57, 88), (64, 80), (57, 80), (53, 74), (49, 79)], (250, 196, 30), k)
+    for x, y, h in ((44, 36, 10), (50, 27, 10), (36, 60, 9)):
+        p.line([(x, y), (x, y + h)], k, 2)
+    q = Pic(98, 48)
+    rbox(q, 1, 1, 94, 43, 3, CREAM)
+    text(q, 48, 7, "falling", (170, 36, 36), 2)
+    text(q, 48, 25, "kings", (170, 36, 36), 2)
+    p.paste(q, 13, 104)
     return p
 
 
 def two_sides():
-    """1 Samuel 23:26, for walkers."""
-    p = Pic(236, 104)
-    p.d.ellipse([94, 90, 144, 103], fill=(0, 0, 0, 50))
-    p.box(114, 20, 122, 98, DARKWOOD)
-    w = (232, 196, 140)
-    p.poly([(16, 6), (224, 6), (224, 38), (16, 38), (2, 22)], w)
-    p.poly([(12, 48), (218, 48), (233, 64), (218, 80), (12, 80)], w)
-    text(p, 120, 15, "Saul: this side", (150, 36, 40), 2)
-    text(p, 114, 57, "David: that side", (40, 90, 100), 2)
+    """1 Samuel 23:26, for walkers: the king goes above, David below."""
+    p = Pic(118, 158)
+    p.oval(30, 144, 90, 157, (0, 0, 0, 56), None)
+    p.box(56, 6, 63, 153, DARKWOOD)
+    for pts, c, l1, l2, y in (([(59, 1), (113, 22), (113, 66), (5, 66), (5, 22)], (240, 190, 176), "Saul:", "this side", 28), ([(5, 74), (113, 74), (113, 118), (59, 139), (5, 118)], (178, 214, 214), "David:", "that side", 80)):
+        p.poly(pts, c)
+        p.d.line([(x + (4 if x < 59 else -4 if x > 59 else 0), v + (4 if v < 70 and v < 60 or v == 74 else -4)) for x, v in pts + pts[:1]], fill=shade(c, 1.5), width=2)
+        ink = (150, 30, 36) if y < 60 else (24, 78, 92)
+        text(p, 60, y, l1, ink, 2)
+        text(p, 60, y + 18, l2, ink, 2)
+    return p
+
+
+def drawn_ibex(c):
+    """As the people of old scratched them into the rock of this country."""
+    p = Pic(190, 150)
+    d = p.d
+    d.line([(60, 84), (132, 78)], fill=c, width=15)
+    for x0, x1 in ((66, 58), (78, 80), (118, 112), (130, 136)):
+        d.line([(x0, 86), (x1, 134)], fill=c, width=5)
+    d.line([(60, 82), (40, 52)], fill=c, width=9)
+    d.polygon([(44, 46), (20, 62), (26, 68), (48, 60)], fill=c)
+    d.line([(132, 76), (144, 62)], fill=c, width=5)
+    d.line([(28, 66), (30, 80)], fill=c, width=4)
+    for w in (0, 11):
+        l = curve((42 + w * 0.4, 48), (52 + w, -26 + w), (128 + w * 0.4, 34 + w * 1.2), 18)
+        d.line(l, fill=c, width=5, joint="curve")
+        for i in range(3, 16, 2):
+            x, y = l[i]
+            d.line([(x, y), (x + 3, y - 7)], fill=c, width=3)
+    return p
+
+
+def pic_mirrored(p):
+    return art.pic_of(art.mirrored(p))
+
+
+def drawn_men(c, n=4):
+    p = Pic(40 * n + 20, 104)
+    for i in range(n):
+        x, y = 22 + 40 * i, 30 + 5 * (i % 2)
+        p.d.ellipse([x - 7, y - 14, x + 7, y], fill=c)
+        p.d.line([(x, y), (x, y + 34)], fill=c, width=6)
+        p.d.line([(x, y + 32), (x - 9, y + 58)], fill=c, width=5)
+        p.d.line([(x, y + 32), (x + 10, y + 57)], fill=c, width=5)
+        p.d.line([(x - 15, y + (2 if i % 2 else 18)), (x, y + 10), (x + 15, y + (18 if i % 2 else 2))], fill=c, width=5)
+    return p
+
+
+def old_story():
+    """Nothing is new under the sun: a man with a crown throws a stick at a man with a harp, who runs."""
+    p = Pic(330, 72)
+    p.poly([(6, 30), (18, 8), (70, 3), (150, 6), (240, 2), (306, 8), (325, 32), (314, 58), (250, 68), (150, 64), (70, 69), (18, 60)], (122, 50, 46), (84, 30, 32, 255))
+    c = (250, 206, 160)
+    d = p.d
+
+    def man(x, y, arms, legs):
+        d.ellipse([x - 6, y - 12, x + 6, y], fill=c)
+        d.line([(x, y), (x, y + 20)], fill=c, width=5)
+        for (a, b) in legs:
+            d.line([(x, y + 19), (x + a, y + 19 + b)], fill=c, width=4)
+        for l in arms:
+            d.line([(x, y + 7)] + [(x + a, y + 7 + b) for a, b in l], fill=c, width=4)
+
+    man(46, 26, [[(10, -5), (18, -16)], [(-10, 7)]], [(-9, 15), (11, 14)])
+    d.polygon([(38, 14), (36, 3), (42, 8), (46, 1), (50, 8), (56, 3), (54, 14)], fill=c)
+    for x in (100, 142):                                                    # his sticks
+        d.line([(x, 24), (x + 30, 27)], fill=c, width=3)
+        d.polygon([(x + 28, 21), (x + 40, 28), (x + 27, 32)], fill=c)
+    for i, x in enumerate((200, 220, 240)):                                 # notes, one behind the other
+        y = 34 + 4 * (i % 2)
+        d.ellipse([x - 5, y + 4, x + 3, y + 11], fill=c)
+        d.line([(x + 2, y + 7), (x + 2, y - 9), (x + 9, y - 5)], fill=c, width=3)
+    man(270, 27, [[(12, 2), (17, -6)], [(12, 8)]], [(-14, 12), (13, 13)])
+    d.polygon([(284, 14), (302, 20), (290, 42)], outline=c, fill=(122, 50, 46))
+    for a in ((287, 20, 291, 37), (293, 21, 294, 33)):
+        d.line(a, fill=c, width=2)
+    d.line([(284, 14), (302, 20), (290, 42), (284, 14)], fill=c, width=4)
     return p
 
 
@@ -1826,13 +2112,21 @@ def carpet_on_rock(c, x0, x1, y, roll=True):
     p.box(4, 9, w + 6, 56, (0, 0, 0, 60), None)
     p.box(0, 3, w, 47, RUNNER)
     for k in (8, 42):
-        p.line([(0, k), (w, k)], (222, 176, 76), 2)
+        p.line([(0, k), (w, k)], BRAID, 2)
     for yy in range(6, 46, 5):
-        p.line([(-1, yy), (3, yy)], (222, 176, 76))
+        p.line([(-1, yy), (3, yy)], BRAID)
     if roll:
-        p.box(w - 4, 0, w + 20, 50, shade(RUNNER, 1.2)).line([(w + 2, 1), (w + 2, 49)], (222, 176, 76), 2).line([(w + 13, 1), (w + 13, 49)], shade(RUNNER, 0.8), 2)
-        p.oval(w - 2, -2, w + 18, 8, (222, 176, 76)).oval(w + 3, 0, w + 13, 6, RUNNER)
+        p.box(w - 4, 0, w + 20, 50, shade(RUNNER, 1.2)).line([(w + 2, 1), (w + 2, 49)], BRAID, 2).line([(w + 13, 1), (w + 13, 49)], shade(RUNNER, 0.8), 2)
+        p.oval(w - 2, -2, w + 18, 8, BRAID).oval(w + 3, 0, w + 13, 6, RUNNER)
     c.paste(p, x0 * C + p.im.size[0] / 2, (y + 0.5) * C + 4)
+
+
+SLAB = [(254, 232, 203), (252, 228, 197), (249, 222, 189), (252, 228, 197)]
+
+
+def canyon_floor(c, m):
+    """One great slab of sandstone, whose bands run on in it, pale."""
+    strata(c, m, SLAB, 66.0, 0.0, 0.05)
 
 
 CANYON_WALLS = [(44, 18, (246, 186, 128)), (32, 14, (200, 84, 60)), (20, 10, (152, 58, 50)), (9, 6, (106, 40, 42))]
@@ -1842,10 +2136,19 @@ def red_canyon(c):
     rng = c.rng
     every = np.ones((c.h, c.w), bool)
     strata(c, every)
+    land(c, "lime")                                                         # (the foot of the heights above it)
     way = c.way(12, 0.08)
     low = c.cells((0, 2, 32, 14))
     c.all_cliffs(12, 0.08, ~way, CANYON_WALLS, (84, 30, 32))
-    c.floor(way, (253, 230, 200), (247, 219, 186), (230, 188, 150))
+    # the pavement: one great slab of sandstone, whose bands run on in it, pale; and what somebody drew on it three thousand years ago
+    c.ring(way, 3)
+    canyon_floor(c, way)
+    for q, x, y, deg in ((drawn_ibex((240, 207, 171)), 4.4, 4.7, 0), (drawn_men((241, 209, 173)), 11.3, 10.75, 0), (pic_mirrored(drawn_ibex((240, 207, 171))), 17.7, 5.2, 0), (drawn_men((241, 209, 173), 2), 25.0, 10.6, 0)):
+        c.cell(art.turned(q, deg), x, y)
+    for x, y, a_ in ((6.6, 7.9, 30), (15.6, 3.3, 170), (20.9, 10.9, 10), (24.6, 7.4, 80), (3.4, 10.5, 175)):
+        c.cell(art.turned(crack(rng, 90, 40, (234, 200, 164)), a_), x, y)
+    c.rim(way, 7, (230, 188, 150), 1)
+    c.drop(~way, way, 0, 9, 0.16)
     c.pebbles(way, 60, ((226, 180, 140), (255, 246, 228)))
     # the rim: he walks on it, on his carpet, and looks down
     ledge = c.poly([(0.9, 0.94), (6, 0.84), (14, 0.9), (22, 0.82), (31.6, 0.9), (32.2, 2.04), (0.55, 2.04)], 0.0, 4)
@@ -1864,8 +2167,9 @@ def red_canyon(c):
     for x, y in ((28.9, 2.5), (31.9, 2.3)):
         c.put(rock(rng, 46, 36, (214, 104, 72)), x, y)
     # who goes here, reads this
-    c.put(falling_kings(), 1.0, 13.25)
-    c.put(two_sides(), 5.2, 13.65)
+    c.put(two_sides(), 9.78, 6.32)
+    c.put(falling_kings(), 12.2, 6.42)
+    c.put(old_story(), 5.15, 13.72)
     c.put(tree(rng, 124, 84, (134, 150, 76)), 25.6, 13.75)
     c.put(sabra(rng), 13.6, 13.7)
     c.put(rock(rng, 70, 50, (214, 104, 72)), 29.9, 12.2)
@@ -2173,6 +2477,7 @@ def sign_camels():
 
 def cloud_bank(w, h, rng, c=(150, 152, 170)):
     p = Pic(w, h)
+    p.d.ellipse([w * 0.15, h * 0.24, w * 0.85, h * 0.76], fill=c)
     for i in range(22):
         x, y = rng.uniform(20, w - 20), rng.uniform(h * 0.25, h * 0.7)
         r = rng.uniform(16, 34)
@@ -2234,27 +2539,28 @@ def start(s):
     c.fill(xx >= 0, SAND)
     c.ground(xx > (0.9 + 0.3 * np.sin(yy / 41) + 0.2 * np.sin(yy / 17)) * C, *SANDY)
     way = c.way(15, 0.14)
-    # mount Sinai, with its head in the cloud (Exodus 19:18)
-    m = c.poly([(0.55, 14.35), (0.75, 13.3), (1.3, 12.5), (1.42, 11.6), (1.95, 10.9), (2.02, 9.9), (2.5, 9.1), (2.7, 7.6), (3.3, 7.6), (3.45, 8.9), (3.95, 9.6), (4.0, 10.6), (4.5, 11.4), (4.62, 12.4), (5.05, 13.3),
-                (5.2, 14.1), (4.0, 14.5), (2.2, 14.55)], 0.16, 7)
-    c.fill(c.poly([(0.4, 14.3), (2.4, 14.9), (5.0, 14.55), (5.3, 14.0), (3, 13.6)], 0.1, 8), (206, 172, 116))
+    # mount Sinai, with its head in the cloud (Exodus 19:18). (All of it lies below the counter, which takes the upper left 7 x 2 cells.)
+    low = lambda pts: [(0.30 + (x - 0.55) * 0.93, 9.35 + (y - 7.6) * 0.80) for x, y in pts]
+
+    def scratch(pts, width):
+        im = Image.new("L", (c.w, c.h), 0)
+        ImageDraw.Draw(im).line([(x * C, y * C) for x, y in low(pts)], fill=255, width=width, joint="curve")
+        return (np.asarray(im) > 0) & m
+
+    m = c.poly(low([(0.55, 14.35), (0.75, 13.3), (1.3, 12.5), (1.42, 11.6), (1.95, 10.9), (2.02, 9.9), (2.5, 9.1), (2.7, 7.6), (3.3, 7.6), (3.45, 8.9), (3.95, 9.6), (4.0, 10.6), (4.5, 11.4), (4.62, 12.4), (5.05, 13.3),
+                    (5.2, 14.1), (4.0, 14.5), (2.2, 14.55)]), 0.16, 7)
+    c.fill(c.poly(low([(0.4, 14.3), (2.4, 14.9), (5.0, 14.55), (5.3, 14.0), (3, 13.6)]), 0.1, 8), (206, 172, 116))
     c.ring(m, 3)
     c.fill(m, (158, 134, 122))
-    shade_ = c.poly([(3.05, 7.4), (3.6, 7.4), (4.1, 9.6), (4.7, 11.3), (5.3, 13.3), (5.4, 14.6), (3.9, 14.6), (4.1, 13.2), (3.4, 12.2), (3.75, 11.1), (3.0, 10.1), (3.2, 8.9)], 0.16, 7)
+    shade_ = c.poly(low([(3.05, 7.4), (3.6, 7.4), (4.1, 9.6), (4.7, 11.3), (5.3, 13.3), (5.4, 14.6), (3.9, 14.6), (4.1, 13.2), (3.4, 12.2), (3.75, 11.1), (3.0, 10.1), (3.2, 8.9)]), 0.16, 7)
     c.fill(m & shade_, (124, 102, 98))
     for pts in ([(0.9, 13.5), (1.7, 12.9), (2.3, 13.3), (3.1, 12.9)], [(1.6, 11.7), (2.3, 11.5), (2.8, 11.9)], [(2.2, 10.1), (2.8, 9.9)], [(4.2, 13.6), (4.7, 13.2)], [(3.7, 12.0), (4.2, 11.8)], [(3.4, 10.4), (3.8, 10.2)]):
-        im = Image.new("L", (c.w, c.h), 0)
-        ImageDraw.Draw(im).line([(x * C, y * C) for x, y in pts], fill=255, width=3, joint="curve")
-        c.fill((np.asarray(im) > 0) & m, (104, 84, 82))
-    light = c.poly([(0.8, 14.2), (1.0, 13.4), (1.5, 12.6), (1.62, 11.7), (2.15, 11.0), (2.2, 10.0), (2.7, 9.2), (2.85, 7.6), (2.95, 7.6), (2.82, 9.4), (2.4, 10.2), (2.36, 11.2), (1.86, 11.9), (1.75, 12.8), (1.2, 13.6), (1.05, 14.3)], 0.1, 5)
+        c.fill(scratch(pts, 3), (104, 84, 82))
+    light = c.poly(low([(0.8, 14.2), (1.0, 13.4), (1.5, 12.6), (1.62, 11.7), (2.15, 11.0), (2.2, 10.0), (2.7, 9.2), (2.85, 7.6), (2.95, 7.6), (2.82, 9.4), (2.4, 10.2), (2.36, 11.2), (1.86, 11.9), (1.75, 12.8), (1.2, 13.6), (1.05, 14.3)]), 0.1, 5)
     c.fill(m & light, (186, 162, 146))
     line = [(3.2, 14.5), (2.2, 13.75), (3.95, 12.95), (2.35, 12.2), (3.6, 11.4), (2.55, 10.6), (3.2, 9.8), (2.9, 8.9)]          # up there he went, and down again he comes
-    im = Image.new("L", (c.w, c.h), 0)
-    ImageDraw.Draw(im).line([(x * C, y * C) for x, y in line], fill=255, width=11, joint="curve")
-    c.fill((np.asarray(im) > 0) & m, (104, 84, 82))
-    im = Image.new("L", (c.w, c.h), 0)
-    ImageDraw.Draw(im).line([(x * C, y * C) for x, y in line], fill=255, width=7, joint="curve")
-    c.fill((np.asarray(im) > 0) & m, (228, 204, 170))
+    c.fill(scratch(line, 11), (104, 84, 82))
+    c.fill(scratch(line, 7), (228, 204, 170))
     land(c, "pasture", "massif")                                            # (the sheepfold's pasture begins already here)
     for h, d, col in ((17, 9, (218, 184, 120)), (8, 5, (192, 150, 94))):    # (its banks rise only here: in the gardens the way is flat)
         k = np.minimum(1, (xx - 6) / (1.7 * C))
@@ -2266,7 +2572,7 @@ def start(s):
         c.put(pillar(), x, y)
     c.put(board(["back in", "40 days.", "Moses"], c=(222, 184, 122)), 1.55, 14.95)
     c.cell(sandals(), 3.75, 15.35)
-    c.put(cloud_bank(214, 96, rng), 2.75, 7.35)
+    c.put(cloud_bank(214, 96, rng), 2.32, 8.62)
     c.take(0, 0, 5, 15)
     # the feast around the calf
     lawn = c.poly([(9.4, 15.5), (20, 15.1), (33.5, 15.2), (34, 21.6), (8.8, 21.8), (8.2, 18.4)], 0.25, 20)
@@ -2328,6 +2634,7 @@ def night(s):
     bands(c, sand, [(11.2, (226, 180, 134)), (13.4, (196, 142, 136)), (15.6, (150, 118, 146)), (17.6, NIGHTLY[0])], f)
     c.tint(sand & (f >= 17.6) & (c.n150 > 0.60), (86, 88, 137), 1)
     c.tint(sand & (f >= 17.6) & (c.n150 < 0.36), (103, 105, 156), 1)
+    dawn(c, sand & (yy < 8 * C) & (xx > 17 * C))                            # (above the way as everywhere around the camp)
     clay = (xx < 12.4 * C) & (yy < 10 * C)
     way = np.where(clay, c.way(12, 0.03), c.way(12, 0.08))
     # the track comes out of the town, with its kerb, and ends at a line
@@ -2351,14 +2658,14 @@ def night(s):
     c.tint(way & clay & (c.n150 > 0.57), (242, 200, 160), 1)
     c.tint(way & ~(~dilate(~way, 7)), (120, 90, 110), 0.22)
     c.drop(~way, way, 0, 9, 0.16)
-    line = way & clay & (yy >= 10 * C - 24)
+    line = way & (xx < 12.4 * C) & (yy >= 10 * C - 14) & (yy < 10 * C + 6)
     c.fill(line, (255, 252, 244))
-    c.fill(line & ((xx // 12 + yy // 12) % 2 == 0), (70, 60, 64))
+    c.fill(line & ((xx // 10 + (yy - 6) // 10) % 2 == 0), TAR)
     c.pebbles(way & ~clay, 40, ((214, 190, 176), (255, 248, 236)))
     c.prints(way & ~clay, s.z.ways[1], (232, 206, 180), from_=2.0)
-    q = Pic(130, 30)
-    text(q, 65, 4, "finish", (255, 250, 238), 3)
-    c.cell(q, 10, 8.80)
+    q = Pic(134, 32)
+    text(q, 67, 2, "finish", TAR, 4)
+    c.cell(q, 10, 8.86)
     # what stands across the border of the garden, once more
     for x, y, r in ((19.0, 13.9, 44), (30.6, 13.6, 52), (32.3, 10.4, 44)):
         c.put(art.palm(r, 9, x, int(x * 7)), x - 16, y - 6)
@@ -2442,7 +2749,7 @@ def load(kind):
 
 
 def field(s):
-    c = s.spot(88, 0, 45, 21)
+    c = s.spot(88, 0, 45, 23)                                               # (its last two rows lie under Abner's picture; that leaves the foot of the red rock)
     rng = c.rng
     c.ground(np.ones((c.h, c.w), bool), *DUNES)
     way = c.way(17, 0.16)
@@ -2452,13 +2759,13 @@ def field(s):
                         (3.2, 11.0, 150, 0), (2.7, 16.6, 170, 1)):
         c.put(dune(w, int(w * 0.5), bool(fl), ((246, 216, 152), (206, 164, 94), (178, 134, 70))), x, y)
     # at its eastern end the red rock begins, and the way goes down into it
-    red = c.poly([(x - c.x0, y) for x, y in LANDS["red"]["at"]], 0.24, 12)
-    land(c, "red")
+    red = inside(c, "red")
+    red_rock(c)
     c.cliffs(way, ~way & ~red, [(15, 9, (212, 172, 102)), (7, 5, (186, 142, 80))], None)
     c.cliffs(way, red & ~way, [(h, d, col) for (h, d), col in zip(WALLS, DEEP)], (56, 26, 32))
     c.floor(way, (254, 243, 214), (249, 235, 200), (236, 212, 164))
-    for d, col in ((1.8, (250, 226, 206)), (1.1, (232, 208, 210)), (0.45, (208, 198, 218)), (0.02, NIGHT_FLOOR)):
-        c.fill(way & c.cells((19, 17, 23, 20)) & (far < d), col)
+    for d, col in ((1.8, (250, 226, 206)), (1.1, (232, 208, 210)), (0.45, (208, 198, 218)), (0, NIGHT_FLOOR)):
+        c.fill(way & c.cells((19, 17, 23, 22)) & (far < d), col)
     for _ in range(34):                                                     # the wind has drawn on it
         x, y = rng.uniform(5, 36), rng.uniform(7.5, 18.5)
         q = ripples(rng, int(rng.integers(2, 4)), int(rng.integers(50, 90)), (243, 226, 188))
@@ -2466,10 +2773,24 @@ def field(s):
         if way[max(0, Y - 30):Y + 30, max(0, X - 60):X + 60].all():
             c.paste(q, X, Y)
     c.pebbles(way, 70)
+    # somebody has gone before: out of the camp, around the camels, and down into the valley
+    trail = spline([(109, 21.6), (109.1, 17.6), (110.0, 13.6), (111.6, 10.7), (114.0, 9.5), (116.6, 10.0), (119.2, 12.4), (120.8, 15.6), (121, 19), (121, 22)])
+    c.prints(way, trail, (226, 200, 154), 0.6)
+    # the camp's palisade begins here, at the two torches
+    xx, yy = c.grid()
+    logs = dilate(way, 24) & ~dilate(way, 3) & (yy > 20.75 * C) & (xx < 25 * C)
+    c.drop(logs, ~way, 6, 9, 0.25)
+    c.fill(logs, (70, 70, 112))
+    log_tops(c, logs, 19, (118, 106, 124))
+    c.fill(dilate(way, 3) & ~way & (yy > 20.75 * C) & (xx < 25 * C), BLACK[:3])
+    rock_ = inside(c, "red", 15, 6) & ~dilate(way, 26) & west_of_the_way(c) & (yy > 19 * C)
+    c.tint(rock_ & (far < 0.55), (104, 56, 88), 0.55)
+    c.ring(rock_ & (far < 0), 2, (56, 26, 32))
+    c.fill(rock_ & (far < 0), (92, 50, 82))
     # the caravan: five camels on one rope, and what they carry
-    for y0, y1 in ((12.0, 19.2),):
+    for y0, y1 in ((11.8, 18.6),):
         c.paste(art.pic_of(Image.new("RGBA", (6, int((y1 - y0) * C)), (150, 110, 70, 255))), 26.5 * C, (y0 + y1 + 1) / 2 * C)
-    for i, (y, cl, l) in enumerate(((13.95, (54, 142, 104), "harps"), (16.05, (150, 90, 170), None), (18.15, (47, 107, 190), "jars"), (20.2, (214, 120, 50), "rugs"))):
+    for i, (y, cl, l) in enumerate(((13.55, (54, 142, 104), "harps"), (15.5, (150, 90, 170), None), (17.45, (47, 107, 190), "jars"), (19.4, (214, 120, 50), "rugs"))):
         c.shadow(26.1, y + 0.3, 0.8, 1.05, 0.2)
         if l:
             c.cell(load(l), 26, y + 0.35)
@@ -2478,11 +2799,12 @@ def field(s):
             q = Pic(44, 60)
             q.oval(2, 4, 40, 56, (196, 156, 104)).line([(12, 14), (28, 20)], (150, 110, 70), 2).disc(20, 12, 4, (150, 110, 70))
             c.cell(q, 25.05, y + 0.35)
+    c.take(24, 10, 27, 21)
     # their tent, with coffee for whoever comes by
-    c.put(tent(262, 124, (96, 72, 62)), 11.5, 7.75)
-    c.put(rug(96, 40, (44, 88, 140), (236, 200, 110)), 11.2, 9.25)
-    c.put(tray(), 11.2, 9.2)
-    for x, y, col in ((9.95, 9.2, (226, 150, 50)), (12.5, 9.2, (150, 90, 170))):
+    c.put(tent(262, 124, (96, 72, 62)), 15.5, 7.75)
+    c.put(rug(96, 40, (44, 88, 140), (236, 200, 110)), 15.2, 9.25)
+    c.put(tray(), 15.2, 9.2)
+    for x, y, col in ((13.95, 9.2, (226, 150, 50)), (16.5, 9.2, (150, 90, 170))):
         c.put(cushion(col), x, y)
     c.put(well(), 8.5, 13.5)
     c.shadow(17.8, 13.9, 1.35, 1.2, 0.16)
@@ -2492,6 +2814,12 @@ def field(s):
     c.put(board(["and there was", "morning"], c=(238, 206, 140), posts=14), 15.6, 19.55)
     c.put(sign_camels(), 8.9, 19.62)
     c.put(board(["Egypt express"], c=(236, 190, 110), posts=14), 26.0, 6.35)
+    q = Pic(112, 56)                                                        # the way out lies in a corner
+    q.d.ellipse([20, 44, 84, 55], fill=(0, 0, 0, 50))
+    q.box(48, 24, 54, 50, DARKWOOD)
+    q.poly([(2, 3), (88, 3), (107, 16), (88, 30), (2, 30)], (232, 180, 140)).line([(4, 5), (87, 5)], (248, 214, 184))
+    text(q, 45, 10, "valley", (96, 36, 34), 2)
+    c.put(q, 30.0, 19.02)
     c.strew(lambda r: tuft(r), 10, ~dilate(way, 24), 0)
     c.strew(lambda r: rock(r, int(r.integers(14, 26)), int(r.integers(12, 20)), (206, 164, 104)), 8, ~dilate(way, 24), 0)
 
@@ -2501,12 +2829,14 @@ def field(s):
 def shadow(s):
     c = s.spot(117, 20, 26, 16)
     rng = c.rng
-    first = c.a[:C].copy()                                                  # (the dunes' last row)
+    first = c.a[:3 * C].copy()                                              # (the dunes' last rows)
     every = np.ones((c.h, c.w), bool)
     c.ground(every, *REDROCK)
     c.strew(lambda r: crack(r, c=(130, 60, 54)), 9, None, 0, 0.2, wide=1)
     xx, yy = c.grid()
-    m = (xx < (2.30 + 0.12 * np.sin(yy / 37) + 0.07 * np.sin(yy / 13)) * C) & (yy > 1.16 * C + 4 * np.sin(xx / 11))      # (up to here it is night)
+    aside = west_of_the_way(c)
+    c.tint(aside & (night_from(c) < 0.55), (104, 56, 88), 0.55)
+    m = aside & (night_from(c) < 0)                                         # (up to here it is night)
     c.ring(m, 2, (56, 26, 32))
     c.fill(m, (92, 50, 82))
     way = c.way(11, 0.10)
@@ -2519,11 +2849,19 @@ def shadow(s):
     c.drop(~way, way, 0, 13, 0.2)
     c.pebbles(way, 40, ((206, 166, 150), (252, 232, 220)))
     c.prints(way, np.concatenate([[(121, y) for y in np.arange(21, 30, 0.2)], s.z.ways[2]]), (226, 186, 168))
+    # a fire, and the light it throws on the rock: the shadow in it is the game's (art_desert.shadow_play)
+    glow = c.poly([(14.2, 14.4), (16.4, 11.3), (18.2, 10.45), (20.4, 10.62), (22.4, 10.4), (23.55, 11.7), (23.35, 14.0), (22.7, 15.55), (18.5, 15.78), (15.4, 15.6)], 0.4, 10) & ~dilate(way, 36) & (yy > 10.12 * C)
+    c.ring(glow, 5, (196, 104, 82))
+    c.fill(glow, (220, 132, 96))
+    c.fill(c.poly([(14.5, 14.4), (16.8, 11.9), (18.5, 11.0), (20.6, 11.1), (22.1, 10.95), (22.9, 12.0), (22.7, 13.9), (21.9, 15.05), (18.4, 15.3), (15.6, 15.2)], 0.4, 10) & glow, (232, 150, 106))
+    c.take(13, 9, 24, 15)
     c.put(board(["valley of the shadow", "fear no evil"], c=(206, 160, 130), posts=14), 8.3, 14.24)
-    c.put(skull(), 19.0, 13.4)
+    c.put(skull(), 23.9, 8.2)
     out = ~dilate(way, 40)
     c.strew(lambda r: rock(r, int(r.integers(16, 34)), int(r.integers(14, 26)), (170, 88, 74)), 5, out, 0)
-    c.a[:C] = first
+    c.a[:C] = first[:C]
+    keep = west_of_the_way(c)[:3 * C] & ~dilate(way, 26)[:3 * C]            # (and the foot of the rock beside the camp)
+    c.a[:3 * C][keep] = first[keep]
 
 
 # ------------------------------------------ dusk again: the witch's garden
@@ -2635,7 +2973,7 @@ def dusk(s):
     f = (13.6 - yy / C) + 0.5 * np.sin(xx / 55) + 0.3 * np.sin(xx / 21 + 1)
     was = c.a[:, -4 * C:].copy()
     evening(c)
-    land(c, "red")
+    red_rock(c)
     way = c.way(14, 0.12)
     c.cliffs(way, ~way, [(18, 9, (118, 82, 100)), (9, 5, (90, 60, 82))], None)
     for (h, d), col, y0 in zip(WALLS, DEEP, (14.35, 13.7, 12.9, 11.8)):     # towards the valley its walls rise, one layer after the other
@@ -2700,7 +3038,6 @@ def drift(w, h, c=SAND, l=(244, 220, 164)):
 
 def long_snake(c, pts, step=0.42, drifts=(0.34, 0.62)):
     """The bones of a very, very long snake, half in the sand. It has bitten itself: so ends whoever plays on for too long."""
-    from worldlib import spline
     b = (246, 240, 224)
     line = spline(pts, 0.05)
     d = np.hypot(*np.diff(line, axis=0).T)
@@ -2779,13 +3116,12 @@ def bones(s):
     way = c.way(15, 0.14)
     witch_wall(c, way)
     c.cliffs(way, ~way, [(17, 9, (218, 184, 120)), (8, 5, (192, 150, 94))], None)
-    rock_ = c.poly([(x - c.x0, y - c.y0) for x, y in LANDS["canyon"]["at"]], 0.24, 12) & ~way
+    rock_ = inside(c, "canyon") & ~way
     c.cliffs(way, rock_, CANYON_WALLS, (84, 30, 32))
     c.floor(way, TRACK, (247, 234, 204), (230, 210, 170))
     xx, yy = c.grid()
     m = way & (xx > (41.7 + 0.22 * np.sin(yy / 17) + 0.1 * np.sin(yy / 7)) * C)
-    c.fill(m, (253, 230, 200))
-    c.tint(m & (c.n150 > 0.57), (247, 219, 186), 1)
+    canyon_floor(c, m)
     c.rim(way, 7, (230, 198, 158), 0.7)
     c.drop(~way, way, 0, 9, 0.16)
     c.pebbles(way, 60)
@@ -2876,7 +3212,8 @@ def prints(s):
     land(c, "lime")
     way = c.way(14, 0.12)
     c.cliffs(way, red & ~way, CANYON_WALLS, (84, 30, 32))
-    c.floor(way, (253, 230, 200), (247, 219, 186), (230, 188, 150))
+    c.ring(way, 3)
+    canyon_floor(c, way)
     g = xx / C + (13 - yy / C) * 0.35 + 0.3 * np.sin(yy / 30)
     bands(c, way, [(18.6, (247, 233, 200))], g)
     c.rim(way, 7, (222, 196, 154), 0.8)
@@ -3043,8 +3380,7 @@ def sea(s):
     c.ground(every, (206, 204, 138), (0.56, (196, 194, 126)))
     x = xx / C
     f = x + 0.45 * np.sin(yy / C * 0.8) + 0.3 * np.sin(yy / C * 1.9 + 1) + 0.9 * c.n40
-    c.fill(f > 3.6, SAND)
-    c.tint((f > 3.6) & (c.n150 > 0.60), (228, 198, 134), 1)
+    c.ground(f > 3.6, *SANDY)
     shore = 9.2 + 0.55 * np.sin(yy / C * 0.8) + 0.35 * np.sin(yy / C * 1.9 + 1) + 1.0 * c.n40
     for off, col in ((-1.5, (222, 191, 129)), (-0.85, (206, 172, 114)), (0, (244, 250, 250)), (0.16, (126, 200, 216)), (1.05, (88, 172, 212)), (2.0, SEA)):
         c.fill(x > shore + off, col)

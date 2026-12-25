@@ -245,11 +245,13 @@ class Room:
         for t in self.things:
             args = [turn[a.upper()] if a.upper() in turn and len(a) == 1 else a for a in t.args]
             opts = dict(t.opts)
-            for k in ("first", "area"):
+            for k in ("first", "line", "area"):
                 if k in opts:
                     n = list(map(int, opts[k].split(",")))
                     ps = [(fx(n[i]), fy(n[i + 1])) for i in range(0, len(n), 2)]
-                    opts[k] = ",".join(map(str, ps[0] if k == "first" else
+                    if k == "line" and "h" in how:
+                        ps = [(ps[0][0] + 1, ps[0][1])]             # (it lies on the left edge of its column)
+                    opts[k] = ",".join(map(str, ps[0] if k != "area" else
                                            (min(p[0] for p in ps), min(p[1] for p in ps), max(p[0] for p in ps), max(p[1] for p in ps))))
             r.things.append(Thing(t.kind, args, opts, sorted([(fx(x), fy(y)) for x, y in t.cells], key=lambda p: (p[1], p[0]))))
         r.entry = (fx(self.entry[0]), fy(self.entry[1]), turn[self.entry[2]])

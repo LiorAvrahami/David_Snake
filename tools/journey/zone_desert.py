@@ -14,6 +14,7 @@ How it lies (every room 33 x 15, its upper left corner in the zone):
 
 few_sheep - under_the_bell - jericho, abner - the dunes and endor - the_climb
 stand door to door; between the others lies a way with a view of its own."""
+import art_desert as art
 from worldlib import Zone, SOLID
 
 W = 280
@@ -66,12 +67,12 @@ def build():
     z.rect(120, 14, 122, 20)
     z.fill(113, 11, 115, 20)                    # the camels lie in a line: around the first of them he has to go
     z.fill(112, 14, 112, 16)
-    z.fill(97, 7, 102, 9)                       # the tent, the well, a palm
+    z.fill(101, 7, 106, 9)                      # the tent (not under the counter in the corner), the well, a palm
     z.fill(96, 13, 97, 14)
     z.fill(105, 13, 106, 14)
     z.view(93, 6, (93, 5, 125, 14), (93, 15, 123, 20))
     z.attack(91, 5, 125, 20, 1.7)
-    z.harps((95, 16), (104, 8), (124, 11))      # behind the well, beside the tent, and out beyond the water that is not there
+    z.harps((95, 16), (98, 8), (124, 11))       # behind the well, in the nook beside the tent, and out beyond the water that is not there
 
     # -------------------------- down into the valley of the shadow of death
     z.rect(120, 21, 122, 33)
@@ -126,9 +127,9 @@ def decor(z):
         z.put("decor", "desert_" + name, x, y, *a, **k)
 
     # Sinai in smoke; somebody comes down from it and hears the music, for there is a feast below
-    put("lightning", 3.0, 8.5, frames=9, ms=230)
-    put("moses", 3.15, 10.45, frames=4, ms=620)
-    put("bush", 4.3, 13.3, frames=3, ms=150)
+    put("lightning", 2.55, 9.85, frames=9, ms=230)
+    put("moses", 2.62, 11.38, frames=4, ms=620)
+    put("bush", 3.85, 13.95, frames=3, ms=150)
     put("aaron", 16.6, 18.7, frames=2, ms=760)
     put("conga", 28.9, 18.9, frames=2, ms=330)
     put("steam", 13.2, 16.9, frames=4, ms=280)
@@ -137,14 +138,17 @@ def decor(z):
 
     # evening, and after Abner's camp morning again: the dunes with the caravan
     put("sleepy_sun", 73.4, 34.35, frames=2, ms=1500)
-    put("camel", 114, 11.85, frames=3, ms=520)
-    put("joseph", 114.0, 14.95, frames=2, ms=1200)
+    put("camel", 114, 11.6, frames=3, ms=520)
+    put("joseph", 114.0, 14.5, frames=2, ms=1200)
     put("ishmaelite", 112.05, 14.95, frames=2, ms=1600)
-    put("fire", 103.95, 6.45, frames=3, ms=130)
-    put("pot", 104.0, 5.85, frames=4, ms=220)
-    put("mirage", 119.4, 10.6, frames=12, ms=210)
+    put("fire", 108.35, 6.45, frames=3, ms=130)
+    put("pot", 108.4, 5.85, frames=4, ms=220)
+    put("mirage", 119.4, 10.6, frames=3, ms=210, shy=5)                         # (whoever comes near finds sand)
     put("scorpion", 101.0, 19.6, frames=2, ms=300)
     put("lizard", 117.2, 6.4, frames=2, ms=380)
+    # the way down into the valley of the shadow: a beast on the rock, and before the fire who casts it
+    put("fire", 131.25, 34.02, frames=3, ms=130)
+    put("shadow_play", 135.6, 32.35, frames=4, ms=300)
     # the witch's garden, the bones, what the giant left lying about, the beach
     put("bat", 150.6, 8.6, "top", frames=3, ms=120, drift=1.6)
     put("toad", 152.6, 4.55, frames=2, ms=700)
@@ -202,7 +206,7 @@ def decor(z):
     # the witch's house: Samuel comes up into the doorway as long as the sheep lies in the circle
     at("endor", "samuel", 20.05, 3.55, "top", frames=4, ms=260, on="purple")
     at("endor", "brew", 10.5, 5.95, frames=3, ms=240)
-    at("endor", "witch", 18.35, 13.3, frames=2, ms=480)
+    at("endor", "witch", 18.35, 13.62, frames=2, ms=480)
     at("endor", "cat", 11.55, 13.55, frames=2, ms=1700)
     at("endor", "flame", 20.0, 0.2, frames=3, ms=140)
     at("endor", "flame", 20.0, 7.5, frames=3, ms=150)
@@ -221,14 +225,21 @@ def decor(z):
     at("red_canyon", "steam", 31.2, 2.6, frames=4, ms=300)
     at("red_canyon", "hyrax", 15.6, 13.75, frames=2, ms=1100)
     at("red_canyon", "partridge", 0.45, 5.6, frames=4, ms=520)
-    at("red_canyon", "lizard", 11.5, 5.95, frames=2, ms=420)
+    at("red_canyon", "lizard", 30.4, 11.2, frames=2, ms=420)
 
-    # Goliath: two armies watch
+    # Goliath: two armies watch. He falls into the brook (his picture lies where the last moment of his fall has it), and with him the wall behind him
     x0, y0, _ = z.rooms["goliath"]
     ch = f"white{list(z.rooms).index('goliath') + 1}0"
-    z.put("decor", "goliath_down", x0 + 18.33, y0 + 7.5, on=ch)                 # he is the bridge, and the door behind him one, too
-    at("goliath", "little_bird", 15.36, 7.12, frames=2, ms=600, on="white")
-    at("goliath", "dizzy", 14.8, 6.35, frames=4, ms=110, on="white")
+    z.put("decor", "goliath_down", x0 + 18.375, y0 + 7.5, on=ch)                # he is the bridge, and the door behind him one, too
+    for x, y in ((15.3, 5.0), (17.4, 4.6), (19.6, 5.2), (21.8, 5.5), (15.2, 9.6), (17.0, 10.1), (19.3, 10.0), (21.6, 9.8)):
+        at("goliath", "splash", x, y, "top", "once", frames=7, ms=140, on="white")
+    for i, (_, (x, y), (x1, y1), deg) in enumerate(art.wall_pieces()):
+        a, b, c, d = x0 + 26 + x - 0.5, y0 + 7 + y - 0.5, x0 + 26 + x1 - 0.5, y0 + 7 + y1 - 0.5
+        at("goliath", f"brick{i}", a - x0, b - y0, "top", off="white", fall=f"{a:.3f},{b:.3f},{c:.3f},{d:.3f},{deg}")
+    at("goliath", "rubble", 28.0, 7.5, on="white")
+    at("goliath", "dust", 28.2, 7.6, "top", "once", frames=6, ms=140, on="white")
+    at("goliath", "little_bird", 18.95, 7.12, frames=2, ms=600, on="white")
+    at("goliath", "dizzy", 17.0, 6.2, frames=4, ms=110, on="white")
     at("goliath", "door_down", 25.2, 7.5, frames=4, ms=700, on="white")
     for i, k in ((1, 0), (4, 1), (7, 2)):
         at("goliath", f"shieldman{k}_", 2.4 + i * 1.1, 13.6, frames=2, ms=900 + 170 * k, off="white")

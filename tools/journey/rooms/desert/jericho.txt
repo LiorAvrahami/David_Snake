@@ -24,7 +24,7 @@ legend:
 I in U
 O out U
 s sling
-C laps white n=3
+C laps white n=3 line=15,10
 a gong red
 g gate red
 harp 16,7
@@ -35,7 +35,8 @@ button, no other line. He walks round to look at the gong from near, comes back 
 course, it is Jericho. Two more laps, the walls fall, and now the shot is free: the city was not a lock, it was in the way.
 
 **Solution.** 1. From (5,13) up. First shot at (6,7) going right: stone stops at (13,7).
-2. Three laps round (13..19, 6..8): 24 cells each on the inner lane, 4.3 s, 13 s in all; either direction.
+2. Three laps round (13..19, 6..8): 24 cells each on the inner lane, 4.3 s, 13 s in all; either direction. A lap counts at the
+start line, whose place is told by `line=15,10`: the left edge of column 15, from the city down to the wall (rows 9 to 12).
 3. The walls fall (white on for good). From (5,7) right over (6,7): the stone flies 25 cells, rings (31,7), red for good.
 4. Up and right to (26,3), gate (26,2). 24 cells, 4.3 s. Everything together 21 s.
 
@@ -48,4 +49,10 @@ who find it funny at first, then hold on to things. After the fall one house is 
 
 **Difficulty** 5. **Must have met:** the sling, gongs. New: laps. **My rating:** 7/10.
 
-**Worry.** Two empty laps are 9 s of the same: the city must visibly suffer all the way round (dust, bricks, fewer people laughing). If the first lap gives no strong sign nobody finds it. A lap has to count from wherever he starts.
+**Worry.** Two empty laps are 9 s of the same: the city must visibly suffer all the way round (dust, bricks, fewer people laughing). If the first lap gives no strong sign nobody finds it.
+
+**The line (25 Dec).** A lap used to count from wherever he began it, so the horn never sounded where the painted line was. Now it sounds
+there. Whoever comes in is taken to have just crossed it to the left, so a first run round the city the long way counts as soon as he comes to the line.
+
+**In the world.** The room stands upside down there (he comes in from above): the line lies above the city, right under the board with the laps.
+(rooms.py turns the line with the room.)

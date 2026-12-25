@@ -67,6 +67,8 @@ class Scene(private val g: JourneyGame) {
                         val flip: Boolean, val phase: Int,
                         /** seen only while this channel is on, or only while that one is off */
                         val on: Channel?, val off: Channel?,
+                        /** its pictures are played once, when [on] goes on; the last one stays */
+                        val once: Boolean,
                         /** when what [off] stands for goes on it falls over, instead of just being gone: where its foot stands, where it comes to lie, and by how
                          *  many degrees it turns. What is seen while that colour is on is seen when it lies there. */
                         val fall: List<Double>?,
@@ -144,7 +146,7 @@ class Scene(private val g: JourneyGame) {
             "decor" -> decor.add(Decor(s.args[0], s.args[1].toDouble() + s.zone.x0, s.args[2].toDouble(),
                 s.num("frames", 1.0).toInt(), s.num("ms", 140.0).toInt(), s.num("sway", 0.0),
                 s.num("drift", 0.0), s.num("spin", 0.0), s.has("top"), s.has("flip"), decor.size * 7,
-                s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) },
+                s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) }, s.has("once"),
                 s.opts["fall"]?.split(',')?.mapIndexed { i, v -> v.toDouble() + (if (i % 2 == 0 && i < 4) s.zone.x0 else 0) },
                 s.opts["shade"]?.substringBefore(','), s.opts["shade"]?.split(',')?.getOrNull(1)?.toDouble() ?: 0.4, s.opts["shade"]?.split(',')?.getOrNull(2)?.toDouble() ?: 0.7, s.num("shy", 0.0),
                 s.opts["sea"]?.let { n -> g.channelOf(s.zone, n).let { ch -> g.seas.firstOrNull { it.ch === ch } } }))
@@ -839,7 +841,8 @@ class Scene(private val g: JourneyGame) {
             return
         }
         // (what a colour brings begins at its beginning)
-        val name = if (d.frames > 1) d.sprite + (d.on?.let { began[it] }?.let { ((clock - it) * 1000 / d.ms).toInt() } ?: ((clock * 1000 / d.ms).toInt() + d.phase)) % d.frames else d.sprite
+        val step = d.on?.let { began[it] }?.let { ((clock - it) * 1000 / d.ms).toInt() } ?: ((clock * 1000 / d.ms).toInt() + d.phase)
+        val name = if (d.frames > 1) d.sprite + (if (d.once) min(step, d.frames - 1) else step % d.frames) else d.sprite
         val a = sin(clock * 1.6 + d.phase) * d.sway + clock * d.spin
         val way = if (d.flip) cos(clock * 0.7 + d.phase) * 6 else 1.0          // below 1 it is turning round
         fun one(name: String, x: Double, y: Double) {

@@ -12,8 +12,8 @@ grid:
              .....                           .............................                                                                         ....        ...                                                                                                                      
              .....                           ....                                                                                                  ...        .................. .......                            ..                                                                  
         ..........                           ....                                                                                                 ....        ....................................................  ..                                                                  
-       ..............................        ...........................                               ..................                         ....        ....................................................  ..                                                                  
-      ...............................        ...........................                      ...      .....................                       ...        ......      ..............          ...   ...   ....   .                                                                  
+       ..............................        ...........................                         ....      ..............                         ....        ....................................................  ..                                                                  
+      ...............................        ...........................                      .......      .................                       ...        ......      ..............          ...   ...   ....   .                                                                  
       ...    ........................        ...........................                      ...............................                      ....       ......      ...... .......          ...   ...   ....  ..                                                                  
       ...    ........................        ...........................                      ...................   .........                       ...       ......      ......                  ...   ...   ....  ..                                                                  
      ....    ........................                 ...                                     ...................   .........                       ...       .................. .......       ...................  ..                          ............~~~~~~~~~~.~                
@@ -57,12 +57,12 @@ gate red20 54 12 56 12 h
 harp 73 2
 room under_the_bell 43 0 75 14 45 3 R 55 14
 attack 43 0 75 14 rate=0.0
-caption under_the_bell Under_the_bell 1_Samuel_23:14 מתחת_לפעמון שמואל_א_כ"ג_14 at=27.03,12.75
+caption under_the_bell Under_the_bell 1_Samuel_23:14 מתחת_לפעמון שמואל_א_כ"ג_14 at=25.78,12.75
 wire red20 69,6 69,11 57,11 57,12
 view 43 0 43 0 75 14
 harp 66 22
 sling 56 22
-laps white30 63 21 69 23 n=3
+laps white30 63 21 69 23 n=3 line=65,19
 gate white30 63 21 69 23 wall
 gong red30 81 22
 gate red30 75 27 77 27 h
@@ -80,7 +80,7 @@ gate blue40 108 23 110 23 h
 harp 100 23
 room dont_wake_abner 86 21 118 35 88 27 R 109 21
 attack 86 21 118 35 rate=0.0
-caption dont_wake_abner Don't_wake_Abner 1_Samuel_26:14 לא_להעיר_את_אבנר שמואל_א_כ"ו_14 at=16.07,0
+caption dont_wake_abner Don't_wake_Abner 1_Samuel_26:14 לא_להעיר_את_אבנר שמואל_א_כ"ו_14 at=15.82,0
 wire red40 117,28 116,28 116,26 111,26 111,25
 wire blue40 89,28 98,28 98,26 102,26 102,23 107,23
 view 86 21 86 21 118 35
@@ -155,7 +155,7 @@ attack 74 24 85 35 rate=1.1
 view 93 6 93 5 125 14 93 15 123 20
 attack 91 5 125 20 rate=1.7
 harp 95 16
-harp 104 8
+harp 98 8
 harp 124 11
 view 109 21 120 21 123 35 120 30 130 35
 attack 120 21 130 35 rate=1.1
@@ -172,23 +172,25 @@ harp 120 33
 harp 146 8
 harp 193 26
 harp 234 23
-decor desert_lightning 3.0 8.5 frames=9 ms=230
-decor desert_moses 3.15 10.45 frames=4 ms=620
-decor desert_bush 4.3 13.3 frames=3 ms=150
+decor desert_lightning 2.55 9.85 frames=9 ms=230
+decor desert_moses 2.62 11.38 frames=4 ms=620
+decor desert_bush 3.85 13.95 frames=3 ms=150
 decor desert_aaron 16.6 18.7 frames=2 ms=760
 decor desert_conga 28.9 18.9 frames=2 ms=330
 decor desert_steam 13.2 16.9 frames=4 ms=280
 decor desert_twinkle 18.9 16.6 frames=4 ms=190
 decor desert_twinkle 22.7 17.5 frames=4 ms=230
 decor desert_sleepy_sun 73.4 34.35 frames=2 ms=1500
-decor desert_camel 114 11.85 frames=3 ms=520
-decor desert_joseph 114.0 14.95 frames=2 ms=1200
+decor desert_camel 114 11.6 frames=3 ms=520
+decor desert_joseph 114.0 14.5 frames=2 ms=1200
 decor desert_ishmaelite 112.05 14.95 frames=2 ms=1600
-decor desert_fire 103.95 6.45 frames=3 ms=130
-decor desert_pot 104.0 5.85 frames=4 ms=220
-decor desert_mirage 119.4 10.6 frames=12 ms=210
+decor desert_fire 108.35 6.45 frames=3 ms=130
+decor desert_pot 108.4 5.85 frames=4 ms=220
+decor desert_mirage 119.4 10.6 frames=3 ms=210 shy=5
 decor desert_scorpion 101.0 19.6 frames=2 ms=300
 decor desert_lizard 117.2 6.4 frames=2 ms=380
+decor desert_fire 131.25 34.02 frames=3 ms=130
+decor desert_shadow_play 135.6 32.35 frames=4 ms=300
 decor desert_bat 150.6 8.6 top frames=3 ms=120 drift=1.6
 decor desert_toad 152.6 4.55 frames=2 ms=700
 decor desert_wizard 134.6 9.2 frames=4 ms=900
@@ -238,7 +240,7 @@ decor desert_vulture_shadow 140.0 18.7 spin=-38
 decor desert_vulture 139.4 17.7 top spin=-38
 decor desert_samuel 176.05 7.55 top frames=4 ms=260 on=purple60
 decor desert_brew 166.5 9.95 frames=3 ms=240
-decor desert_witch 174.35 17.3 frames=2 ms=480
+decor desert_witch 174.35 17.62 frames=2 ms=480
 decor desert_cat 167.55 17.55 frames=2 ms=1700
 decor desert_flame 176.0 4.2 frames=3 ms=140
 decor desert_flame 176.0 11.5 frames=3 ms=150
@@ -253,10 +255,30 @@ decor desert_cook 231.3 22.85 frames=2 ms=430
 decor desert_steam 232.2 21.6 frames=4 ms=300
 decor desert_hyrax 216.6 32.75 frames=2 ms=1100
 decor desert_partridge 201.45 24.6 frames=4 ms=520
-decor desert_lizard 212.5 24.95 frames=2 ms=420
-decor goliath_down 256.33 17.5 on=white90
-decor desert_little_bird 253.36 17.12 frames=2 ms=600 on=white90
-decor desert_dizzy 252.8 16.35 frames=4 ms=110 on=white90
+decor desert_lizard 231.4 30.2 frames=2 ms=420
+decor goliath_down 256.375 17.5 on=white90
+decor desert_splash 253.3 15.0 top once frames=7 ms=140 on=white90
+decor desert_splash 255.4 14.6 top once frames=7 ms=140 on=white90
+decor desert_splash 257.6 15.2 top once frames=7 ms=140 on=white90
+decor desert_splash 259.8 15.5 top once frames=7 ms=140 on=white90
+decor desert_splash 253.2 19.6 top once frames=7 ms=140 on=white90
+decor desert_splash 255.0 20.1 top once frames=7 ms=140 on=white90
+decor desert_splash 257.3 20.0 top once frames=7 ms=140 on=white90
+decor desert_splash 259.6 19.8 top once frames=7 ms=140 on=white90
+decor desert_brick0 264.0 17.0 top off=white90 fall=264.000,17.000,264.250,15.250,-70
+decor desert_brick1 264.12 18.0 top off=white90 fall=264.125,18.000,264.025,19.550,95
+decor desert_brick2 265.0 17.0 top off=white90 fall=265.000,17.000,264.950,15.450,150
+decor desert_brick3 265.12 18.0 top off=white90 fall=265.125,18.000,265.175,19.450,-40
+decor desert_brick4 266.0 17.0 top off=white90 fall=266.000,17.000,265.850,19.850,200
+decor desert_brick5 266.12 18.0 top off=white90 fall=266.125,18.000,266.475,19.500,65
+decor desert_brick6 267.0 17.0 top off=white90 fall=267.000,17.000,267.150,19.150,-120
+decor desert_brick7 267.12 18.0 top off=white90 fall=267.125,18.000,267.225,19.450,130
+decor desert_brick8 268.0 17.0 top off=white90 fall=268.000,17.000,268.250,19.550,80
+decor desert_brick9 268.0 18.0 top off=white90 fall=268.000,18.000,268.350,19.450,-160
+decor desert_rubble 266.0 17.5 on=white90
+decor desert_dust 266.2 17.6 top once frames=6 ms=140 on=white90
+decor desert_little_bird 256.95 17.12 frames=2 ms=600 on=white90
+decor desert_dizzy 255.0 16.2 frames=4 ms=110 on=white90
 decor desert_door_down 263.2 17.5 frames=4 ms=700 on=white90
 decor desert_shieldman0_ 241.5 23.6 frames=2 ms=900 off=white90
 decor desert_shieldman1_ 244.8 23.6 frames=2 ms=1070 off=white90

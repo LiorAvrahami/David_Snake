@@ -58,6 +58,8 @@ a span", with a measuring tape along the wall behind him. His bearer (sprite bea
 with a letter box and a doorbell, and he peeps past it) stands on a lane in front. When Goliath lies over the valley (decor
 with on=white: goliath_down, about 10 x 2 cells, over the bridge) he sees stars, a bird sits down on his nose, the shield
 lies on the ground and its doorbell rings once more. The five slings lie on five flat stones of the brook.
+Where a stone counts is to be seen: his helmet is too small for him, a little pot tied on top of it all, and below it lies his
+forehead, bare and as broad as a barn door. (The game's plasters stick to it.) With him the brick wall behind him comes down.
 
 **Difficulty** 5, with a heart that beats. **Must have met:** Jonathan (who copies David), the sling, the king on his wall.
 The straw giant in the gardens was the rehearsal: he fell over the brook in the same way.

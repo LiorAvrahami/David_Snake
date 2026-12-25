@@ -754,6 +754,76 @@ def enemy(k=0, i=0):
     return p
 
 
+def shadow_play(i=0):
+    """The valley of the shadow: a horned beast with claws and fangs, as high as a house. And, before the fire, who casts it: one of the
+    conies, which are but a feeble folk (Proverbs 30:26). It is having the time of its life."""
+    p = Pic(420, 256)
+    q = (0.0, 0.5, 1.0, 0.5)[i % 4]                                         # its arms go up and down, and its jaws open and close
+    dark = (78, 30, 46, 255)
+    ox, oy = 128, 10
+
+    def poly(pts):
+        p.d.polygon([(ox + x, oy + y) for x, y in pts], fill=dark)
+
+    def limb(pts, w):
+        p.d.line([(ox + x, oy + y) for x, y in pts], fill=dark, width=w, joint="curve")
+        for x, y in pts:
+            p.d.ellipse([ox + x - w / 2, oy + y - w / 2, ox + x + w / 2, oy + y + w / 2], fill=dark)
+
+    # its back with a row of spikes, its belly, its feet
+    poly([(112, 238), (104, 200), (112, 160), (128, 128), (140, 104), (176, 66), (204, 88), (232, 128), (246, 176), (248, 238)])
+    for k in range(6):
+        a = k / 5
+        x, y = 196 + 54 * a ** 0.7, 76 + 130 * a
+        poly([(x - 8, y - 10), (x + 24, y - 8 + 4 * k), (x - 2, y + 18)])
+    for x in (118, 190):
+        poly([(x - 12, 243), (x - 32, 241), (x - 22, 231), (x - 30, 224), (x - 6, 212), (x + 34, 212), (x + 46, 243)])
+    tail = [(236, 218), (262, 236), (280, 226), (279, 206 + 8 * q), (268, 194 + 8 * q)]
+    for k, w in enumerate((22, 16, 11, 7)):
+        limb(tail[k:k + 2], w)
+    poly([(260, 200 + 8 * q), (264, 178 + 8 * q), (281, 196 + 8 * q)])
+    # the head, seen from the side: two horns, a snout, teeth above and below
+    j = 16 - 12 * q
+    poly([(196, 92), (190, 56), (178, 44), (150, 38), (126, 46), (98, 56), (76, 62), (72, 72), (78, 80), (86, 94), (94, 81), (102, 97), (110, 83), (118, 98), (126, 85), (138, 92), (150, 120)])
+    poly([(140, 88), (130, 92 + j), (122, 80 + j), (114, 96 + j), (106, 84 + j), (98, 99 + j), (88, 92 + j), (84, 104 + j), (100, 116 + j), (128, 122 + j), (160, 124)])
+    poly([(184, 58), (166, 42), (180, 20), (206, 4), (198, 28)])
+    poly([(158, 46), (142, 42), (146, 18), (164, -4), (164, 24)])
+    p.d.polygon([(ox + 134, oy + 60), (ox + 146, oy + 52), (ox + 150, oy + 62)], fill=(240, 176, 120, 255))
+    # arms, claws
+    y = 34 * q
+    for shoulder, elbow, hand, s in (((134, 136), (84, 146 + y * 0.5), (44, 104 + y), -1), ((222, 132), (262, 122 + y * 0.5), (272, 66 + y), 1)):
+        limb([shoulder, elbow, hand], 24)
+        for a in (-118, -92, -66, -40):
+            a = math.radians(a if s > 0 else -180 - a)
+            x0, y0 = hand[0] + 8 * math.cos(a), hand[1] + 8 * math.sin(a)
+            u, v = -math.sin(a) * 6, math.cos(a) * 6
+            poly([(x0 + u, y0 + v), (x0 - u, y0 - v), (hand[0] + 40 * math.cos(a), hand[1] + 40 * math.sin(a))])
+    # ... and here it stands, on its hind legs
+    x, b = 62, 238
+    c = (166, 122, 84)
+    p.d.ellipse([x - 20, b - 5, x + 22, b + 7], fill=(0, 0, 0, 70))
+    for k in (-1, 1):
+        p.oval(x + 8 * k - 8, b - 7, x + 8 * k + 6, b + 1, shade(c, 0.75))
+    for k in (-1, 1):                                                       # paws as terrible as it can
+        h = (x + 23 * k, b - 47 + 12 * q)
+        rope(p, [(x + 10 * k, b - 27), (x + 18 * k, b - 31 + 5 * q), h], shade(c, 0.9), 6)
+        for a in (-5, 0, 5):
+            p.line([(h[0] + a * 0.5, h[1]), (h[0] + a, h[1] - 6)], BLACK, 3)
+    p.oval(x - 15, b - 38, x + 15, b - 2, c).oval(x - 9, b - 30, x + 9, b - 5, shade(c, 1.4), None)
+    for k in (-1, 1):
+        p.disc(x - 2 + 10 * k, b - 55, 4, shade(c, 0.8))
+    p.oval(x - 18, b - 57, x + 13, b - 32, shade(c, 1.12))
+    p.oval(x - 20, b - 46, x - 6, b - 35, shade(c, 1.4))
+    p.disc(x - 18, b - 43, 2, BLACK)
+    for u in (-9, 3):
+        p.disc(x + u, b - 48, 2, BLACK)
+        p.line([(x + u - 3, b - 54 + (2 if u < 0 else 0)), (x + u + 3, b - 54 + (0 if u < 0 else 2))], BLACK, 2)
+    p.d.chord([x - 15, b - 42, x - 3, b - 33 + int(3 * (1 - q))], 0, 180, fill=(140, 40, 50), outline=BLACK)
+    for u in (-12, -7):
+        p.d.polygon([(x + u - 1, b - 38), (x + u + 2, b - 38), (x + u, b - 35)], fill=WHITE)
+    return p
+
+
 # ------------------------------------------------- the witch of Endor's house
 
 def samuel(i=0):
@@ -795,7 +865,7 @@ def witch(i=0):
     p.line([(x + 20 + s, 106), (x + 34 - s, 44)], BLACK, 7).line([(x + 20 + s, 105), (x + 34 - s, 45)], WOOD, 4)
     arm(p, x + 13, 60, [(8, 8), (16 - s * 0.4, 10)], c, (190, 214, 150))
     arm(p, x - 13, 60, [(4, 14), (32 + s * 0.3, 20)], c, (190, 214, 150))
-    return p
+    return pic_of(p.im.crop((0, 0, 96, 84)))                                # (one sees no more of her: there her room ends)
 
 
 def cat(i=0):
@@ -961,88 +1031,149 @@ def scales(p, x0, y0, x1, y1, c=BRONZE, s=13):
                 p.d.chord([x, y - s * 0.4, x + s, y + s], 0, 180, fill=shade(c, 1.12 if j % 2 else 1.0), outline=shade(c, 0.6))
 
 
-def goliath(throws=False):
-    """Three cells tall, all in bronze; he stands and looks to the left. The game puts plasters on his head, there where the
-    stones have hit him, and counts them above it."""
-    p = Pic(170, 184)
-    cx, cy = 85, 92
-    p.d.ellipse([28, 160, 146, 182], fill=(0, 0, 0, 70))
-    red = (190, 44, 40)
-    # his far arm
-    if not throws:
-        rope(p, [(cx + 36, cy - 6), (cx + 50, cy + 16), (cx + 44, cy + 38)], shade(TAN, 0.9), 19)
-        p.disc(cx + 43, cy + 42, 12, shade(TAN, 0.9))
-        p.box(cx + 34, cy + 22, cx + 58, cy + 31, BRONZE)
-    # legs in greaves of brass, sandals as big as boats
-    for x in (cx - 24, cx + 14):
-        rope(p, [(x + 6, cy + 44), (x + 6, cy + 66)], TAN, 18)
-        rbox(p, x - 5, cy + 54, x + 17, cy + 77, 6, BRONZE)
-        p.line([(x + 2, cy + 58), (x + 2, cy + 73)], shade(BRONZE, 1.5), 3)
-        p.poly([(x - 17, cy + 86), (x - 8, cy + 75), (x + 17, cy + 75), (x + 19, cy + 86)], DARKWOOD)
-        for t in range(3):
-            p.disc(x - 12 + 5 * t, cy + 83, 3.4, TAN)
-    # the coat
-    p.poly([(cx - 41, cy - 12), (cx - 30, cy - 24), (cx + 32, cy - 24), (cx + 43, cy - 12), (cx + 37, cy + 30), (cx - 35, cy + 30)], BRONZE)
+HAIRS, PLUME = (74, 42, 34), (190, 44, 40)
+
+
+def giant_head(p, at, how="calm"):
+    """Goliath's head. [at]: (steps from the middle of his picture as he stands, in pixels) -> where that is here. His helmet is too
+    small, as they always are for him: below it lies his forehead, bare and as broad as a barn door."""
+    (kx, ky) = at(1, 1)[0] - at(0, 0)[0], at(1, 1)[1] - at(0, 0)[1]
+    k = (kx + ky) / 2
+
+    def oval(u0, v0, u1, v1, c, line=BLACK):
+        (a, b), (x, y) = at(u0, v0), at(u1, v1)
+        p.d.ellipse([a, b, x, y], fill=c, outline=line)
+
+    def poly(pts, c, line=BLACK):
+        p.poly([at(*q) for q in pts], c, line)
+
+    w = lambda v: max(1, int(round(v * k)))
+    for i in range(9):                                                      # the crest on his helmet
+        a = math.radians(202 + i * 17)
+        poly([(-3 + 18 * math.cos(a - 0.14), -52 + 14 * math.sin(a - 0.14)), (-3 + 37 * math.cos(a), -52 + 34 * math.sin(a)), (-3 + 18 * math.cos(a + 0.14), -52 + 14 * math.sin(a + 0.14))],
+             PLUME if i % 2 else (232, 80, 60))
+    oval(22, -9, 36, 7, TAN)                                                # an ear
+    oval(-34, -48, 28, 21, TAN)
+    (a, b), (x, y) = at(-35, -32), at(29, 37)                               # his beard, all around the chin
+    p.d.chord([a, b, x, y], 6, 174, fill=HAIRS, outline=BLACK)
+    for i in range(7):
+        u = -29 + i * 7.6
+        v = 28 + 8 * math.sin(math.pi * (i + 0.8) / 7.6)
+        poly([(u, v - 6), (u + 7.6, v - 6), (u + 3, v + 7)], HAIRS, None)
+    # the forehead shines
+    p.line([at(*q) for q in curve((-25, -23), (-23, -35), (-10, -38), 8)], shade(TAN, 1.55), w(3))
+    if how != "ko":
+        for v in (-19, -13):                                                # what makes him so angry
+            p.line([at(*q) for q in curve((-19, v), (-5, v - 5), (12, v), 8)], shade(TAN, 0.78), w(1.6))
+    (a, b), (x, y) = at(-29, -74), at(23, -22)                              # the helmet: a little pot on top of it all, tied on
+    for s, u in ((-1, -29), (1, 23)):
+        p.line([at(u, -42), at(u + 3 * s + (2 if s > 0 else 0), -12), at(u + 1.5 * s + (1 if s > 0 else 0), 8)], BLACK, w(5)).line([at(u, -42), at(u + 3 * s + (2 if s > 0 else 0), -12), at(u + 1.5 * s + (1 if s > 0 else 0), 8)], (140, 86, 50), w(3))
+    p.d.chord([a, b, x, y], 180, 360, fill=BRONZE, outline=BLACK)
+    (a, b), (x, y) = at(-24, -70), at(4, -40)
+    p.d.arc([a, b, x, y], 195, 265, fill=shade(BRONZE, 1.7), width=w(4))
+    (a, b), (x, y) = at(-32, -48), at(26, -41)
+    p.box(a, b, x, y, shade(BRONZE, 0.8))
+    for u in (-26, -14, -3, 8, 20):
+        q = at(u, -44.5)
+        p.disc(q[0], q[1], 1.5 * k, shade(BRONZE, 1.45), None)
+    # brows, eyes, a nose
+    if how == "ko":
+        for u in (-18, 6):
+            oval(u - 8, -6, u + 8, 9, WHITE)
+            for e in (-1, 1):
+                p.line([at(u - 4.5, 1.5 - 4.5 * e), at(u + 4.5, 1.5 + 4.5 * e)], BLACK, w(2.4))
+    else:
+        for u0, u1 in ((-24, -11), (-1, 12)):
+            oval(u0, -4, u1, 8, WHITE)
+            q = at(u0 + 4, 3)
+            p.disc(q[0], q[1], 2.4 * k, BLACK)
+        poly([(-30, -9), (-7, -1), (-6, -1), (18, -9), (18, -3), (-5, 4), (-8, 4), (-30, -3)], HAIRS)
+    oval(-21, 4, -3, 19, shade(TAN, 0.86))
+    if how == "calm":                                                       # one tooth is enough
+        p.line([at(-22, 25), at(1, 24)], BLACK, w(3))
+        poly([(-13, 24), (-8, 24), (-10, 19)], WHITE)
+    elif how == "roar":
+        (a, b), (x, y) = at(-22, 18), at(4, 36)
+        p.d.ellipse([a, b, x, y], fill=(120, 36, 40), outline=BLACK)
+        for u in (-15, -9, -3):
+            (a, b), (x, y) = at(u - 3, 18), at(u + 3, 23)
+            p.box(a, b, x, y, WHITE)
+    else:
+        (a, b), (x, y) = at(-22, 16), at(4, 36)
+        p.d.chord([a, b, x, y], 0, 180, fill=(120, 36, 40), outline=BLACK)
+        (a, b), (x, y) = at(-9, 21), at(6, 41)
+        p.d.pieslice([a, b, x, y], 0, 180, fill=(240, 130, 130), outline=BLACK)
+        for u, v in ((-15, -31), (10, -32), (-3, -18)):                     # (smaller than the game's on him who stands: they may not hide his face)
+            for c, t in ((BLACK, 6.4), ((250, 226, 190), 4.4)):
+                for e in (-1, 1):
+                    p.line([at(u - 5, v - 5 * e), at(u + 5, v + 5 * e)], c, w(t))
+
+
+def beam(p, x0, y0, x1, y1, k=1.0):
+    """His spear, whose shaft is like a weaver's beam (17:7), from its lower end to its point."""
+    ux, uy = (x1 - x0), (y1 - y0)
+    n = math.hypot(ux, uy)
+    ux, uy = ux / n, uy / n
+    for w, c in ((11 * k + 2, BLACK), (11 * k, (170, 110, 62))):
+        p.line([(x0, y0), (x1 - ux * 20 * k, y1 - uy * 20 * k)], c, int(round(w)))
+    a, b = x0 + ux * 0.5, y0 + uy * 0.5
+    p.line([(a - uy * 5.5 * k, b + ux * 5.5 * k), (a + uy * 5.5 * k, b - ux * 5.5 * k)], BLACK)
+    for i in range(int((n - 32 * k) / (14 * k))):
+        a, b = x0 + ux * (8 + 14 * i) * k, y0 + uy * (8 + 14 * i) * k
+        p.line([(a - uy * 5 * k - ux * 3 * k, b + ux * 5 * k - uy * 3 * k), (a + uy * 5 * k + ux * 3 * k, b - ux * 5 * k + uy * 3 * k)], (232, 196, 130), int(round(3 * k)))
+    a, b = x1 - ux * 26 * k, y1 - uy * 26 * k
+    p.poly([(x1, y1), (a - uy * 12 * k, b + ux * 12 * k), (a + ux * 6 * k, b + uy * 6 * k), (a + uy * 12 * k, b - ux * 12 * k)], STEEL)
+
+
+def coat(p, x0, y0, x1, y1, r, s=13):
+    """His coat of mail, with round shoulders."""
+    rbox(p, x0, y0, x1, y1, r, BRONZE)
     q = Pic(p.w, p.h)
-    scales(q, cx - 41, cy - 24, cx + 43, cy + 30)
+    scales(q, x0, y0, x1, y1, BRONZE, s)
     m = Image.new("L", p.im.size, 0)
-    ImageDraw.Draw(m).polygon([(cx - 39, cy - 12), (cx - 29, cy - 22), (cx + 31, cy - 22), (cx + 41, cy - 12), (cx + 35, cy + 29), (cx - 33, cy + 29)], fill=255)
+    ImageDraw.Draw(m).rounded_rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], r, fill=255)
     p.im.paste(q.im, (0, 0), Image.composite(q.im.getchannel("A"), Image.new("L", p.im.size, 0), m))
     p.d = ImageDraw.Draw(p.im)
-    p.box(cx - 37, cy + 26, cx + 39, cy + 35, DARKWOOD).box(cx - 8, cy + 24, cx + 8, cy + 37, GOLD)
-    for i in range(7):                                                      # his kilt
-        x = cx - 36 + i * 10.8
-        p.poly([(x, cy + 35), (x + 10.8, cy + 35), (x + 10, cy + 54), (x + 5, cy + 58), (x + 1, cy + 54)], red if i % 2 else shade(red, 0.8))
-    # his head: helmet, brow, beard
-    hx, hy = cx - 4, cy - 40
-    for i in range(9):                                                      # the crest
-        a = math.radians(200 + i * 17)
-        p.poly([(hx + 20 * math.cos(a - 0.12), hy - 4 + 20 * math.sin(a - 0.12)), (hx + 45 * math.cos(a), hy - 4 + 43 * math.sin(a)), (hx + 20 * math.cos(a + 0.12), hy - 4 + 20 * math.sin(a + 0.12))],
-               red if i % 2 else (232, 80, 60))
-    p.disc(hx + 24, hy + 4, 6, TAN)
-    p.oval(hx - 26, hy - 24, hx + 26, hy + 28, TAN)
-    p.d.chord([hx - 27, hy - 14, hx + 26, hy + 40], 5, 175, fill=(74, 42, 34), outline=BLACK)
-    for i in range(6):
-        x = hx - 21 + i * 8
-        p.poly([(x, hy + 28), (x + 8, hy + 28), (x + 3, hy + 42 - abs(i - 2) * 2)], (74, 42, 34), None)
-    p.d.chord([hx - 29, hy - 32, hx + 29, hy + 22], 182, 358, fill=BRONZE, outline=BLACK)
-    p.box(hx - 30, hy - 8, hx + 30, hy - 1, shade(BRONZE, 0.8))
-    p.poly([(hx - 16, hy - 8), (hx - 8, hy - 8), (hx - 10, hy + 12), (hx - 14, hy + 12)], shade(BRONZE, 0.9))
-    p.d.arc([hx - 22, hy - 27, hx + 4, hy + 4], 195, 265, fill=shade(BRONZE, 1.7), width=4)
-    for k, x in ((-1, hx - 22), (1, hx - 1)):
-        p.oval(x - 5, hy, x + 5, hy + 9, WHITE).disc(x - 2, hy + 5, 2, BLACK)
-        p.line([(x - 6, hy - 3 + (3 if k > 0 else 0) * 0), (x + 6, hy + 2 if k < 0 else hy - 3)], BLACK, 3)
-    p.oval(hx - 20, hy + 6, hx - 6, hy + 18, shade(TAN, 0.88))
-    if throws:
-        p.d.chord([hx - 21, hy + 14, hx + 1, hy + 32], 0, 360, fill=(120, 36, 40), outline=BLACK)
-        for x in (hx - 16, hx - 9, hx - 2):
-            p.box(x - 3, hy + 15, x + 3, hy + 19, WHITE)
-    else:
-        p.line([(hx - 20, hy + 23), (hx - 3, hy + 22)], BLACK, 3)
-        p.poly([(hx - 14, hy + 22), (hx - 9, hy + 22), (hx - 11, hy + 17)], WHITE)
-    # his spear, whose shaft is like a weaver's beam (17:7), with the arm that holds it
-    def beam(x0, y0, x1, y1):
-        ux, uy = (x1 - x0), (y1 - y0)
-        n = math.hypot(ux, uy)
-        ux, uy = ux / n, uy / n
-        for w, c in ((13, BLACK), (11, (170, 110, 62))):
-            p.line([(x0, y0), (x1 - ux * 20, y1 - uy * 20)], c, w)
-        for k in range(8, int(n) - 24, 14):
-            a, b = x0 + ux * k, y0 + uy * k
-            p.line([(a - uy * 5 - ux * 3, b + ux * 5 - uy * 3), (a + uy * 5 + ux * 3, b - ux * 5 + uy * 3)], (232, 196, 130), 3)
-        a, b = x1 - ux * 26, y1 - uy * 26
-        p.poly([(x1, y1), (a - uy * 12, b + ux * 12), (a + ux * 6, b + uy * 6), (a + uy * 12, b - ux * 12)], STEEL)
 
+
+def goliath(throws=False):
+    """Four cells tall, all in bronze; he stands and looks to the left. A stone counts in the row of the picture's middle and in the two
+    beside it: that is his head. The game puts plasters on it, there where the stones have hit him, and counts them above it."""
+    p = Pic(178, 240)
+    cx, cy = 89, 120
+    at = lambda u, v: (cx + u, cy + v)
+    p.d.ellipse([cx - 58, cy + 97, cx + 62, cy + 119], fill=(0, 0, 0, 70))
+    # his far arm
+    if not throws:
+        rope(p, [at(35, 36), at(50, 55), at(45, 76)], shade(TAN, 0.9), 19)
+        p.disc(cx + 44, cy + 80, 12, shade(TAN, 0.9))
+        p.box(cx + 35, cy + 60, cx + 59, cy + 69, BRONZE)
+    # legs in greaves of brass, sandals as big as boats
+    for x in (cx - 24, cx + 14):
+        rope(p, [(x + 6, cy + 78), (x + 6, cy + 96)], TAN, 18)
+        rbox(p, x - 5, cy + 84, x + 17, cy + 104, 6, BRONZE)
+        p.line([(x + 2, cy + 88), (x + 2, cy + 100)], shade(BRONZE, 1.5), 3)
+        p.poly([(x - 17, cy + 112), (x - 8, cy + 101), (x + 17, cy + 101), (x + 19, cy + 112)], DARKWOOD)
+        for t in range(3):
+            p.disc(x - 12 + 5 * t, cy + 109, 3.4, TAN)
+    coat(p, cx - 40, cy + 15, cx + 42, cy + 66, 13)
+    p.box(cx - 39, cy + 58, cx + 41, cy + 67, DARKWOOD).box(cx - 8, cy + 56, cx + 8, cy + 69, GOLD)
+    for i in range(7):                                                      # his kilt
+        x = cx - 37 + i * 11
+        p.poly([(x, cy + 67), (x + 11, cy + 67), (x + 10, cy + 84), (x + 5, cy + 88), (x + 1, cy + 84)], PLUME if i % 2 else shade(PLUME, 0.8))
+    giant_head(p, at, "roar" if throws else "calm")
+
+    # his spear, with the arm that holds it
     if throws:
-        beam(cx + 84, cy - 66, cx - 82, cy - 66)
-        rope(p, [(cx + 36, cy - 10), (cx + 58, cy - 34), (cx + 46, cy - 62)], TAN, 19)
-        p.disc(cx + 45, cy - 66, 12, TAN).box(cx + 47, cy - 40, cx + 69, cy - 30, BRONZE)
-        rope(p, [(cx - 36, cy - 8), (cx - 58, cy + 2), (cx - 72, cy - 14)], TAN, 18)
-        p.disc(cx - 73, cy - 18, 11, TAN)
+        beam(p, cx + 87, cy - 58, cx - 86, cy - 58)                          # (over his helmet: his forehead is to be seen)
+        rope(p, [(cx + 36, cy + 30), (cx + 60, cy - 6), (cx + 48, cy - 54)], TAN, 19)
+        p.disc(cx + 47, cy - 58, 12, TAN).box(cx + 47, cy - 32, cx + 68, cy - 23, BRONZE)
+        rope(p, [(cx - 35, cy + 32), (cx - 60, cy + 40), (cx - 74, cy + 22)], TAN, 18)
+        p.disc(cx - 75, cy + 18, 11, TAN)
     else:
-        beam(cx - 56, cy + 82, cx - 56, cy - 88)
-        rope(p, [(cx - 34, cy - 8), (cx - 48, cy + 12), (cx - 55, cy + 4)], TAN, 18)
-        p.disc(cx - 56, cy + 2, 12, TAN).box(cx - 53, cy + 6, cx - 34, cy + 15, BRONZE)
+        beam(p, cx - 57, cy + 110, cx - 57, cy - 84)
+        rope(p, [(cx - 33, cy + 32), (cx - 48, cy + 50), (cx - 56, cy + 42)], TAN, 18)
+        p.disc(cx - 57, cy + 40, 12, TAN).box(cx - 54, cy + 44, cx - 35, cy + 53, BRONZE)
     return p
 
 
@@ -1081,58 +1212,39 @@ def bearer():
 
 
 def goliath_down():
-    """He lies across the brook, his hands on David's bank and his boots on his own: a bridge, ten cells long and two wide.
-    (Drawn with his head up, and laid down at the end.)"""
-    W_, H_ = 214, 506
+    """He lies across the brook: his hands hold on to David's bank, his boots lie on his own. A bridge, ten cells long and two wide. (Drawn
+    with his head up and laid down at the end. While he falls the game makes his standing picture 2.2 times as large, and brings its middle to
+    the middle of this one: so his head, his belt and his soles lie here where they are at that moment.)"""
+    W_, H_ = 316, 516
     p = Pic(W_, H_)
-    x = W_ // 2
-    red, hairs = (190, 44, 40), (74, 42, 34)
-    for k in (-1, 1):                                                       # he wanted to catch himself: his hands hold on to the bank
-        l = curve((x + k * 50, 150), (x + k * 88, 118), (x + k * 72, 34), 10)
-        rope(p, l, TAN, 25)
-        rope(p, l[6:8], BRONZE, 28)
-        p.disc(x + k * 71, 24, 16, TAN)
-        for u in (-10, -4, 3, 9):
-            rope(p, [(x + k * 71 + u, 16), (x + k * 70 + u * 1.25, 4)], TAN, 6)
+    cx, cy = W_ // 2, H_ // 2
+    kx, ky = 2.0, 2.2
+    at = lambda u, v: (cx + u * kx, cy + v * ky)
+    beam(p, cx - 134, cy + 240, cx - 134, cy - 184, 2.1)                    # it floats beside him
     for k in (-1, 1):                                                       # legs, greaves, sandals
-        rope(p, [(x + k * 24, 318), (x + k * 25, 440)], TAN, 38)
-        rbox(p, x + k * 25 - 21, 358, x + k * 25 + 21, 440, 10, BRONZE)
-        p.line([(x + k * 25 - 9, 367), (x + k * 25 - 9, 430)], shade(BRONZE, 1.5), 5)
-        rbox(p, x + k * 28 - 22, 440, x + k * 28 + 22, 500, 15, DARKWOOD)
+        rope(p, [(cx + k * 32, cy + 160), (cx + k * 32, cy + 205)], TAN, 40)
+        rbox(p, cx + k * 32 - 22, cy + 176, cx + k * 32 + 22, cy + 216, 10, BRONZE)
+        p.line([(cx + k * 32 - 10, cy + 184), (cx + k * 32 - 10, cy + 208)], shade(BRONZE, 1.5), 5)
+        rbox(p, cx + k * 34 - 24, cy + 208, cx + k * 34 + 24, cy + 246, 14, DARKWOOD)
         for t in range(4):
-            p.disc(x + k * 28 - 14 + 9.5 * t, 494, 5.5, TAN)
-        for y in (453, 469):
-            p.line([(x + k * 28 - 20, y), (x + k * 28 + 20, y)], (206, 158, 96), 5)
-    rbox(p, x - 50, 126, x + 50, 284, 20, BRONZE)
-    q = Pic(W_, H_)
-    scales(q, x - 50, 126, x + 50, 284, BRONZE, 17)
-    m = Image.new("L", p.im.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle([x - 48, 128, x + 48, 282], 18, fill=255)
-    p.im.paste(q.im, (0, 0), Image.composite(q.im.getchannel("A"), Image.new("L", p.im.size, 0), m))
-    p.d = ImageDraw.Draw(p.im)
-    for i in range(8):                                                      # the kilt, and the belt over it
-        u = x - 50 + i * 12.5
-        p.poly([(u, 284), (u + 12.5, 284), (u + 11, 328), (u + 6, 337), (u + 1, 328)], red if i % 2 else shade(red, 0.8))
-    p.box(x - 50, 273, x + 50, 290, DARKWOOD).box(x - 13, 269, x + 13, 294, GOLD)
-    y0 = 90
-    for i in range(9):                                                      # his head
-        a = math.radians(196 + i * 18.5)
-        p.poly([(x + 30 * math.cos(a - 0.12), y0 + 30 * math.sin(a - 0.12)), (x + 52 * math.cos(a), y0 + 49 * math.sin(a)), (x + 30 * math.cos(a + 0.12), y0 + 30 * math.sin(a + 0.12))],
-               red if i % 2 else (232, 80, 60))
-    p.oval(x - 38, y0 - 36, x + 38, y0 + 40, TAN)
-    p.d.chord([x - 40, y0 - 19, x + 40, y0 + 57], 6, 174, fill=hairs, outline=BLACK)
-    p.d.chord([x - 42, y0 - 44, x + 42, y0 + 34], 182, 358, fill=BRONZE, outline=BLACK)
-    p.box(x - 43, y0 - 11, x + 43, y0 - 1, shade(BRONZE, 0.8))
-    p.d.arc([x - 32, y0 - 38, x + 6, y0 + 2], 195, 265, fill=shade(BRONZE, 1.7), width=5)
-    for k in (-1, 1):
-        for e in (-1, 1):
-            p.line([(x + k * 17 - 7, y0 + 9 - 7 * e), (x + k * 17 + 7, y0 + 9 + 7 * e)], BLACK, 4)
-    p.oval(x - 10, y0 + 10, x + 10, y0 + 27, shade(TAN, 0.86))
-    p.d.chord([x - 15, y0 + 25, x + 15, y0 + 48], 0, 180, fill=(120, 36, 40), outline=BLACK)
-    p.d.pieslice([x - 2, y0 + 31, x + 14, y0 + 55], 0, 180, fill=(240, 130, 130), outline=BLACK)
-    for u, y in ((-21, y0 - 23), (13, y0 - 28), (-3, y0 - 17)):             # three plasters
-        for e in (-1, 1):
-            p.line([(x + u - 7, y - 7 * e), (x + u + 7, y + 7 * e)], BLACK, 9).line([(x + u - 7, y - 7 * e), (x + u + 7, y + 7 * e)], (246, 217, 176), 6)
+            p.disc(cx + k * 34 - 15 + 10 * t, cy + 242, 5.5, TAN)
+        p.line([(cx + k * 34 - 22, cy + 222), (cx + k * 34 + 22, cy + 222)], (206, 158, 96), 5)
+    coat(p, cx - 66, cy + 34, cx + 66, cy + 146, 26, 22)
+    for i in range(9):                                                      # the kilt, and the belt over it
+        u = cx - 63 + i * 14
+        p.poly([(u, cy + 146), (u + 14, cy + 146), (u + 12, cy + 184), (u + 7, cy + 193), (u + 2, cy + 184)], PLUME if i % 2 else shade(PLUME, 0.8))
+    p.box(cx - 66, cy + 129, cx + 66, cy + 148, DARKWOOD).box(cx - 16, cy + 125, cx + 16, cy + 152, GOLD)
+    for k in (-1, 1):                                                       # he wanted to catch himself: his hands hold on to the bank
+        shoulder, elbow, hand = (cx + k * 57, cy + 60), (cx + k * 94, cy - 74), (cx + k * 27, cy - 216)
+        rope(p, [shoulder, elbow, hand], TAN, 33)
+        n = math.hypot(elbow[0] - hand[0], elbow[1] - hand[1])
+        ux, uy = (elbow[0] - hand[0]) / n, (elbow[1] - hand[1]) / n         # a ring of brass around each wrist
+        a, b = (hand[0] + 44 * ux, hand[1] + 44 * uy), (hand[0] + 66 * ux, hand[1] + 66 * uy)
+        p.poly([(a[0] - 21 * uy, a[1] + 21 * ux), (a[0] + 21 * uy, a[1] - 21 * ux), (b[0] + 21 * uy, b[1] - 21 * ux), (b[0] - 21 * uy, b[1] + 21 * ux)], BRONZE)
+        for u in (-15, -5, 5, 15):
+            rope(p, [(hand[0] + u, cy - 224), (hand[0] + u * 1.15, cy - 243)], TAN, 9)
+        p.disc(hand[0], cy - 214, 22, TAN)
+    giant_head(p, at, "ko")
     im = p.im.transpose(Image.ROTATE_90)                                    # his head to the left
     # the water foams around him, but for his hands and his boots, which lie on dry land
     out = Image.new("RGBA", (im.width + 16, im.height + 16), CLEAR)
@@ -1145,11 +1257,95 @@ def goliath_down():
             n = g.copy()
             n[1:] |= g[:-1]; n[:-1] |= g[1:]; n[:, 1:] |= g[:, :-1]; n[:, :-1] |= g[:, 1:]
             g = n
-        g[:, :30] = g[:, -22:] = False
+        g[:, :36] = g[:, -22:] = False
         f[g & ~a] = col
     out = Image.fromarray(f)
     out.alpha_composite(im, (8, 8))
     return out
+
+
+def splash(i=0):
+    """The brook where he falls into it: a crown of water, its ripples, and nothing."""
+    p = Pic(104, 104)
+    white, blue = (255, 255, 255, 255), (176, 222, 240, 255)
+    if i < 3:
+        rng = np.random.default_rng(5)
+        h, r = (34, 44, 22)[i], (26, 34, 40)[i]
+        p.d.ellipse([52 - r - 8, 70, 52 + r + 8, 92], fill=blue)
+        p.d.ellipse([52 - r, 73, 52 + r, 89], fill=white)
+        for k in range(9):                                                  # a crown of water
+            a = (k - 4) / 4.0
+            x, y = 52 + a * r, 80 - 6 * (1 - a * a)
+            u, v = 52 + a * (r + 12), y - h * (0.55 + 0.45 * rng.random()) * (1 - 0.35 * a * a)
+            if i < 2:
+                p.d.polygon([(x - 6, y), (u, v), (x + 6, y)], fill=blue)
+                p.d.polygon([(x - 3, y), ((x + u) / 2, (y + v) / 2), (x + 3, y)], fill=white)
+            q = 2 + 3 * rng.random()
+            p.d.ellipse([u - q, v - 9 * i - q, u + q, v - 9 * i + q], fill=white if k % 2 else blue)
+    elif i < 6:
+        r = 30 + 7 * (i - 3)
+        for q, c in ((0, blue), (3, white)):
+            p.d.arc([52 - r + q, 80 - r * 0.32 + q, 52 + r - q, 80 + r * 0.32 - q], 20, 160, fill=c, width=2)
+    return p
+
+
+# The wall behind the giant (5 x 2 cells) comes down with him. It breaks along its joints: around these places (cells, from its upper left
+# corner), and each piece goes so far, turning by so many degrees.
+BREAKS = ((0.4, 0.4, 0.25, -1.75, -70), (0.6, 1.5, -0.1, 1.55, 95), (1.5, 0.5, -0.05, -1.55, 150), (1.6, 1.6, 0.05, 1.45, -40), (2.5, 0.4, -0.15, 2.85, 200),
+          (2.6, 1.5, 0.35, 1.50, 65), (3.5, 0.5, 0.15, 2.15, -120), (3.6, 1.6, 0.1, 1.45, 130), (4.5, 0.4, 0.25, 2.55, 80), (4.6, 1.5, 0.35, 1.45, -160))
+
+
+def wall_pieces():
+    """[(picture, its middle, where that goes, by how many degrees)], in cells from the wall's upper left corner."""
+    whole = Image.new("RGBA", (240, 96))
+    for x in range(5):
+        for y in range(2):
+            whole.paste(base.jericho(0), (48 * x, 48 * y))
+    yy, xx = np.mgrid[0:96, 0:240]
+    row = yy // 16
+    mid = (xx + 12 * (row % 2)) // 24 * 24 + 12 - 12 * (row % 2)            # every brick goes to the nearest of these places
+    near = np.argmin([(mid / 48 - x) ** 2 + 1.4 * ((row * 16 + 8) / 48 - y) ** 2 for x, y, *_ in BREAKS], axis=0)
+    out = []
+    for i, (_, _, dx, dy, deg) in enumerate(BREAKS):
+        m = near == i
+        ys, xs = np.nonzero(m)
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        a = np.array(whole)
+        a[~m] = 0
+        q = Image.new("RGBA", (x1 - x0 + 2, y1 - y0 + 2))
+        q.paste(Image.fromarray(a).crop((x0, y0, x1, y1)), (1, 1))
+        x, y = (x0 + x1) / 96, (y0 + y1) / 96
+        q = pic_of(q).outline((104, 78, 46, 255))                           # (as long as it stands they are but joints)
+        for here, u in ((x0 == 0, 2), (x1 == 240, x1 - x0 - 1)):            # its two ends are thick and black, as with all that is solid
+            if here:
+                q.box(u - 1, 1, u + 1, y1 - y0, BLACK, None)
+        out.append((q, (x, y), (x + dx, y + dy), deg))
+    return out
+
+
+def rubble():
+    """The wall as it lies there afterwards. (Its middle is the wall's middle.)"""
+    p = Pic(480, 360)
+    for q, _, (x, y), deg in wall_pieces():
+        im = turned(q, deg)
+        X, Y = 120 + x * 48, 132 + y * 48
+        p.im.alpha_composite(shadow(im, 50), (int(round(X - im.width / 2)) + 4, int(round(Y - im.height / 2)) + 6))
+        p.im.alpha_composite(im, (int(round(X - im.width / 2)), int(round(Y - im.height / 2))))
+    p.d = ImageDraw.Draw(p.im)
+    return p
+
+
+def dust(i=0):
+    """What a wall leaves in the air."""
+    p = Pic(330, 190)
+    if i < 5:
+        rng = np.random.default_rng(11)
+        for k in range(26):
+            a = rng.uniform(0, 6.28)
+            x, y = 165 + (60 + 16 * i) * math.cos(a) * rng.uniform(0.4, 1.3), 95 + (30 + 9 * i) * math.sin(a) * rng.uniform(0.4, 1.3)
+            r = rng.uniform(13, 24) * (1 - 0.13 * i)
+            p.d.ellipse([x - r, y - r, x + r, y + r], fill=(236, 214, 170, 215 - 38 * i))
+    return p
 
 
 def little_bird(i=0):
@@ -2023,6 +2219,7 @@ def sprites():
     some("flame", flame, 3)
     some("enemy", lambda i: enemy(1, i), 2)
     some("vulture_sits", sitting_vulture, 2)
+    some("shadow_play", shadow_play, 4)
     some("samuel", samuel, 4)
     some("brew", brew, 3)
     some("witch", witch, 2)
@@ -2037,6 +2234,11 @@ def sprites():
     some("hyrax", hyrax, 2)
     some("lizard", lizard, 2)
     s["goliath_0"], s["goliath_1"], s["bearer"], s["goliath_down"] = goliath(), goliath(True), bearer(), goliath_down()
+    for i, q in enumerate(wall_pieces()):
+        s[f"desert_brick{i}"] = q[0]
+    s["desert_rubble"] = rubble()
+    some("dust", dust, 6)
+    some("splash", splash, 7)
     some("little_bird", little_bird, 2)
     some("dizzy", dizzy, 4)
     some("door_down", door_down, 4)
