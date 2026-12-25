@@ -148,6 +148,7 @@ const picture = name => FILES ? FILES[name + '.png'] : here[name] = here[name] |
 async function ahead() {
   if (FILES) return;
   while (run && !run.ready()) await wait(200);
+  if (!run) return;                                       // (a film is made, not a game played)
   for (let round = 0, ok = false; !ok && round < 30; round++) {
     ok = true;
     for (const n of run.scenery()) {
