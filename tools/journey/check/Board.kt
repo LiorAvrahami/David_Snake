@@ -456,6 +456,12 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
     private fun angle(l: Laps, c: Int) = atan2(y(c) - l.y, x(c) - l.x)
 
     private fun wind(i: Int, l: Laps, a: Int, b: Int, o: IntArray) {
+        if (l.line >= 0) {
+            // (the field holds the way in which he crossed the line last, + 1)
+            val way = l.crosses(x(a), y(a), x(b), y(b))
+            if (way != 0) { if (way == o[L0 + 2 * i] - 1) o[L0 + 2 * i + 1] = min(l.need, o[L0 + 2 * i + 1] + 1); o[L0 + 2 * i] = way + 1 }
+            return
+        }
         // whole turns are counted when he crosses the ray to the right of the block; that is 32 + n
         val p = angle(l, a); val q = angle(l, b)
         if (abs(p - q) > PI) o[L0 + 2 * i] = (o[L0 + 2 * i] + if (q < p) 1 else -1).coerceIn(1, 63)
@@ -478,13 +484,15 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
 
     // --------------------------------------------------------------- beginnings
 
+    private fun entered(l: Laps): Int = g.rooms.lastOrNull { it.has(l.x0, l.y0) }.let { l.before(it?.px ?: g.startX, it?.py ?: g.startY) }
+
     /** Everything as it is at first, with him in cell (x, y) going [d]. */
     fun fresh(x: Int, y: Int, d: Int): IntArray {
         val s = IntArray(size)
         s[POS] = at(x, y); s[DIR] = d
         for ((i, a) in sheep.withIndex()) s[S0 + i] = at(a.homeX, a.homeY)
         for ((i, a) in twins.withIndex()) s[J0 + i] = at(a.homeX, a.homeY)
-        for (i in laps.indices) s[L0 + 2 * i] = 32
+        for ((i, l) in laps.withIndex()) s[L0 + 2 * i] = if (l.line >= 0) entered(l) + 1 else 32
         return s
     }
 
@@ -527,6 +535,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         for ((i, a) in stars.withIndex()) s[R0 + i] = if (!a.on) 0 else if (a.ch.on) 127 else steps(maxOf(0, JourneyGame.STAR_HOLD - (g.now - a.onAt) - ticks))
         for ((i, a) in laps.withIndex()) {
             s[L0 + 2 * i + 1] = a.done
+            if (a.line >= 0) { s[L0 + 2 * i] = (if (a.last != 0) a.last else entered(a)) + 1; continue }
             val r = g.rooms.lastOrNull { it.has(a.x0, a.y0) }
             val start = angle(a, at(r?.px ?: g.startX, r?.py ?: g.startY).let { if (it < 0) 0 else it })
             s[L0 + 2 * i] = (32 + kotlin.math.round(a.turns - (angle(a, s[POS]) - start) / (2 * PI)).toInt()).coerceIn(1, 63)

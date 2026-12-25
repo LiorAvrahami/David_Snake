@@ -27,7 +27,8 @@ A room file (tools/journey/rooms/<world>/<name>.txt):
 What a letter can be: button C [hold=S], plate C, gate C [not] [any] [bare],
 bridge C D [bare], sheep [patience=S] (how long it stays where he left it, 4.5 s if
 not told), gong C [hold=S], rope C, sling, portal C, twin same|mirror
-[D] [skin=NAME] [shield=1] (stones end at his shield, one cell to either side of him), sun hold=S, laps C n=N (a walled block, which falls and is
+[D] [skin=NAME] [shield=1] (stones end at his shield, one cell to either side of him), sun hold=S, laps C n=N [line=x,y]
+(line: the painted start line, the left edge of that column, on row y's side of the block; a walled block, which falls and is
 floor then), wall C (path that is walled up until C is on), sea C hold=S
 [close=S] (path under water; the first cell is the one next to the way in, or
 first=x,y), star C, harp (always "h" as well), tower D [area=x0,y0,x1,y1] (the
@@ -396,6 +397,9 @@ class Room:
             elif k == "sun":
                 z.put(k, X(x), Y(y), **o, **({"to": f"{X(x1)},{Y(y1)}"} if len(t.cells) > 1 else {}))
             elif k == "laps":
+                if "line" in o:                     # the left edge of that column, seen in a mirror the right one of another
+                    lx, ly = map(int, o["line"].split(","))
+                    o["line"] = f"{X(lx) if X(1) > X(0) else X(lx) + 1},{Y(ly)}"
                 z.put(k, name(a[0]), *r, **o)
                 z.put("gate", name(a[0]), *r, "wall")
             elif k == "sea":

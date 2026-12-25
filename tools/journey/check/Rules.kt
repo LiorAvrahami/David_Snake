@@ -430,6 +430,13 @@ private fun twins() {
     // the giant takes as many stones as he is told to
     fun giant(hits: Int) = World(List(7) { if (it == 3) "@.........." else "..........." }.joinToString("\n"),
         "sling 4 4\nsling 6 4\nsling 8 4\ngate white1 11 1 11 1\ntower 12 1 12 7 L 1 1 11 7 skin=goliath hits=$hits felled=white1", notes = 6)
+    // he is hit where one sees him: in three rows; and what strikes his armour above or below rings
+    fun struck(row: Int): String {
+        val q = World(List(9) { if (it == 0) "@.........." else "..........." }.joinToString("\n"), "sling 4 $row\ngate white1 11 1 11 1\ntower 12 5 12 5 L 1 1 11 9 skin=goliath hits=3 felled=white1", notes = 0, how = "wall=0")
+        if (row > 1) { q.turn('D'); while (q.g.oy < row) q.run(1) }; q.turn('R'); q.cells(4.0); q.ms(900)
+        return "${q.g.towers[0].hit}${if (q.saw("clang") > 0) "c" else ""}"
+    }
+    expect("the giant is hit in three rows, and rings beside them", "0 0c 1 1 1 0c 0", (2..8).joinToString(" ") { struck(it) })
     // a spear from a wall flies over a wide water when there is a path beyond, and sticks there
     val wide = World(List(5) { "@......~~~~~~~~~~..".replace("@", if (it == 2) "@" else ".") }.joinToString("\n"), "tower 20 1 20 5 L 1 1 7 5", notes = 5)
     wide.ms(3500); expect("the king's spear comes over the valley", true, wide.saw("throw") > 0 && wide.saw("splash") == 0 && (wide.saw("stick") > 0 || wide.saw("hurt") > 0))
@@ -962,6 +969,18 @@ private fun verified() {
     to(out, 'R') { it.ox >= 10 }; round(out, 10, 18, true); round(out, 10, 18, true)
     val before = out.g.laps[0].done; to(out, 'R') { it.ox >= 33 }; val off = out.g.laps[0].let { "${it.done} ${kotlin.math.abs(it.turns)}" }
     expect("... and who goes out of the room keeps the rounds he has done", "$before $before.0", off)
+
+    // with a painted start line the horn sounds when he crosses it, in whatever lane and whichever way he goes round
+    fun lined(left: Int, right: Int, back: Boolean): String {
+        val q = World(rows, "room jericho 1 1 30 11 1 10 R 30 1\nlaps red1 13 5 15 7 n=3 line=14,1\ngate red1 9 13 9 13 wall", notes = 0); to(q, 'R') { it.ox >= left }
+        val at = ArrayList<String>(); var seen = 0
+        for (n in 0 until 5) { if (q.g.laps[0].on) break
+            for ((d, until) in (if (!back) listOf<Pair<Char, (JourneyGame) -> Boolean>>('U' to { it.oy <= 2 }, 'R' to { it.ox >= right }, 'D' to { it.oy >= 10 }, 'L' to { it.ox <= left })
+                                else listOf<Pair<Char, (JourneyGame) -> Boolean>>('R' to { it.ox >= right }, 'U' to { it.oy <= 2 }, 'L' to { it.ox <= left }, 'D' to { it.oy >= 10 }))) {
+                q.turn(d); var k = 0; while (!until(q.g) && k++ < 3000) { q.run(1); if (q.saw("lap") > seen) { seen = q.saw("lap"); at.add("${q.g.ox},${q.g.oy}") } } } }
+        return at.joinToString(" ")
+    }
+    expect("the horn sounds at the painted line", "14,2 14,2 14,2 | 14,2 14,2 14,2 | 13,2 13,2 13,2 | 13,2 13,2 13,2", "${lined(10, 18, false)} | ${lined(2, 30, false)} | ${lined(10, 18, true)} | ${lined(2, 30, true)}")
 
     // a new world is reached, its lamp not yet: a fall there
     fun zone(name: String, things: String) = "name: $name\ntitle: $name|$name\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y in 7..9) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\n$things\n"

@@ -190,7 +190,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             "sling" -> slings.add(Sling(s.cx(0), s.cy(1)))
             "twin" -> twins.add(Twin(s.cx(0), s.cy(1), "URDL".indexOf(s.args[2]), s.has("mirror"), s.opts["skin"] ?: "jonathan", s.num("shield", -1.0).toInt()))
             "sun" -> suns.add(Sun(s.cx(0), s.cy(1), (s.num("hold", 5.0) * 200).toInt(), s.toX(0), s.toY(1)))
-            "laps" -> Laps(s.cx(1), s.cy(2), s.cx(3), s.cy(4), channel(s), s.num("n", 7.0).toInt()).also { laps.add(it); it.ch.sources.add(it) }
+            "laps" -> Laps(s.cx(1), s.cy(2), s.cx(3), s.cy(4), channel(s), s.num("n", 7.0).toInt(),
+                s.opts["line"]?.let { it.substringBefore(',').toInt() + s.zone.x0 } ?: -1, s.opts["line"]?.let { it.substringAfter(',').toInt() < s.cy(2) } ?: true).also { laps.add(it); it.ch.sources.add(it) }
             "crown" -> { crownX = s.cx(0); crownY = s.cy(1) }
             "attack" -> attacks.add(Attack(s.cx(0), s.cy(1), s.cx(2), s.cy(3), s.num("rate", 1.0), s.num("along", -1.0)))
             "dark" -> darks.add(Region(s.cx(0), s.cy(1), s.cx(2), s.cy(3)))
@@ -825,6 +826,18 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     /** Around the walls of Jericho: a round is a round, wherever he begins it and whichever way he walks it. */
     private fun circle(x: Int, y: Int) {
         for (l in laps) if (!l.on) {
+            if (l.line >= 0) {
+                val r = rooms.lastOrNull { it.has(l.x0, l.y0) }
+                if (r?.has(x, y) == false) { l.last = 0; continue }
+                if (l.last == 0) l.last = l.before(r?.px ?: x, r?.py ?: y)
+                val k = last - 1
+                val way = if (k < root) 0 else l.crosses(trX[k and (CAP - 1)], trY[k and (CAP - 1)], x, y)
+                if (way != 0) {
+                    if (way == l.last) blow(l)
+                    l.last = way
+                }
+                continue
+            }
             // the next round is counted from where the last horn blew
             val from = if (l.turns < 0) -l.done else l.done
             // out of the walls' own room: the round he had begun is lost, those he has done are not
@@ -838,12 +851,17 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             l.turns += a / (2 * PI)
             val part = l.turns - from
             if (abs(part) + 0.02 >= 1) {
-                l.done++
+                blow(l)
                 l.turns = if (part > 0) part - 1 + l.done else part + 1 - l.done
-                emit("lap", l.x, l.y, l.ch.name, l.done)
-                if (l.done >= l.need) { l.on = true; l.onAt = now }
             }
         }
+    }
+
+    /** One more round: a horn, and after the last one the walls fall. */
+    private fun blow(l: Laps) {
+        l.done++
+        emit("lap", l.x, l.y, l.ch.name, l.done)
+        if (l.done >= l.need) { l.on = true; l.onAt = now }
     }
 
     /** The notes from [n] on fly off. */
@@ -1000,7 +1018,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         for (b in timed) if (there(b.x, b.y)) { b.on = false; b.onAt = -1; b.done = false }
         for (b in plates) if (there(b.x, b.y)) b.on = false
         for (b in stars) if (there(b.x, b.y)) { b.on = false; b.onAt = -1 }
-        for (l in laps) if (there(l.x0, l.y0)) { l.on = false; l.onAt = -1; l.turns = 0.0; l.done = 0 }
+        for (l in laps) if (there(l.x0, l.y0)) { l.on = false; l.onAt = -1; l.turns = 0.0; l.done = 0; l.last = 0 }
         for (g in gates) if (g.ch != null && there(g.x0, g.y0)) { g.latched = false; g.keptAt = -1; g.target = g.not; g.open = if (g.not) 1.0 else 0.0 }
         for (b in bridges) if (there(b.x0, b.y0)) { b.latched = false; b.keptAt = -1; b.out = 0.0 }
         for (s in sheep) if (there(s.homeX, s.homeY)) { s.x = s.homeX; s.y = s.homeY; s.px = s.x; s.py = s.y; s.hop = 0; s.alone = 0 }
@@ -1503,7 +1521,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             }
             val n = (at + 0.5).toInt()
             val wool = if (n in 1..l.len) sheepOn(l.sx + dx(l.d) * n, l.sy + dy(l.d) * n) else null
-            if (wool != null) { s.done = true; inWool(wool, "spear"); continue }
+            if (wool != null) { s.done = true; inWool(wool, "spear", s.lane.d); continue }
             if (l.target != null && at >= l.targetAt && !s.struck) { s.struck = true; if (l.target.rings) strike(l.target) }
             if (at >= l.len) {
                 s.done = true
@@ -1532,9 +1550,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     }
 
     /** What flies gets stuck in a sheep's wool. */
-    private fun inWool(s: Sheep, what: String) {
+    private fun inWool(s: Sheep, what: String, dir: Int) {
         s.noAt = now
-        emit("wool", s.x.toDouble(), s.y.toDouble(), what)
+        emit("wool", s.x.toDouble(), s.y.toDouble(), what, dir)
         if (now - s.bleatAt > 100) { s.bleatAt = now; emit("bleat", s.x.toDouble(), s.y.toDouble()) }
     }
 
@@ -1545,7 +1563,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 val nx = s.x + dx(s.d); val ny = s.y + dy(s.d)
                 val i = if (map.inside(nx, ny)) id(nx, ny) else -1
                 val t = targetAt[i]
-                val wall = towers.firstOrNull { now >= it.downUntil && !it.on && abs(it.px - nx) < 0.9 && abs(it.py - ny) < 0.9 }
+                // (a giant is hit where one sees him: his head is as large as three rows)
+                val wall = towers.firstOrNull { now >= it.downUntil && !it.on && (if (it.skin == "") 0.9 else 1.6).let { r -> abs(it.px - nx) < (if (dx(it.dir) != 0) 0.9 else r) && abs(it.py - ny) < (if (dx(it.dir) != 0) r else 0.9) } }
                 val shield = twins.firstOrNull { it.covers(nx, ny, s.d) }
                 if (shield != null) { clang(shield, dir = s.d); s.done = true; continue }
                 val saul = sauls.firstOrNull { it.hitAt < 0 && it.tower == null && it.lane.sx == nx && it.lane.sy == ny }
@@ -1572,7 +1591,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                     emit("dazed", nx.toDouble(), ny.toDouble())
                     s.done = true; continue
                 }
-                if (wool != null) { inWool(wool, "stone"); s.done = true; continue }
+                if (wool != null) { inWool(wool, "stone", s.d); s.done = true; continue }
+                if (towers.any { !it.on && it.skin != "" && abs(it.px - nx) < 0.9 && abs(it.py - ny) < 2.7 }) { emit("clang", s.x + 0.45 * dx(s.d), s.y + 0.45 * dy(s.d), "armour", s.d); s.done = true; continue }
                 if (i < 0 || !flies(nx, ny)) { emit("clack", s.x + 0.45 * dx(s.d), s.y + 0.45 * dy(s.d)); s.done = true; continue }
             }
             if (++s.k < STONE) continue

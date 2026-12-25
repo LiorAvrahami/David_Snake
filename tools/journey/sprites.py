@@ -557,7 +557,10 @@ def horn(on):
 
 def edge(im, k=2, color=(255, 255, 255, 235)):
     """A light border around a figure, to be drawn under it: so it is seen on any ground."""
-    m = np.array(im)[..., 3] > 0
+    im = im if isinstance(im, Image.Image) else im.im
+    q = Image.new("RGBA", (im.width + 2 * k, im.height + 2 * k))
+    q.paste(im, (k, k))
+    m = np.array(q)[..., 3] > 0
     g = m.copy()
     for _ in range(k):
         q = g.copy()
@@ -715,6 +718,8 @@ def needed():
                     names |= {a, "under_" + a, "over_" + a}
             if "skin" in opts:
                 names |= {opts["skin"], opts["skin"] + "_0", opts["skin"] + "_1"}
+            if w[:1] == ["twin"]:
+                names.add(opts.get("skin", "jonathan") + "_edge")
             for n in names:
                 out.setdefault(n, set()).add(zone)
     return out
@@ -736,6 +741,10 @@ def save(extra=None):
         del s[n]
     if idle:
         print(f"{len(idle)} pictures are left out, as no world uses them: " + " ".join(sorted(idle)[:60]) + (" ..." if len(idle) > 60 else ""))
+    # who copies David has a light edge, as he has
+    for n in used:
+        if n.endswith("_edge") and n[:-5] in s:
+            s[n] = edge(s[n[:-5]])
     sheets = {}
     for n, im in s.items():
         zones = used.get(n, ())

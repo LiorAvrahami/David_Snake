@@ -255,13 +255,27 @@ class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean
  *  spears stand still for [hold] ticks. */
 class Sun(override val x: Int, override val y: Int, val hold: Int, override val x1: Int = x, override val y1: Int = y) : Placed { var onAt = -9999 }
 
-/** Jericho: on for good once David has walked [need] times around the block. */
-class Laps(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel, val need: Int) : Source {
+/** Jericho: on for good once David has walked [need] times around the block. With a [line] (the left edge of that column, from the block up to the
+ *  wall above it, or below it if not [above]) a round is done when he crosses that line as he did the last time. */
+class Laps(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel, val need: Int, val line: Int = -1, val above: Boolean = true) : Source {
     override var on = false
     override var onAt = -1
     /** how far he has come around, in turns (either way round) */
     var turns = 0.0
     var done = 0
+    /** The way round in which he crossed the line last: 1 clockwise, -1 the other way, 0: not yet known. Whoever comes in left of it is taken to have just crossed it to the left. */
+    var last = 0
+    /** Does a step from (ax, ay) to (bx, by) cross the line: 1 clockwise, -1 the other way, 0 no. */
+    fun crosses(ax: Int, ay: Int, bx: Int, by: Int): Int =
+        if (line < 0 || ay != by || maxOf(ax, bx) != line || minOf(ax, bx) != line - 1 || (if (above) by >= y0 else by <= y1)) 0 else if ((bx > ax) == above) 1 else -1
+    /** What [last] is for somebody who comes in at (cx, cy): the line lies before him one way round or the other. */
+    fun before(cx: Int, cy: Int): Int {
+        val at = kotlin.math.atan2(if (above) y0 - 1 - y else y1 + 1 - y, line - 0.5 - x)
+        var a = kotlin.math.atan2(cy - y, cx - x) - at
+        if (a > PI) a -= 2 * PI
+        if (a < -PI) a += 2 * PI
+        return if (a < 0) -1 else 1
+    }
     val x: Double get() = (x0 + x1) / 2.0
     val y: Double get() = (y0 + y1) / 2.0
 }
