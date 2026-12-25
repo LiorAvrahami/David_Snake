@@ -9,11 +9,11 @@ grid:
 ########################III######
 ##..J..pp######h.............####
 ###############..............####
-##~~~~~~~######..............####
-#G~~~~~~~w~.s................####
-##~~~~~~~#..#................####
-##########..#.############eee####
-##########..#.############...####
+##~~~~~~#######..............####
+#G~~~~~~w~..s................####
+##~~~~~~#..##................####
+#########..##.############eee####
+#########..##.############...####
 ##............############...####
 ##............############...####
 ##............############...####
@@ -31,6 +31,12 @@ G gong blue
 e gate blue
 
 about:
+**Changed after a stranger had played it.** Behind the sling there are two cells before the chasm, (11,5) and (10,5), not one: whoever shot and looked after his stone fell in. For that all that lies left
+of the sling stands one cell further to the left: the shaft down, (9..10,6..8), the cell of chasm, (9,5), and the window, (8,5), four cells from the sling now. The riddle is the same: 71 steps
+(67 before, the lanes are longer), nothing can be done without, no hopeless states, and the test player goes through 32 times of 32 without touching a wall. (Tried, too: the shaft where it was, with both its
+columns open at the top. That is a pocket of two by two cells, which tempts to a hairpin turn: a bump in every second run.)
+(Below, the old places.)
+
 **Changed after a test.** The plate is two cells long, columns 7 and 8: one step to the left leaves Jonathan on it, two do not (before, the right idea worked by a tenth of a second only).
 
 **With the engine of 25 Dec, 15:45,** Jonathan steps together with David, no longer a beat later. The plate of two cells does what his delay did: one single step to the left leaves him on it, two do

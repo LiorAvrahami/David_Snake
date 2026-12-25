@@ -11,10 +11,10 @@ grid:
 ##T..........................G###
 ###..........................####
 ########################....#####
-OOg......n...................####
-OOg......n...............SS..####
-OOg......n...............SS..####
-###......#...................####
+OOg.......n..................####
+OOg.......n..............SS..####
+OOg.......n..............SS..####
+###.......#..................####
 ###############...###############
 ###############...###############
 ###############...###############
@@ -23,13 +23,19 @@ OOg......n...............SS..####
 legend:
 I in U
 O out L
-T tower R area=3,2,28,4
-G gong teal hold=4
+T tower R area=3,2,28,4 calm=1
+G gong orange hold=4
 S sun hold=5
-n gate teal not
-g gate teal
+n gate orange not
+g gate orange
 
 about:
+**A calm king.** Saul throws faster the further David has come, and this room comes almost at the end: in the world the spear rang the gong 1.5 s after he had begun to aim,
+not 2.2 s as in the tests, and the test player hung in three runs of sixteen. The idea is to be found here, not the reaction to be tested: `calm=1`.
+
+**Changed after a stranger had played it.** Gong, line and doors are orange (teal is the colour of the notes on David's tail), and the lock is seven cells long instead of six, its outer door at (10,6..8):
+who waits in there ran into his own tail.
+
 **Changed after a test.** The sun is 2 x 2 cells big, (25..26,7..8): a big sun shines five seconds, a small one (the_hop) three.
 
 **Changed for the world (sky).** The inner door is in the lock's side wall, (2,6..8), instead of its floor, (4..6,10): so one goes straight through the lock, as through a real one,

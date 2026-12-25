@@ -567,7 +567,7 @@ def road_mask(p, curve):
 DECK = ((216, 222, 234), (204, 211, 226), (160, 170, 194))
 
 
-def deck(way, p, m, hazard=True, front=(112, 120, 156), late=(), tones=DECK, size=1.0):
+def deck(way, p, m, hazard=True, front=(74, 82, 116), late=(), tones=DECK, size=1.0):
     """The floor of a space station: steel plates with studs, and a warning line along its edge."""
     x, y = np.broadcast_to(p.x, (p.h, p.w)), np.broadcast_to(p.y, (p.h, p.w))
 
@@ -920,10 +920,11 @@ def earth(r):
     p.poly(P([(-46, -44), (-20, -56), (4, -50), (10, -34), (-6, -24), (-10, -8), (-26, -2), (-34, -18), (-52, -22)]), g, (60, 130, 66))
     p.poly(P([(-24, 6), (-4, 8), (10, 22), (2, 44), (-10, 62), (-20, 44), (-30, 22)]), g, (60, 130, 66))
     p.poly(P([(26, -30), (60, -34), (72, -8), (58, 16), (44, 40), (30, 20), (20, 0), (32, -10)]), g, (60, 130, 66))
-    p.poly(P([(36, -22), (52, -24), (58, -10), (42, -4)]), (222, 196, 120), None)
     for x, y, a in ((-40, 6, 34), (24, -46, 30), (14, 52, 36), (-52, 34, 24), (50, 26, 26)):
         p.oval(m + x * u, m + y * u, m + (x + a) * u, m + (y + 9) * u, w, None)
         p.oval(m + (x + 8) * u, m + (y - 5) * u, m + (x + a - 8) * u, m + (y + 7) * u, w, None)
+    x, y = m + 38 * u, m - 14 * u                                                    # and a pin where he is going (Jerusalem, 384 400 km)
+    p.line([(x, y), (x + 5, y - 13)], BLACK, 4).line([(x, y), (x + 5, y - 13)], (222, 226, 236), 2).disc(x + 7, y - 19, 7.5, (232, 52, 48)).disc(x + 5, y - 21, 2, (255, 190, 180), None)
     p.oval(m - 26 * u, m - 72 * u, m + 26 * u, m - 58 * u, w, None).oval(m - 22 * u, m + 60 * u, m + 22 * u, m + 74 * u, w, None)
     return shaded(clip(p, m, r), m, r, 0.62)
 
@@ -970,28 +971,19 @@ def telescope():
     return p.box(26, 21, 36, 31, GOLD).line([(31, 23), (31, 29)], BLACK, 1)
 
 
-def saucer():
-    """One of the king's, parked: nobody is under its glass (he is busy)."""
-    p = Fig(90, 90)
-    m = 44
-    p.disc(m, m, 41, (152, 160, 182)).disc(m, m, 32, (106, 114, 136))
-    for i in range(8):
-        a = i * math.pi / 4
-        p.disc(m + 36.5 * math.cos(a), m + 36.5 * math.sin(a), 3.4, (255, 84, 84) if i % 2 else (124, 240, 160))
-    p.disc(m, m, 23, (108, 118, 174)).arc(m - 18, m - 18, m + 18, m + 18, 195, 250, (236, 240, 255), 4)
-    p.poly([(m - 9, m + 7), (m - 11, m - 6), (m - 5, m - 1), (m, m - 9), (m + 5, m - 1), (m + 11, m - 6), (m + 9, m + 7)], GOLD)
-    return p
-
-
-def no_harps():
-    """His, too."""
-    p = Fig(56, 82)
-    p.box(24, 50, 30, 80, (150, 104, 66))
-    p.disc(27, 27, 25, (250, 250, 252)).line([(19, 37), (18, 15), (36, 19), (19, 37)], (190, 140, 30), 4)
-    for x, y in ((23, 31), (28, 26)):
-        p.line([(x, 18), (x, y)], (190, 140, 30), 2)
-    p.loop(3, 3, 51, 51, (224, 50, 46), 6)
-    return p.line([(10, 11), (44, 43)], (224, 50, 46), 6).loop(2, 2, 52, 52, BLACK)
+def parked():
+    """One of the king's, and nobody is under its glass (he is busy). From the side, that one sees what it is; and it has got a ticket."""
+    p = Fig(132, 96)
+    for x0, x1 in ((44, 28), (88, 104), (66, 66)):                                    # it stands on three legs
+        p.line([(x0, 58), (x1, 82)], BLACK, 7).line([(x0, 58), (x1, 82)], (150, 158, 176), 5)
+        p.oval(x1 - 10, 79, x1 + 10, 88, (106, 114, 136))
+    p.pie(38, 4, 94, 68, 180, 360, (150, 178, 226)).arc(43, 9, 89, 63, 195, 235, (236, 242, 255), 5)
+    p.poly([(56, 32), (52, 15), (60, 22), (66, 11), (72, 22), (80, 15), (76, 32)], GOLD)
+    p.oval(6, 32, 126, 66, (152, 160, 182)).oval(18, 32, 114, 52, (188, 196, 216), None).arc(18, 32, 114, 52, 0, 180, (106, 114, 136), 2)
+    for i, x in enumerate((20, 38, 57, 76, 95, 113)):
+        p.disc(x, (53, 58, 60, 60, 58, 53)[i], 4, (255, 84, 84) if i % 2 else (124, 240, 160))
+    q = [(84, 26), (99, 29), (96, 45), (81, 42)]
+    return p.poly(q, (255, 246, 190)).line([(86, 31), (95, 33)], (206, 60, 60), 2).line([(85, 36), (93, 38)], (120, 116, 130), 1)
 
 
 def lander():
@@ -1368,17 +1360,6 @@ def arrow(s, way, late):
     """1 Samuel 20: the field where the two friends said goodbye, with the stone Ezel. Is not the arrow beyond thee?"""
     p = s.room("arrow", 3)
     if late:
-        # the way behind: a dry river bed, with what a river leaves
-        q = Big(12, 4)
-        rng = np.random.default_rng(8)
-        for _ in range(26):
-            x, y, r = 0.4 + rng.random() * 11.2, (0.25 if rng.random() < 0.5 else 3.2) + rng.random() * 0.5, 0.07 + rng.random() * 0.12
-            q.oval(x - r * 1.3, y - r, x + r * 1.3, y + r, [(170, 164, 196), (196, 186, 204), (150, 150, 184)][int(rng.integers(0, 3))])
-        q.line([(8.3, 0.62), (9.0, 0.55)], (250, 248, 252), 3)                          # a fish that was too late
-        for i in range(4):
-            q.line([(8.42 + i * 0.14, 0.45), (8.48 + i * 0.14, 0.73)], (250, 248, 252), 2)
-        q.disc(9.1, 0.54, 0.1, (250, 248, 252)).poly([(8.32, 0.6), (8.12, 0.44), (8.12, 0.78)], (250, 248, 252))
-        p.lay(q, 2, 2)
         p.put(ezel(), 19.6, 4.62)
         for x, y, d in ((3.4, 6.55, -34), (5.0, 6.75, -42), (6.7, 6.5, -30)):
             p.put(stuck_arrow(d, 0.9), x, y)
@@ -1391,7 +1372,7 @@ def arrow(s, way, late):
     # the land
     rng = np.random.default_rng(3)
     k = p.box(-0.1, 1.0, 32.6, 13.3, 1.2) | p.box(23.4, 0, 30.6, 3, 0.4)
-    hole = blur(p.box(1.75, 7.8, 9.2, 11.1) | p.box(8.9, 8.8, 11.0, 10.1), 8) > 0.5
+    hole = blur(p.box(1.75, 7.8, 8.2, 11.1) | p.box(7.9, 8.8, 10.0, 10.1), 8) > 0.5
     k = island(p, k, 40, 5)
     way.plain[p.at] |= dilate(k, 8)
     tufts(p, k & ~hole, 900, 4, flowers=130)
@@ -1407,7 +1388,7 @@ def arrow(s, way, late):
     for i in q.integers(0, len(xs), 70):
         d = int(q.integers(2, 4))
         p.a[ys[i]:ys[i] + d, xs[i]:xs[i] + d][(hole & ~inner)[ys[i]:ys[i] + d, xs[i]:xs[i] + d]] = [(176, 188, 240), (255, 255, 255), (250, 226, 170)][int(q.integers(0, 3))]
-    p.put(planet(30, (240, 150, 96), [(-0.45, 0.24, (250, 184, 124)), (0.12, 0.3, (214, 112, 82))], ring=[(250, 214, 150)], tilt=-16), 6.2, 10.0)
+    p.put(planet(30, (240, 150, 96), [(-0.45, 0.24, (250, 184, 124)), (0.12, 0.3, (214, 112, 82))], ring=[(250, 214, 150)], tilt=-16), 5.4, 10.0)
     # what it has to hit, over there on the other side: the gong hangs in the middle of a target
     for r, c in ((1.27, (0, 0, 0)), (1.21, (250, 250, 252)), (0.98, (60, 110, 200)), (0.76, (250, 250, 252))):
         p.fill(p.oval(1.5, 9.5, r), c)
@@ -1419,9 +1400,9 @@ def arrow(s, way, late):
     q = Big(1.5, 2.8)
     for y in (0.1, 1.9):
         q.rbox(0.05, y, 1.25, y + 0.82, 0.12, (150, 150, 176)).rbox(0.17, y + 0.1, 1.13, y + 0.42, 0.08, (178, 178, 202), None)
-    p.lay(q, 8.85, 8.1)
+    p.lay(q, 7.85, 8.1)
     # the paths
-    trodden(way, p, floor(p, 7, 3, lambda x, y: (x, y) != (9, 9)))
+    trodden(way, p, floor(p, 7, 3, lambda x, y: (x, y) != (8, 9)))
 
 
 # -------------------------------------------------------- the sun goes to bed
@@ -1458,7 +1439,7 @@ def bed():
     wood, dk = (164, 104, 58), (118, 70, 40)
     # the head end, and the mattress
     p.rbox(X(12.2), Y(5.03), X(20.8), Y(5.62), 0.12, wood).rbox(X(12.4), Y(5.1), X(20.6), Y(5.2), 0.04, shade(wood, 1.3), None)
-    p.rbox(X(12.34), Y(5.34), X(20.66), Y(9.7), 0.22, (250, 248, 252))
+    p.rbox(X(12.34), Y(5.34), X(20.66), Y(9.3), 0.22, (250, 248, 252))
     # a pillow with frills
     q = Big(9.5, 5.6)
     for x in np.arange(13.86, 19.2, 0.3):
@@ -1519,7 +1500,7 @@ def bed():
             p.line(P([(x + 0.13 * i, 7.58), (x + 0.13 * i, 7.77)]), (214, 150, 40), 2)
     # the quilt
     cols = [(224, 92, 84), (250, 200, 90), (110, 176, 214), (142, 190, 116), (196, 130, 190), (244, 150, 90), (246, 232, 200)]
-    x0, y0, u, v = 12.24, 8.4, 8.52 / 13, 0.64
+    x0, y0, u, v = 12.24, 8.4, 8.52 / 13, 0.45
     for j in range(2):
         for i in range(13):
             c = cols[(i * 3 + j * 5 + (i * j) % 3) % 7]
@@ -1535,9 +1516,9 @@ def bed():
     p.box(X(x0), Y(y0), X(x0 + 8.52), Y(y0 + 2 * v), None)
     p.line(P([(x0, y0 + 0.04), (x0 + 8.5, y0 + 0.04)]), (120, 60, 60), 1)
     # the foot end
-    p.rbox(X(12.12), Y(9.52), X(20.88), Y(9.97), 0.12, wood).rbox(X(12.35), Y(9.58), X(20.65), Y(9.7), 0.05, shade(wood, 1.28), None)
+    p.rbox(X(12.12), Y(9.16), X(20.88), Y(9.56), 0.12, wood).rbox(X(12.35), Y(9.22), X(20.65), Y(9.33), 0.05, shade(wood, 1.28), None)
     for x in (12.24, 20.76):
-        for y in (5.24, 9.68):
+        for y in (5.24, 9.3):
             p.disc(X(x), Y(y), 0.23, dk).disc(X(x - 0.05), Y(y - 0.05), 0.1, shade(wood, 1.3), None)
     return p
 
@@ -1638,14 +1619,14 @@ def the_hop(s, way, late):
     """Joshua 10:13: the sun hasted not to go down. No wonder, with somebody jumping on his bed."""
     p = s.room("the_hop", 3)
     if late:
-        p.drop(p.box(2.0, 5.0, 28.0, 10.0), 5, 8, 0.12, way.all[p.at])                 # (the platform is higher than the floor)
-        p.drop(p.box(12.4, 5.3, 20.7, 9.6), 6, 4, 0.25)
+        p.drop(p.box(2.0, 5.0, 28.0, 10.0), 10, 17, 0.20, way.all[p.at])               # (the stage is higher than the floor)
+        p.drop(p.box(12.4, 5.3, 20.7, 9.3), 6, 4, 0.25)
         p.lay(bed(), 11.8, 4.7)
         p.put(bedside(), 10.4, 7.3)
         p.put(rays_on_hangers(), 24.3, 7.15)
-        p.put(slippers(), 21.65, 9.1)
+        p.put(slippers(), 21.75, 8.68)
         p.put(toys(), 7.0, 7.1)
-        p.put(hurdle(), 24.3, 9.0)
+        p.put(hurdle(), 24.3, 8.6)
         p.put(slate(), 25.4, 1.0)
         return
     # the room, without its ceiling
@@ -1666,14 +1647,21 @@ def the_hop(s, way, late):
             q.poly(star_points(6.5, 6.5, 5, 2, 5), (150, 152, 206) if (i + j) % 4 else (236, 206, 110), None)
             if x < 31.2:
                 p.put(q, x, y)
-    # the platform in its middle: a carpet with all that he has
+    # the stage in its middle, high and with a front of planks: nobody would run onto that. On it a carpet, and all that he has
     c = p.box(2.0, 4.98, 27.98, 10.02)
-    p.fill(c, (70, 56, 120))                                                         # (it is raised: its front below)
-    p.fill(c & (p.y > 9.68) & ((p.x % 0.5) < 0.05), (54, 42, 98))
-    p.fill(p.box(2.0, 4.98, 27.98, 9.68), (104, 86, 164))
-    p.fill(p.box(2.0, 9.62, 27.98, 9.70), (150, 132, 206))
-    p.fill(p.box(2.0, 4.98, 27.98, 5.06) | p.box(2.0, 4.98, 2.08, 9.68) | p.box(27.9, 4.98, 27.98, 9.68), (150, 132, 206))
-    p.rim(p.box(2.45, 5.42, 27.55, 9.3, 0.15), 3, (196, 164, 96))
+    lip, front = (178, 116, 66), (112, 68, 42)
+    p.fill(c, front)
+    p.fill(c & (p.y > 9.5) & (((p.x + 0.35) % 0.86) < 0.05), (74, 44, 30))
+    p.fill(c & (p.y > 9.94), (74, 44, 30))
+    top = p.box(2.0, 4.98, 27.98, 9.52)
+    p.ring(top, 2, (0, 0, 0), ~c)
+    p.fill(top, lip)
+    p.rim(top, 4, shade(lip, 1.4))
+    p.fill(p.box(2.0, 9.43, 27.98, 9.52), shade(lip, 1.4))
+    k = p.box(2.3, 5.28, 27.68, 9.2, 0.06)
+    p.ring(k, 2, shade(lip, 0.6))
+    p.fill(k, (104, 86, 164))
+    p.fill(k & ~shift(k, 5, 9), (84, 68, 142))                                       # (the lip's shadow on it)
     boards(way, p, floor(p, 5, 2), 1, upright=lambda x, y: ((x > 28) & (y > 5) & (y < 10)) | (y < 2) | (y > 13))
 
 
@@ -1819,10 +1807,10 @@ def moon_things(s, p):
             p.drop(p.oval(cx, cy + 0.6, 1.0, 0.4), 4, 6, 0.2)
             p.put(lander(), cx, cy - 0.02)
     p.put(flag(), 91.0, 21.95)
-    p.put(mouse(), 105.6, 34.2)
-    p.drop(p.oval(101.75, 22.35, 0.85), 5, 8, 0.3)
-    p.put(saucer(), 101.75, 22.3)
-    p.put(no_harps(), 99.75, 22.3)
+    p.put(mouse(), 104.5, 34.3)
+    p.drop(p.oval(102.3, 22.95, 1.15, 0.22), 3, 4, 0.3)
+    p.put(parked(), 102.3, 22.15)
+    p.put(sign("NO|PARKING", 15, (252, 252, 252), (206, 44, 44), post=16, pad=7), 99.55, 22.08)
     # one of the men who were here was called like David's trade; he played golf
     p.put(sign("SHEPARD|WAS HERE", 15, (214, 216, 230), INK, post=16, pad=8), 84.9, 33.6)
     q = Fig(40, 64)
@@ -1833,7 +1821,7 @@ def moon_things(s, p):
 
 # ------------------------------------------------------------ the space station
 
-HULL = ((186, 194, 214), (206, 213, 230), (150, 158, 184), (120, 128, 156))
+HULL = ((118, 128, 164), (131, 141, 177), (90, 99, 135), (72, 80, 114))
 
 
 def plates(p, m, seed=1, tones=HULL, size=2.4, line=2):
@@ -1847,7 +1835,7 @@ def plates(p, m, seed=1, tones=HULL, size=2.4, line=2):
     u, v = ((x / size + (np.floor(y / 1.6) % 2) * 0.5) % 1) * size * C, ((y / 1.6) % 1) * 1.6 * C
     p.fill(m & ((u < line) | (v < line)), tones[2])
     p.fill(m & (np.abs(u - 9) < 2) & ((np.abs(v - 10) < 2) | (np.abs(v - 1.6 * C + 9) < 2)), tones[3])
-    p.fill(m & ~shift(m, 0, 7), (232, 236, 246))
+    p.fill(m & ~shift(m, 0, 7), (172, 182, 212))
     p.fill(m & ~shift(m, 0, -9), tones[3])
 
 
@@ -1984,9 +1972,6 @@ def golden_ladder(h, w=1.0):
 def jacob(k=1.0):
     """Asleep on a stone, and what a dream."""
     p = Fig(210, 120, k)
-    g = (112, 98, 132)
-    p.poly([(16, 70), (40, 54), (130, 50), (186, 62), (194, 76), (160, 94), (130, 114), (94, 100), (50, 96)], g)
-    p.poly([(16, 70), (40, 54), (130, 50), (186, 62), (194, 76), (150, 80), (70, 82)], (126, 170, 104))
     p.oval(38, 48, 72, 70, (170, 166, 180)).arc(42, 51, 66, 66, 190, 280, (206, 204, 214), 2)
     p.poly([(72, 50), (88, 42), (128, 44), (160, 56), (162, 68), (80, 70)], (206, 84, 70))
     for x in (94, 110, 126, 142):
@@ -2046,7 +2031,7 @@ def jacobs_ladder(s, way, late):
     """Genesis 28:12: and behold the angels of God ascending and descending on it."""
     p = s.room("ladder", 3)
     if late:
-        p.put(jacob(0.98), 6.6, 13.75)
+        p.put(jacob(0.98), 6.35, 13.52)
         p.put(sign("KEEP|RIGHT", 15, (250, 236, 150), INK, post=20, pad=7), 0.92, 5.2)
         p.put(lost_halos(), 29.5, 8.7)
         p.put(prince(0.70), 30.9, 3.55)
@@ -2056,7 +2041,24 @@ def jacobs_ladder(s, way, late):
     for r, c in ((9.0, (30, 27, 74)), (6.6, (44, 38, 98)), (4.4, (72, 58, 128)), (2.7, (122, 96, 150))):
         d = np.hypot(p.x - 19.5, (p.y + 0.6) * 0.9)
         p.a[(d < r) & (p.y > -3)] = c
-    p.lay(golden_ladder(16.2), 1.55, -0.9)
+    # "a ladder set up on the earth": a bit of meadow, with Jacob on it ...
+    top = p.oval(4.95, 13.68, 3.85, 0.40)
+    low = p.poly([(1.1, 13.68), (8.8, 13.68), (8.0, 13.98), (7.1, 14.06), (6.3, 14.34), (5.3, 14.14), (4.4, 14.36), (3.4, 14.08), (2.5, 14.2), (1.7, 13.96)]) & ~top
+    p.ring(top | low, 6, EDGE)
+    p.ring(top | low, 3)
+    p.fill(low, CLIFF[0])
+    p.fill(low & (((p.x * 1.6 + p.y * 2.3) % 1) < 0.3), CLIFF[1])
+    p.fill(top, (112, 170, 104))
+    p.fill(top & ~shift(top, 0, -6), (84, 138, 84))
+    tufts(p, top, 260, 7, (150, 200, 120))
+    p.lay(golden_ladder(12.35), 1.55, 1.3)
+    # ... "and the top of it reached to heaven": there Jonathan can't get any further, and below the ground is the end
+    m = blur(p.box(1.4, 0.95, 3.5, 1.66, 0.3), 4) > 0.5
+    k = puffy(m, 17, 7, 31)
+    p.ring(k, 6, EDGE)
+    p.ring(k, 3)
+    p.fill(k, (150, 160, 208))
+    p.fill(k & ~shift(k, -4, -7), (122, 132, 186))
     for y in (2, 6, 10):                                                            # three rungs where one can stand
         m = blur(p.box(2.72, y - 0.1, 4.12, y + 3.1, 0.3), 5) > 0.5
         k = puffy(m, 20, 7, y)
@@ -2117,12 +2119,12 @@ def airlock(s, way, late):
     """Joshua 10:14, on a space station: never both doors at once."""
     p = s.room("airlock", 3)
     if late:
-        for u, name, open_ in ((23.5, "OUTER", True), (30.5, "INNER", False)):
+        for u, name, open_ in ((22.5, "OUTER", True), (30.5, "INNER", False)):
             for y, d in ((5.0, 1), (9.0, -1)):
                 q = Big(2.2, 1.7)
                 if open_:                            # the leaf of the open door, drawn back into the wall: it will come out again
                     y1 = 1.28 if d > 0 else 0.42
-                    q.rbox(0.82, min(0.85, y1), 1.38, max(0.85, y1), 0.06, (32, 128, 128)).box(0.82, y1 - 0.09, 1.38, y1 + 0.05, (40, 44, 60))
+                    q.rbox(0.82, min(0.85, y1), 1.38, max(0.85, y1), 0.06, (240, 128, 32)).box(0.82, y1 - 0.09, 1.38, y1 + 0.05, (40, 44, 60))
                 for k in (-1, 1):                    # its frame
                     q.rbox(1.1 + 0.62 * k - 0.21, 0.36 if d > 0 else 0.36, 1.1 + 0.62 * k + 0.21, 1.34, 0.06, (88, 98, 136))
                     for v in (0.54, 1.16):
@@ -2131,10 +2133,10 @@ def airlock(s, way, late):
             p.put(sign(name, 14, (250, 250, 244), INK, pad=5), u - 2.05, 5.5)
         p.put(display("SHOOTING GALLERY", 17, 330, (255, 190, 90)), 15.2, 5.5)
         p.lay(canteen(), 1.3, 10.25)
-        p.put(sign("PLEASE CLOSE THE|OUTER DOOR FIRST", 15, (250, 250, 244), INK, pad=8), 21.35, 11.1)
-        p.put(sign("NO RUNNING", 15, (250, 226, 90), INK, pad=7), 21.35, 12.4)                 # (he can't do otherwise)
-        p.put(sign("PUSH", 15, (122, 214, 140), INK, pad=6), 24.6, 10.75)
-        p.put(sign("PULL", 15, (250, 160, 130), INK, pad=6), 24.6, 11.6)
+        p.put(sign("PLEASE CLOSE THE|OUTER DOOR FIRST", 15, (250, 250, 244), INK, pad=8), 20.85, 11.1)
+        p.put(sign("NO RUNNING", 15, (250, 226, 90), INK, pad=7), 20.85, 12.4)                 # (he can't do otherwise)
+        p.put(sign("PUSH", 15, (122, 214, 140), INK, pad=6), 24.1, 10.75)
+        p.put(sign("PULL", 15, (250, 160, 130), INK, pad=6), 24.1, 11.6)
         p.put(sign("DINNER", 15, (250, 236, 150), INK, pad=6), 1.95, 5.0)
         return
     hull = p.box(0.3, 1.72, 30.9, 13.3, 0.6) | p.box(13.8, 12, 19.2, 14.3, 0.2) | p.box(29.5, 1.72, 32.0, 6.0, 0.5) | p.box(28, 5.2, 33, 9.8, 0.2)
@@ -2156,10 +2158,10 @@ def airlock(s, way, late):
         x, y = p.x, p.y
         g = m & (y > 2) & (y < 5) & (x > 4) & (x < 30)
         for yy in (3.0, 4.0):
-            a[g & (np.abs(y - yy) < 0.035) & ((x % 0.8) < 0.45)] = (236, 120, 80)
-        a[g & (np.abs(y - 3.5) < 0.05) & ((x % 1.2) < 0.7)] = (250, 196, 90)
+            a[g & (np.abs(y - yy) < 0.035) & ((x % 0.8) < 0.45)] = (150, 160, 190)          # (not in the gong's own colour: that is the line's)
+        a[g & (np.abs(y - 3.5) < 0.05) & ((x % 1.2) < 0.7)] = (128, 140, 178)
         # the thresholds of the two doors, with the rails that they run in
-        for u in (23.5, 30.5):
+        for u in (22.5, 30.5):
             t = m & (np.abs(x - u) < 0.78) & (y > 6) & (y < 9)
             a[t] = (188, 196, 216)
             a[t & (np.abs(np.abs(x - u) - 0.74) < 0.045)] = (90, 98, 130)
@@ -2168,11 +2170,11 @@ def airlock(s, way, late):
         a[sill] = (150, 158, 184)
         a[sill & (np.abs(y - 14.79) < 0.035)] = (90, 98, 130)
         a[sill & ((x * 4) % 1 < 0.2) & (y > 14.84)] = (120, 128, 156)
-        lock = m & (x > 24.3) & (x < 29.7) & (y > 6)
+        lock = m & (x > 23.3) & (x < 29.7) & (y > 6)
         a[lock] = a[lock] * 0.55 + np.array((250, 226, 150), np.float32) * 0.45
         im = Pic(p.w, p.h)
-        letters(im, "AIRLOCK", *p.px(27, 7.5), 30, (255, 255, 255), 8)
-        a[lock & (np.asarray(im.im)[..., 3] > 0)] = (216, 204, 160)
+        letters(im, "AIRLOCK", *p.px(26.5, 7.5), 32, (255, 255, 255), 8)
+        a[lock & (np.asarray(im.im)[..., 3] > 0)] = (146, 126, 78)
 
     deck(way, p, floor(p, 4, 2), late=(gallery,))
 
@@ -2317,11 +2319,19 @@ def samuel():
 
 
 def ruth():
-    p = person((206, 92, 120), "cloth", (250, 222, 150), left=(4, 10), right=(-4, 12))
+    """David's great-grandmother, straight from the field, with what she has gleaned (Ruth 2:17)."""
+    p = Fig(116, 110)
+    p.put(person((206, 92, 120), "cloth", (112, 160, 206), left=(-8, 16), right=(15, 4), belt=(250, 222, 150)), 46, 56)
+    p.pie(33, 24, 59, 50, 200, 340, (110, 66, 42), None)                          # (her hair under the cloth)
+    p.line([(32, 31), (60, 31)], (70, 112, 160), 4)
+    # a sheaf on her arm
     for i in range(7):
-        x = 34 + 4 * i
-        p.line([(46, 62), (x, 34)], (214, 164, 60), 3).oval(x - 3, 26, x + 3, 40, (250, 206, 90))
-    return p.box(38, 58, 54, 64, (178, 60, 60))
+        x = 74 + 5 * i
+        p.line([(80 + 1.4 * i, 72), (x, 34 + abs(i - 3) * 2)], BLACK, 4).line([(80 + 1.4 * i, 72), (x, 34 + abs(i - 3) * 2)], (222, 172, 70), 2)
+        p.oval(x - 3.5, 18 + abs(i - 3) * 2, x + 3.5, 38 + abs(i - 3) * 2, (250, 206, 90))
+    p.poly([(77, 72), (92, 72), (97, 92), (72, 92)], (222, 172, 70)).line([(82, 76), (80, 90)], (176, 122, 40), 1).line([(88, 76), (89, 90)], (176, 122, 40), 1)
+    p.box(76, 66, 93, 73, (178, 60, 60)).disc(74, 66, 4.5, SKIN)
+    return p
 
 
 def noah():
@@ -2534,7 +2544,10 @@ def forecourt(s, way, late):
         for x in (11.5,):                                                            # the rocks that turn him
             for y in (3.5, 11.5):
                 q = Big(1.3, 1.5)
-                q.rbox(0.15, 0.2, 1.15, 1.35, 0.12, (176, 150, 196)).rbox(0.15, 0.1, 1.15, 0.98, 0.12, (214, 192, 232)).poly(star_points(0.65, 0.54, 0.32, 0.13, 4), GOLD)
+                q.rbox(0.15, 0.2, 1.15, 1.35, 0.12, (164, 138, 186)).rbox(0.15, 0.1, 1.15, 0.98, 0.12, (204, 182, 224))
+                for x0 in (0.33, 0.49, 0.65, 0.81, 0.97):                                          # (fluted: a pillar, and nothing to press)
+                    q.line([(x0, 1.03), (x0, 1.31)], (138, 112, 162), 2)
+                q.line([(0.25, 0.2), (1.05, 0.2)], (226, 208, 242), 4)
                 p.put(q, x, y - 0.02)
         for x in (14.6, 16.3, 18.0, 19.7, 25.5, 27.2):
             p.put(gold_lion(0.60, x > 23), x, 2.46)
@@ -2622,8 +2635,9 @@ def before_the_throne(s, way, late):
     cx, cy, rx, ry = zone_sky.THRONE
     if late:
         p.put(throne(1.3), cx + 0.5, 6.5)
-        p.put(gold_lion(0.96), cx - 2.95, 7.12)
-        p.put(gold_lion(0.96, True), cx + 3.95, 7.12)
+        for x, left in ((cx - 2.5, False), (cx + 3.5, True)):                         # (each on a cell of its own)
+            p.drop(p.oval(x, 7.8, 0.62, 0.14), 4, 5, 0.25)
+            p.put(gold_lion(0.96, left), x, 7.12)
         p.put(awake(0.74), 236.3, 2.75)
         p.put(moon_man(0.9, True), 232.0, 1.75)
         # and all whom he has met up here, but for one who would rather be alone
@@ -2847,8 +2861,28 @@ HARP = dict(body=[(0.2, 0.0), (0.9, 0.1), (1.8, 1.0), (2.8, 0.5), (3.9, 0.9), (4
             strings=[((1.0, 0.9), (1.0, 4.4)), ((1.6, 1.4), (1.6, 3.7)), ((2.2, 1.3), (2.2, 3.0)), ((2.8, 1.1), (2.8, 2.3))])
 
 
-def constellation(s, fig, x, y, k=1.0):
-    """A figure hardly brighter than the night, and the stars that made somebody think of it."""
+def star_changer():
+    """"He made the stars also" (Genesis 1:16), and now and then one of them burns out. (He has wings, but there are rules.) In cells; his hand is at 0.95, 1.05."""
+    p = Big(4.0, 4.6)
+    wood = (214, 160, 92)
+    p.put(fluff(172, 50, 5, MOONLIT), 2.1, 4.02)
+    # a pair of steps
+    for a, b in (((1.72, 2.2), (2.12, 3.85)), ((1.42, 2.2), (0.98, 3.85))):
+        p.rope([a, b], shade(wood, 0.8 if a[0] > 1.5 else 1.0), 5)
+    for t in (0.3, 0.56, 0.82):
+        p.rope([(1.42 - 0.44 * t, 2.2 + 1.65 * t), (1.70 + 0.40 * t, 2.2 + 1.65 * t)], shade(wood, 1.15), 4)
+    p.put(person((255, 246, 214), "hair", (206, 150, 70), wings=True, halo=True, left=(-10, -20), right=(12, 10), eyes="up", mouth="o"), 1.39, 1.51)
+    # the old one, burnt out
+    p.poly(star_points(2.02, 1.72, 0.24, 0.1, 5, 0.3), (120, 120, 148))
+    # and the box with the new ones
+    for x, y, u in ((2.62, 3.05, 0.1), (3.0, 2.98, 0.6), (3.32, 3.08, 0.3)):
+        p.poly(star_points(x, y, 0.26, 0.11, 5, u), (255, 226, 110))
+    p.box(2.22, 3.08, 3.84, 3.80, (206, 150, 84)).box(2.22, 3.08, 3.84, 3.2, (232, 182, 114))
+    return p.write("STARS", 3.03, 3.52, 14, (84, 48, 26), 3)
+
+
+def constellation(s, fig, x, y, k=1.0, but=None):
+    """A figure hardly brighter than the night, and the stars that made somebody think of it ([but] one of them: that is a sprite)."""
     p = Big(5 * k, 6.2 * k)
     q = lambda v: ((v[0] + 0.4) * k, (v[1] + 0.4) * k)
     p.poly([q(v) for v in fig["body"]], (42, 42, 104), None)
@@ -2857,6 +2891,8 @@ def constellation(s, fig, x, y, k=1.0):
     for a, b in fig["lines"]:
         p.line([q(fig["stars"][a]), q(fig["stars"][b])], (112, 122, 190), 2)
     for i, v in enumerate(fig["stars"]):
+        if i == but:
+            continue
         u, w = q(v)
         r = 0.27 if i % 3 == 0 else 0.21
         p.disc(u, w, r * 0.6, (66, 68, 138), None).poly(star_points(u, w, r, r * 0.3), (255, 250, 220), None)
@@ -2879,8 +2915,11 @@ def links(s, way, late):
     """What stands beside the ways."""
     if s.wants(4, 40) and not late:
         day(s)
-    if s.wants(88, 98) and not late:
-        constellation(s, HARP, 91.4, 0.3, 0.92)
+    if s.wants(88, 99):
+        if late:
+            s.on(88, 0, 99, 7).lay(star_changer(), 93.72, 1.22)
+        else:
+            constellation(s, HARP, 91.2, 0.95, 0.8, 2)
     if s.wants(70, 84):
         if late:
             p = s.on(67, 17, 84, 34)

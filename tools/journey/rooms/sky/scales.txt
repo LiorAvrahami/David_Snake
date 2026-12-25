@@ -16,8 +16,8 @@ grid:
 II..............#####.........gOO
 II..............#####.........gOO
 II............................###
-###.....r........S............###
-###h..........................###
+###.h...r........S............###
+###...........................###
 #################################
 #################################
 legend:
@@ -31,6 +31,8 @@ b plate blue
 g gate red+blue any
 
 about:
+**Changed after a stranger had played it.** The harp lies at (4,11), not in the very corner, (3,12): there half of it lay on the hall's golden edge, gold on gold.
+
 **Changed after a test.** The blue plate on the floor is two cells long, (8,5..6), up to the wall: whoever pushes the sheep up one cell too far still has it on the plate. (Before, it then stood
 at the wall, where nobody can push it back, and he had to wait until it had walked home: in one run in eight the test player failed at this four times over. In this room alone, 16 runs: median 46 s before, 11 s now.)
 The riddle is the same: 60 steps, nothing more can be done without, no hopeless states.

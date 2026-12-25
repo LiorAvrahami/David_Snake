@@ -393,27 +393,30 @@ def balloon(a, b, band, rider=None):
     return p
 
 
-def goose(f, c=(236, 238, 244), tip=(120, 124, 140)):
-    """From above, flying to the right; [f] 0..3 is the beat of its wings."""
-    p = Pic(40, 44)
-    s = [18, 14, 9, 14][f]
-    back = [0, 3, 6, 3][f]
-    for k in (-1, 1):
-        p.poly([(24, 21 + 2 * k), (22 - back, 21 + s * k), (17 - back, 21 + s * k), (14, 21 + 2 * k)], c)
-        p.poly([(22 - back, 21 + s * k), (17 - back, 21 + s * k), (17 - back * 0.6, 21 + (s - 5) * k), (22 - back * 0.6, 21 + (s - 5) * k)], tip)
-    p.oval(8, 17, 29, 25, c)
-    p.poly([(8, 21), (2, 17), (2, 25)], tip)
-    p.oval(27, 18, 35, 24, c)
-    p.poly([(34, 20), (39, 21), (34, 22)], (244, 160, 40))
-    p.dot(31, 20, BLACK).dot(31, 22, BLACK)
+def stork(f, bundle=False):
+    """From the side, flying to the right, neck and legs stretched out; [f] 0..3 is the beat of its wings. One of them has work to do."""
+    p = Fig(78, 60)
+    white, black, red = (252, 252, 254), (52, 50, 64), (232, 84, 52)
+    y = 32
+    tip = (y - 27, y - 14, y + 20, y - 14)[f]
+    p.line([(20, y + 3), (2, y + 7)], BLACK, 4).line([(20, y + 3), (3, y + 7)], red, 2)                                   # legs
+    p.poly([(34, y - 3), (27, tip + 5), (37, tip + 3), (46, y - 2)], shade(white, 0.86))                                  # the far wing
+    p.poly([(22, y - 4), (10, y), (22, y + 5)], black)
+    p.rope([(46, y), (56, y - 5)], white, 5).oval(16, y - 7, 50, y + 8, white).line([(45, y - 1), (55, y - 5)], white, 5)
+    p.poly([(60, y - 9), (77, y - 5), (60, y - 3)], red).disc(58, y - 6, 5, white).disc(60, y - 7, 1.4, BLACK, None)
+    # the near wing, with its black feathers
+    q = [(26, y), (14, tip + 6), (22, tip), (44, y - 1)]
+    p.poly(q, white).poly([(26 + (14 - 26) * 0.5, y + (tip + 6 - y) * 0.5), (14, tip + 6), (22, tip), (44 + (22 - 44) * 0.5, y - 1 + (tip - y + 1) * 0.5)], black)
+    if bundle:
+        p.line([(74, y - 5), (70, y + 4)], BLACK, 1).poly([(62, y + 6), (72, y + 1), (78, y + 8), (76, y + 18), (66, y + 20), (60, y + 14)], (250, 220, 226)).disc(69, y + 11, 3.4, SKIN)
     return p
 
 
 def flock(f):
-    """Five geese on their way, in a wedge."""
-    p = Pic(150, 150)
-    for i, (x, y) in enumerate(((108, 53), (72, 28), (72, 78), (36, 3), (36, 103))):
-        p.paste(goose((f + i) % 4), x, y)
+    """Yea, the stork in the heaven knoweth her appointed times (Jeremiah 8:7): in spring and in autumn they all come through here."""
+    p = Pic(186, 176)
+    for i, (x, y) in enumerate(((104, 58), (52, 30), (54, 88), (2, 0), (4, 116))):
+        p.paste(stork((f + i) % 4, i == 0), x, y)
     return p
 
 
@@ -634,11 +637,12 @@ def hail(f):
 
 
 def firework(c, f):
-    """It opens, hangs and falls in five pictures."""
+    """It goes up, opens, hangs and falls in five pictures."""
     p = Pic(150, 150)
     m = 74
-    if f == 0:
-        p.disc(m, m, 7, (255, 255, 255), None).disc(m, m, 11, (*c, 120), None)
+    if f == 0:                                       # (a spark with a tail: eight of them once stood there as pale dots)
+        p.line([(m, 146), (m, m + 12)], shade(c, 0.62), 3).line([(m, 118), (m, m + 6)], shade(c, 1.5), 4)
+        p.poly(star_points(m, m, 15, 5, 4), (255, 255, 255), None).poly(star_points(m, m, 11, 5, 4, math.pi / 4), c, None)
         return p
     r0, r1 = [(0, 0), (10, 34), (26, 56), (46, 68), (60, 71)][f]
     fall = [0, 0, 0, 3, 8][f]
@@ -651,6 +655,29 @@ def firework(c, f):
         if f < 4:
             p.line([(x0, y0), (x1, y1)], col, 4 if f < 3 else 3)
         p.disc(x1, y1, 4 if f < 3 else 2, (255, 255, 255) if f < 3 else col, None)
+    return p
+
+
+CONFETTI = 10                   # so many pictures, then it begins again
+
+
+def confetti(f):
+    """Paper in all colours comes down, tumbling: 3 x 5 cells of it. After a round every row of bits is where the next one was, and one such picture
+    goes on in the one below it."""
+    w, h = 144, 240
+    p = Pic(w, h)
+    rng = np.random.default_rng(17)
+    cols = [(236, 66, 62), (252, 208, 60), (84, 196, 96), (76, 150, 246), (250, 140, 190), (252, 252, 252), (248, 146, 50), (176, 104, 226)]
+    t = f / CONFETTI
+    for j in range(13):
+        far = (80, 120, 60, 120, 80)[j % 5]          # so deep it falls in a round
+        x0, y0, u, big = 9 + j * 10.5, rng.random() * far, rng.random(), 5.2 if far == 120 else 4.4
+        for i in range(-1, h // far + 1):
+            x, y = x0 + 5 * math.sin(2 * math.pi * (t + u)), y0 + (i + t) * far
+            a, flat = 0.6 * math.sin(2 * math.pi * (t + u * 3)) + j, 0.22 + 0.78 * abs(math.cos(math.pi * (t + u * 2)))      # it turns over once
+            c, s_ = math.cos(a), math.sin(a)
+            q = [(x + big * k * c - 3.4 * flat * l * s_, y + big * k * s_ + 3.4 * flat * l * c) for k, l in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            p.poly(q, cols[j % 8] if flat > 0.5 else shade(cols[j % 8], 0.8), (30, 24, 60))
     return p
 
 
@@ -701,14 +728,31 @@ def wide_awake():
         p.disc(m + 47 * d, n + 1, 14, face, None)
         p.disc(m + 50 * d, n + 22, 14, (252, 156, 96)).arc(m + 50 * d - 10, n + 11, m + 50 * d + 4, n + 25, 190, 280, (255, 206, 160), 2)      # his cheeks, full of air
         p.disc(x, n - 5, 11, WHITE).disc(x - 3.5 * d, n - 2, 5, BLACK).disc(x - 3.5 * d - 1.5, n - 4, 1.6, WHITE, None)
-    p.disc(m, n + 40, 11, face, None).line([(m - 7, n + 41), (m - 2, n + 38), (m + 3, n + 42), (m + 7, n + 39)], (150, 60, 50), 3)
+    p.disc(m, n + 40, 12, face, None)                # (his open mouth is shut; where it would be are the rays of the sun that he is)
     return p
 
 
-def pan(color, down):
-    """One of the great balance's pans, on its chains: it hangs from the middle of the picture. [down]: something weighs on it, and its gem burns."""
-    p = Fig(190, 176)
+def pan(color, down, just=None):
+    """One of the great balance's pans, on its chains: it hangs from the middle of the picture. [down]: something weighs on it, and its gem burns.
+    [just] (0, 1): both do, and they shine for joy: a glow so large that it covers the pan as it hung before."""
+    p = Fig(230, 230) if just is not None else Fig(190, 176)
     m, y = 95, 138 if down else 106
+    if just is not None:
+        m, y = 115, 165
+        for more, c in ((0, (255, 206, 70)), (-7, (255, 240, 170))):                  # a burst with 18 points, long and short ones by turns
+            q = []
+            for i in range(36):
+                a = i * math.pi / 18
+                k = 0 if i % 2 else (17 if i % 4 == 2 * just else 11)
+                q.append((m + math.cos(a) * (99 + k + more), 145 + math.sin(a) * (53 + (k if math.sin(a) < 0.3 else k * 0.25) + more)))
+            p.poly(q, c, BLACK if not more else None)
+        for x in (m - 77, m, m + 77):
+            p.line([(m, 115), (x, y)], BLACK, 4).line([(m, 115), (x, y)], (232, 176, 60), 2)
+        p.pie(m - 83, y - 30, m + 83, y + 30, 0, 180, GOLD)
+        p.arc(m - 77, y - 24, m + 77, y + 25, 20, 90, (196, 140, 36), 6)
+        p.oval(m - 83, y - 9, m + 83, y + 9, (255, 240, 170))
+        p.poly(star_points(m, y + 13, 30, 10, 8, 0.2 * just), (255, 255, 240))
+        return p.poly([(m, y + 1), (m + 12, y + 13), (m, y + 25), (m - 12, y + 13)], shade(color, 1.3))
     for x in (18, m, 172):
         p.line([(m, 88), (x, y)], BLACK, 4).line([(m, 88), (x, y)], (255, 236, 150), 2)
     p.pie(12, y - 30, 178, y + 30, 0, 180, GOLD)
@@ -719,10 +763,24 @@ def pan(color, down):
     return p.poly([(m, y + 5), (m + 10, y + 15), (m, y + 25), (m - 10, y + 15)], shade(color, 1.35) if down else shade(color, 0.55))
 
 
+def ding(f):
+    """Both pans hang level: the star on top of the balance shines."""
+    p = Pic(130, 130)
+    for i in range(10):
+        a = i * math.pi / 5 + (0.314 if f else 0)
+        r0, r1 = 35, (58 if i % 2 == f else 48)
+        q = [(65 + math.cos(a) * r, 65 + math.sin(a) * r) for r in (r0, r1)]
+        p.line(q, BLACK, 8).line(q, (255, 236, 130), 5)
+    return p
+
+
 def writing(text, h, ink=(52, 60, 110)):
-    """What stands on the wall."""
-    p = Pic(int(wide(text, h)) + 12, h + 12)
-    return letters(p, text, p.w / 2, p.h / 2, h, ink)
+    """What stands on the wall (several lines: "A|B")."""
+    rows = text.split("|")
+    p = Pic(int(max(wide(r, h) for r in rows)) + 12, int(len(rows) * h * 1.55 - 0.55 * h) + 12)
+    for i, r in enumerate(rows):
+        letters(p, r, p.w / 2, 6 + h / 2 + i * h * 1.55, h, ink)
+    return p
 
 
 def writing_hand(f):
@@ -1022,7 +1080,7 @@ def sprites():
     s["sky_balloon_a"] = balloon((226, 58, 52), (252, 214, 70), (52, 92, 170))
     s["sky_balloon_b"] = balloon((60, 130, 220), (246, 248, 252), (224, 60, 60), "sheep")
     for f in range(4):
-        s[f"sky_geese{f}"] = flock(f)
+        s[f"sky_storks{f}"] = flock(f)
         s[f"sky_dove{f}"] = dove(f)
     for f in range(2):
         s[f"sky_kite{f}"] = kite(f)
@@ -1034,10 +1092,13 @@ def sprites():
     # the scales
     for k, c in (("blue", (47, 107, 224)), ("red", (224, 60, 49))):
         s[f"sky_pan_{k}_up"], s[f"sky_pan_{k}_down"] = pan(c, False), pan(c, True)
-    s["sky_tekel"], s["sky_just"] = writing("TEKEL", 30), writing("A JUST WEIGHT", 19)
+        for f in range(2):
+            s[f"sky_pan_{k}_just{f}"] = pan(c, True, f)
+    s["sky_tekel"], s["sky_just"] = writing("TEKEL", 30), writing("A JUST|WEIGHT", 25)
     for f in range(2):
         s[f"sky_hand{f}"] = writing_hand(f)
         s[f"sky_king{f}"] = belshazzar(f)
+        s[f"sky_ding{f}"] = ding(f)
         # the field by night, and the sun's bed
         s[f"sky_lad{f}"] = lad(f)
         s[f"sky_lantern{f}"] = lantern(f)
@@ -1080,13 +1141,18 @@ def sprites():
         s[f"sky_alien{f}"] = alien(f)
     for f in range(5):
         s[f"sky_hop{f}"] = hopping(f)
-        for k, c in (("r", (250, 90, 90)), ("g", (120, 230, 130)), ("y", (255, 214, 80)), ("b", (110, 180, 255))):
-            s[f"sky_fw{k}{f}"] = firework(c, f)
     s["sky_rock0"], s["sky_rock1"] = little_rock(1), little_rock(2)
     # away in between: an empty picture for all these frames (it is in the atlas only once)
-    for name, n, frames in (("sky_meteor", 4, 41), *((f"sky_fw{k}", 5, 12) for k in "rgyb")):
-        for f in range(n, frames):
-            s[f"{name}{f}"] = Pic(2, 2)
+    for f in range(4, 41):
+        s[f"sky_meteor{f}"] = Pic(2, 2)
+    # fireworks: what a colour switches on begins with its first picture, so of each there are three that begin at another one. They don't all go off at once
+    for k, c, some in (("r", (250, 90, 90), "ab"), ("g", (120, 230, 130), "ab"), ("y", (255, 214, 80), "abc"), ("b", (110, 180, 255), "bc")):
+        q = [firework(c, f) if f < 5 else Pic(2, 2) for f in range(12)]
+        for i in some:
+            for f in range(12):
+                s[f"sky_fw{k}{i}{f}"] = q[(f + 4 * "abc".index(i)) % 12]
+    for f in range(CONFETTI):
+        s[f"sky_confetti{f}"] = confetti(f)
     # as images: a Pic made here is not the one "python3 sprites.py" knows
     return {k: v if isinstance(v, Image.Image) else v.im for k, v in s.items()}
 

@@ -1,7 +1,7 @@
 room: ladder
-title: Angels ascending and descending
+title: Jacob's ladder
 from: Genesis 28:12
-he: מלאכים עולים ויורדים
+he: סולם יעקב
 he-from: בראשית כ"ח 12
 spears: 0
 grid:
@@ -28,6 +28,8 @@ p plate red
 g gate red
 
 about:
+**Title** (after a stranger had played it): "Angels ascending and descending" was so long that it lay on the gate and the way out while the room waited. The place it is told at stays the same.
+
 **Changed for the world (sky).** The gate stands at (17,2..3), not at the corridor's far end, (27,2..3): once the riddle is understood the way is no longer than it must be. Behind it the way out goes up, (18..20,0..1): at the top of Jacob's ladder stands the gate of heaven (the airlock), door to door. (Below, the old places.)
 
 **Idea.** Jonathan stands on the top rung of a ladder with three rungs; the middle one is the red plate for the door at the top right. First try: a lap

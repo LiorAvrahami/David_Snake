@@ -8,15 +8,15 @@ grid:
 #################################
 #################################
 ###.###################1#########
-###.#......#..................tOO
-###.#.......s.................tOO
+###.#.P....#..................tOO
+###.#.P.....s.................tOO
 ###.#.P.......................tOO
 ###.#....~~~~~~~...####G#########
 ###J#....~~~~~~~...##############
 #####....~~~~~~~...##############
 II.................##############
-II..........S......##############
-II.........#......h##############
+II..........S....h.##############
+II.........#.......##############
 ############1####################
 #################################
 #################################
@@ -32,6 +32,10 @@ G gong red3 hold=6
 t gate red1+red2+red3
 
 about:
+**Changed after a stranger had played it.** The sheep's plate is three cells long, (6,3..5), up to the wall (as the one in the scales): before, only (6,5) was one, and whoever pushed the sheep
+too far had it stuck behind its plate, with nothing to do but wait until it walked home. Now he can push until it can't go on. (With the plate at the wall only, (6,3), the test player needed half as long again.)
+The harp of the lower hall lies at (17,10), not in the very corner, (18,11), where half of it lay on the golden edge.
+
 **Changed for the world (sky).** One harp less, at (29,5): harps are rare.
 
 **Idea.** The gate to the throne has three gems, for all who have helped him: the **sheep**, the **stone** and **Jonathan**. It stands at the top right, and a broad way leads up to it. Jonathan stands on his plate at the foot of a ladder. **First try:** sheep on its plate (one gem), gong rung with the sling (second gem, 6 s), and up to the gate: there is time enough (18 steps = 3.2 s), but with every step up Jonathan climbs up with him, off his plate. The nearer David gets to the throne, the further the friend is from his place. **Aha:** I must not walk up there at all. The stone has shown it: it flew DOWN into the pit and came out ABOVE, before the gate. Whoever wants to get up to the throne must go down. So one run: the stone ahead, down round the abyss, Jonathan goes down with me and stands, I throw myself into the pit after my stone and fall out of the sky before the open gate.
