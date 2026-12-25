@@ -191,8 +191,13 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     private var tapX = 0f
     private var tapY = 0f
 
-    /** The game waits for a new swipe: what this finger has done so far is none. */
-    private fun afresh() { far = 0f; if (inStroke) { fx = qx / 10f; fy = qy / 10f; told = false } }
+    /** The game waits for a new swipe: what this finger has done so far is none, nor does the reader keep any of it. A finger that
+     *  still lies on the glass begins anew from where it is. */
+    private fun afresh() {
+        far = 0f
+        recognizer = LearnedRecognizer(reading = Reading())
+        if (inStroke) { fx = qx / 10f; fy = qy / 10f; told = false; recognizer.down(lastT, fx, fy) }
+    }
 
     private fun q(v: Float) = kotlin.math.floor(v * 10 + 0.5f).toInt()
 

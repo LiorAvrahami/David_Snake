@@ -22,8 +22,8 @@ private fun css(c: Int): String {
 
 /** Canvas and images come as plain JavaScript objects, so no DOM library is needed. */
 private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
-                        /** A picture of the scenery: its address, or a promise of the file, a Blob. */
-                        val picture: (String) -> dynamic) : Gfx {
+                        /** A picture of the scenery: its address, or a promise of the file, a Blob; or a new copy of it. */
+                        val picture: (String, Boolean) -> dynamic) : Gfx {
     private val place = HashMap<String, DoubleArray>()
     private val slices = HashMap<Int, dynamic>()
     lateinit var sliceName: (Int) -> String?
@@ -54,22 +54,25 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
         c.drawImage(atlas, p[0], p[1], p[2], p[3], x - p[2] / 2, y - p[3] / 2, p[2], p[3])
     }
 
+    private val spoilt = HashSet<String>()
+
     private fun load(i: Int): dynamic {
         if (i in slices) return slices[i]
         val name = sliceName(i) ?: return null
-        val from = picture(name)
+        val from = picture(name, spoilt.remove(name))
         val im = js("new Image()")
         slices[i] = im
-        // keep() asks for it once more, and for a new copy: this one may have come damaged
-        val again = { js("setTimeout")({ if (slices[i] === im) { val p = picture.asDynamic(); if (p.forget != undefined) p.forget(name); slices.remove(i) } }, 1000) }
+        val again = { js("setTimeout")({ if (slices[i] === im) slices.remove(i) }, 1000) }          // keep() asks for it once more
+        // what came but cannot be unpacked came damaged: the browser's own copy of it is no good either
+        val bad = { spoilt.add(name); again() }
         val put = { b: dynamic -> if (slices[i] === im) slices[i] = b else b.close() }
         if (from !is String && bitmaps) {
             // only a blob is unpacked beside the game: of an image, createImageBitmap would do it right here
-            from.then({ b: dynamic -> js("createImageBitmap")(b) }).then(put, again)
+            from.then({ b: dynamic -> js("createImageBitmap")(b).then(put, bad) }, again)
             return im
         }
-        im.onerror = again
-        if (bitmaps) im.onload = { js("createImageBitmap")(im).then(put, again) }
+        im.onerror = bad
+        if (bitmaps) im.onload = { js("createImageBitmap")(im).then(put, bad) }
         if (from is String) im.src = from else from.then({ b: dynamic -> im.src = js("URL").createObjectURL(b); null }, again)
         return im
     }
@@ -139,7 +142,7 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
 
 /** Plays the [nth] run of a log again (film.js): the picture at any tick. */
 @JsExport
-class Show(private val canvas: dynamic, atlas: dynamic, places: String, private val zones: Array<String>, picture: (String) -> dynamic,
+class Show(private val canvas: dynamic, atlas: dynamic, places: String, private val zones: Array<String>, picture: (String, Boolean) -> dynamic,
            private val log: String, private val nth: Int) {
     private val replay = Replay(zones.toList(), log.split('\n'), nth)
     private val game = replay.game
@@ -196,7 +199,7 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
 /** One run, as index.html sees it. */
 @JsExport
 class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Array<String>,
-          picture: (String) -> dynamic, seed: Int, /** see JourneySession.Start.of */ from: String, how: String, version: String, wall: String, hebrew: Boolean) {
+          picture: (String, Boolean) -> dynamic, seed: Int, /** see JourneySession.Start.of */ from: String, how: String, version: String, wall: String, hebrew: Boolean) {
     private val lines = ArrayList<String>()
     private val run = JourneySession(zones.toList(), seed, JourneySession.Start.of(from), Settings.of(how), version, wall) { lines.add(it) }
     private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, picture).also {

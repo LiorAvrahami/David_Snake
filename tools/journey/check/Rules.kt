@@ -48,7 +48,7 @@ private fun expect(name: String, want: Any?, got: Any?) {
 
 fun rulesCheck(): Boolean {
     steps(); turns(); tail(); walls(); score(); falls(); gates(); countdowns(); bridges(); plates(); sheep(); targets(); portals(); sea(); lamps(); stars(); spears()
-    slings(); twins(); suns(); jericho(); rooms(); zones(); views(); replays(); reviewed()
+    slings(); twins(); suns(); jericho(); rooms(); zones(); views(); replays(); reviewed(); fingers()
     println("rules: $passed passed, $failed failed")
     return failed == 0
 }
@@ -888,4 +888,51 @@ private fun reviewed() {
         }
         expect("game over is told, whatever he was doing", "", hit)
     }
+}
+
+/** What a finger does at the door of a new room, while he lies there after a fall, and before a pause, is not meant for what comes after. */
+private fun fingers() {
+    val zone = "name: a\ntitle: a|a\nsize: 60 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y in 1..16) ".".repeat(60) else " ".repeat(60) }.joinToString("\n") +
+        "\nthings:\nstart 2 8 R\nlamp 2 8 R\nroom r 12 1 44 15 12 8 R 44 8\ncrown 59 16\n"
+    class Hand(how: String = "spears=0 wall=3") {
+        val lines = ArrayList<String>()
+        val s = JourneySession(listOf(zone), 1, JourneySession.Start(0, 3, 20), Settings.of(how), "test", "now") { lines.add(it) }
+        val g get() = s.game
+        private var t = 1000L; private var x = 600f; private var y = 200f
+        init { s.turn(RIGHT, "key") }
+        fun wait(ms: Int): Hand { repeat(ms / 16) { t += 16; s.frame(16.0) {} }; return this }
+        fun door(): Hand { while (!g.looking) wait(16); return this }
+        fun down(): Hand { x = 600f; y = 200f; s.down(t, x, y); return this }
+        fun drag(d: Int, frames: Boolean = true): Hand {           // 70 dp in 96 ms
+            val x0 = x; val y0 = y
+            for (i in 1..12) { t += 8; x = x0 + dx(d) * 70f * i / 12; y = y0 + dy(d) * 70f * i / 12; s.move(t, x, y); if (frames && i % 2 == 0) s.frame(16.0) {} }
+            return this
+        }
+        fun up(): Hand { s.up(t, x, y); return this }
+        fun turns() = lines.count { "\"turn\"" in it }
+    }
+    expect("a swipe right behind the door of a new room is not heard, and sets him off no later either", "true true true true",
+        (0..3).joinToString(" ") { d -> Hand().door().wait(80).down().drag(d).up().wait(2500).g.let { "${it.looking && it.ox == 12}" } })
+    expect("... and two of them are no double tap", 0, Hand().door().down().drag(UP).up().wait(96).down().drag(UP).up().wait(300).s.marks)
+    expect("... nor when the finger is lifted much later", "true true true true",
+        (0..3).joinToString(" ") { d -> Hand().door().wait(80).down().drag(d).wait(1000).up().wait(1000).g.let { "${it.looking}" } })
+    expect("... and a finger that is never lifted steers him with its next swipe, not with that one", "false 8 ${RIGHT}",
+        Hand().door().wait(80).down().drag(UP).wait(1000).drag(RIGHT).wait(700).g.let { "${it.looking} ${it.oy} ${it.dir}" })
+    // one row leads to the door: a turn asked for just before it could not be made there
+    val row = zone.replace(".".repeat(60) + "\n", " ".repeat(13) + ".".repeat(47) + "\n").split('\n').mapIndexed { i, l -> if (i == 5 + 8) ".".repeat(60) else l }.joinToString("\n")
+    val w = JourneySession(listOf(row), 1, JourneySession.Start(0, 3, 20), Settings.of("spears=0 wall=3"), "test", "now") {}
+    w.turn(RIGHT, "key"); while (w.game.ticks < 10 * JourneyGame.STEP - 30) w.frame(16.0) {}
+    w.turn(DOWN, "key"); while (!w.game.looking) w.frame(16.0) {}
+    repeat(60) { w.frame(16.0) {} }; w.turn(RIGHT, "key"); repeat(60) { w.frame(16.0) {} }
+    expect("a turn that still waited at the door is forgotten there", "8 true", "${w.game.oy} ${w.game.ox > 14}")
+    expect("a swipe half a second behind it is heard", "${UP} ${RIGHT} ${DOWN}", listOf(UP, RIGHT, DOWN).joinToString(" ") { d -> Hand().door().wait(560).down().drag(d).up().wait(100).g.let { "${if (it.looking) -1 else it.dir}" } })
+    val f = Hand("spears=0 wall=2 grace=0"); f.s.turn(UP, "key")
+    while (f.g.state != JourneyGame.State.FALLEN) f.wait(16)
+    f.wait(300).down().drag(UP).wait(1500)
+    expect("what the finger did while he lay there does not steer him when he is up again", "WAIT 2,8 true 8", "${f.g.state} ${f.g.ox},${f.g.oy} " + f.drag(RIGHT).wait(300).g.let { "${it.ox > 2} ${it.oy}" })
+    val p = Hand("spears=0 wall=3 look=0").wait(300); val n = p.turns()
+    for (d in listOf(DOWN, UP, LEFT)) p.down().drag(d, false).up()        // the picture stands still: scenery is on its way
+    p.down().drag(DOWN, false); p.s.up(0, 0f, 0f, true); p.s.forget()     // ... and then the game is paused
+    expect("swipes from before a pause are not made after it", 0, p.wait(500).turns() - n)
+    expect("... the next one is", DOWN, p.down().drag(DOWN).up().wait(100).g.dir)
 }

@@ -584,7 +584,7 @@ async function places(b) {
   await g.p.keyboard.press('Space'); await g.p.click('#more button:has-text("Jump to a room")'); await g.p.click('#knobs button:has-text("3")'); await g.p.waitForTimeout(300);
   await g.p.keyboard.press('Space');
   expect('... as it does from a room he only tries', [true, false], await g.p.evaluate(() => ['Back to my game', 'New game'].map(t => document.getElementById('more').textContent.includes(t))));
-  await g.p.click('#more button:has-text("Back to my game")'); await g.p.waitForTimeout(300);
+  await g.p.waitForTimeout(400); await g.p.click('#more button:has-text("Back to my game")'); await g.p.waitForTimeout(300);       // (a menu that has just come up hears nothing yet)
   expect('... with all he had', [1, 4, 9], await g.where());
   await g.c.close();
   // the last fall: without notes and without score, into a wall that is deadly
@@ -626,6 +626,17 @@ async function tabs(b) {
   await c.close();
 }
 
+/** A picture that comes damaged is asked for anew, past the browser's own copy of it. */
+async function spoilt(b) {
+  const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); let asked = 0;
+  await p.addInitScript(() => { const f = window.fetch; window.asks = []; window.fetch = (u, o) => { if (String(u).includes('palace_0.png')) window.asks.push(o && o.cache); return f(u, o); }; });
+  await p.route('**/palace_0.png', async r => { asked++; if (asked > 1) return r.continue(); await r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('no picture at all') }); });
+  await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.run && !document.getElementById('play').disabled);
+  const ready = await p.waitForFunction(() => run.ready(), null, { timeout: 8000 }).then(() => true, () => false);
+  expect('a picture that came damaged is fetched once more, past the cache', [true, 2, 'reload'], [ready, asked, await p.evaluate(() => asks[1])]);
+  await c.close();
+}
+
 /** Any world and any room can be tried at once. */
 async function rooms(b) {
   const g = await open(b, 844, 390, true);
@@ -663,7 +674,7 @@ async function sounds(b) {
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const lying = b => settings(b, 915, 412), standing = b => settings(b, 412, 915), small = b => settings(b, 740, 300), bars = b => settings(b, 360, 640);
-  await Promise.all([phone, upright, desk, odd, again, places, tabs, rooms, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, odd, again, places, tabs, spoilt, rooms, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

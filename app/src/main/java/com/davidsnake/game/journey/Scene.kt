@@ -542,7 +542,8 @@ class Scene(private val g: JourneyGame) {
         outlined(c, if (hebrew) "המשחק נגמר" else "Game over", width / 2, ty, height * 0.12f, 0xFFFFFFFF.toInt(), k, 0)
         val s = (earlier.ticks + g.playTicks) * JourneyGame.TICK_MS / 1000
         val time = "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
-        val far = g.map.zoneAt(g.ox).let { if (hebrew) it.titleHe else it.titleEn }
+        // (the furthest world, also when he lies some steps back in the one before)
+        val far = g.map.zoneAt(g.lamp?.x ?: g.ox).let { if (hebrew) it.titleHe else it.titleEn }
         outlined(c, if (hebrew) "$far   נבלים: ${earlier.harps + g.harpsTaken}   $time" else "$far   harps: ${earlier.harps + g.harpsTaken}   $time", width / 2, ty + height * 0.09f, height * 0.05f, 0xFFFFE27A.toInt(), k, 0)
         val b = max(0.0, min(1.0, (a - 1.2) / 0.4)) * (0.75 + 0.25 * sin(clock * 4))
         outlined(c, if (hebrew) "נגיעה: מהתחלה" else "Tap to start again", width / 2, ty + height * 0.18f, height * 0.045f, 0xFFFFFFFF.toInt(), b, 0)

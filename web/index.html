@@ -137,14 +137,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // -------------------------------------------------------------- the files
 
 /** A file of this build. In a folder of the build's own it never changes, so the browser need not ask whether
- *  its copy is still good. What doesn't come in [s] seconds is given up, to be asked for once more. */
-const get = (name, s) => fetch(AT + name, { cache: AT ? 'force-cache' : 'default', signal: AbortSignal.timeout ? AbortSignal.timeout(s * 1000) : undefined })
+ *  its copy is still good (unless [anew]: that copy is damaged). What doesn't come in [s] seconds is given up, to be asked for once more. */
+const get = (name, s, anew) => fetch(AT + name, { cache: anew ? 'reload' : AT ? 'force-cache' : 'default', signal: AbortSignal.timeout ? AbortSignal.timeout(s * 1000) : undefined })
   .then(r => r.ok ? r : Promise.reject(new Error(name + ' ' + r.status)));
 const text = async name => FILES ? FILES[name] : (await get(name, 90)).text();
 /** A picture of the scenery, for the game: its address, or a promise of the file. What has come stays. */
 const here = {};
-const picture = name => FILES ? FILES[name + '.png'] : here[name] = here[name] || get(name + '.png', 90).then(r => r.blob()).catch(e => { delete here[name]; throw e; });
-picture.forget = name => { delete here[name]; };
+let patience = 20;                                        // seconds: a line that hangs is tried again soon, a slow one gets more time after that
+const picture = (name, anew) => {
+  if (FILES) return FILES[name + '.png'];
+  if (anew) delete here[name];
+  return here[name] = here[name] || get(name + '.png', patience, anew).then(r => r.blob())
+    .catch(e => { delete here[name]; if (/Timeout|Abort/.test(e.name)) patience = Math.min(90, 2 * patience); throw e; });
+};
 /** All the scenery is fetched beside the game: from then on it needs no network. */
 async function ahead() {
   if (FILES) return;
@@ -200,13 +205,23 @@ let trying = false;                                       // begun with "jump to
 let kept = store.get('journey-kept') || '';               // where "Continue" goes on: the last lamp, the notes, the score (JourneySession.kept)
 let reached = +store.get('journey-reached') || 0;         // the furthest world he has ever come to: a new game may begin there
 let ours = false, keptAt = 0;                             // this run is the one that is kept
+let seen = store.get('journey-kept');                     // what the browser holds, as far as this page knows
+/** The game may be open in another tab, too, and was played on there: what that one has kept counts, and the run in this one is kept no longer. */
+function others() {
+  reached = Math.max(reached, +store.get('journey-reached') || 0);
+  const k = store.get('journey-kept');
+  if (k === seen) return false;
+  seen = k; kept = k || '';
+  if (ours) { ours = false; trying = true; }
+  return true;
+}
 /** Remembers how far this run has come. A new game takes the place of the old one when it gets out of the first room. */
 function keep() {
-  keptAt = performance.now();
+  keptAt = performance.now(); others();
   if (!trying && run.world > reached) store.set('journey-reached', reached = run.world);
   const k = trying ? '' : run.kept();
   if (k ? k === kept : !ours || run.won < 0 && run.over < 0) { ours = ours || !!k; return; }
-  ours = !!k; store.set('journey-kept', kept = k);
+  ours = !!k; store.set('journey-kept', kept = k); seen = store.get('journey-kept');
 }
 
 // ------------------------------------------- what the player can change
@@ -292,6 +307,7 @@ addEventListener('popstate', e => {
 });
 
 const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
+let logged = logs[0] || '';
 const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
 /** The newest of these runs, together not much longer than [most], but never a piece of one: without its first line none
@@ -328,8 +344,9 @@ async function go(from) {
 function menu(pause) {
   playing = false; paused = pause; came = performance.now();
   run.cancel(performance.now());
-  if (run.played) keep();
-  store.set('journey-log', newest(allLogs(), 2e6));
+  if (run.played) keep(); else others();
+  const log = newest(allLogs(), 2e6);
+  if (log !== logged) store.set('journey-log', logged = log);        // (nothing was played here: then this tab leaves the log alone)
   $('menu').hidden = false; $('bar').hidden = $('tune').hidden = true;
   stage.classList.toggle('paused', paused);
   release();
@@ -409,14 +426,9 @@ const anew = () => {
   return true;
 };
 
-// the game is open in another tab, too, and was played on there: that is the run to go on with, and this one is kept no longer
-addEventListener('storage', e => {
-  if (e.key === 'journey-reached') reached = Math.max(reached, +e.newValue || 0);
-  if (e.key !== 'journey-kept') return;
-  kept = e.newValue || '';
-  if (ours) { ours = false; trying = true; }
-  if (!$('menu').hidden && run) menu(paused);
-});
+// (the menu shows at once what another tab has reached meanwhile)
+const news = () => { if (run && !playing && $('tune').hidden && others()) menu(paused); };
+addEventListener('storage', news);
 
 // every finger goes to the game, which picks the one that steers (Fingers.kt)
 addEventListener('pointerdown', e => {
@@ -532,7 +544,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space' && spaced) { spaced = false; e.preventDefault(); } });                 // a button in focus would be pressed as well
 $('mute').onclick = () => { muted = !muted; store.set('journey-mute', muted ? 1 : 0); if (out) out.gain.value = muted ? 0 : 0.55; showMute(); };
 $('pause').onclick = () => { if (playing) menu(true); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) renew(); else if (playing) menu(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renew(); news(); } else if (playing) menu(true); });
 addEventListener('blur', () => { if (playing && performance.now() - since > 500) menu(true); });      // going full screen may take the focus for a moment
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) playing ? menu(true) : back(); });       // so does the phone's Back
 
