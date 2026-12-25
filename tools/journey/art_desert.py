@@ -2191,7 +2191,7 @@ def sprites():
     some("ishmaelite", ishmaelite, 2)
     some("fire", fire, 3)
     some("pot", pot, 4)
-    some("mirage", mirage, 12)
+    some("mirage", mirage, 3)
     some("scorpion", scorpion, 2)
     some("toad", toad, 2)
     some("wizard", wizard, 4)
