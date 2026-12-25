@@ -16,6 +16,7 @@ import kotlin.math.abs
  *                              room on, until it comes to another room: where it is hit, bumps, falls, how long it takes.
  *                              log: writes the run down, for film.js
  *
+ *    pace                       how hard Saul is all along the way
  *    drive room=NAME file=FILE  somebody steers with words and looks at pictures ([drive]; drive.sh)
  *
  *  All take zones=a,b,... (else those of zones.txt), and set=wall=1,spears=50,...
@@ -32,6 +33,7 @@ fun main(args: Array<String>) {
         "solve" -> solveCheck(files, opt)
         "walk" -> walk(files, opt)
         "drive" -> drive(files, opt)
+        "pace" -> pace(files)
         else -> { println("rules | map | solve | walk"); false }
     }
     if (!ok) System.exit(1)
@@ -150,6 +152,34 @@ private fun viewCheck(g: JourneyGame, bad: ArrayList<String>, verbose: Boolean) 
     }
     println("  along the shortest way the view changes ${changes.size} times" + if (short.isEmpty()) "" else "; soon after the last time at " + short.joinToString("; "))
     if (verbose) changes.forEach { println("    $it") }
+}
+
+/** How hard Saul is all along the way: it has to grow steadily, without jumps. */
+fun pace(files: List<String>): Boolean {
+    val g = game(files, 1); val m = g.map
+    val whole = g.goalAt(g.startX, g.startY).toDouble()
+    class Leg(val a: Attack, val name: String, val from: Double) { var cells = 0; var harps = 0 }
+    val legs = ArrayList<Leg>()
+    var x = g.startX; var y = g.startY
+    while (g.goalAt(x, y) > 0) {
+        val a = g.attacks.lastOrNull { it.has(x, y) }
+        if (a != null) {
+            if (legs.lastOrNull()?.a !== a) legs.add(Leg(a, g.rooms.firstOrNull { it.x0 == a.x0 && it.y0 == a.y0 && it.x1 == a.x1 }?.name ?: "at ${where(m, x, y)}", 1 - g.goalAt(x, y) / whole))
+            legs.last().cells++
+        }
+        val k = (0..3).firstOrNull { g.goalAt(x + dx(it), y + dy(it)) in 0 until g.goalAt(x, y) }
+        if (k != null) { x += dx(k); y += dy(k) } else { val p = g.portals.first { it.x == x && it.y == y }; x = p.other.x; y = p.other.y }
+    }
+    println("Saul along the way: how far one has come, seconds between two attacks, how often two come together")
+    for (l in legs) if (l.a.rate > 0) println("  %3.0f %%  %-26s rate %.1f  every %4.1f s, %2.0f %% in pairs, %d cells".format(l.from * 100, l.name, l.a.rate, g.pauseAt(l.from) / l.a.rate, g.pairAt(l.from) * 100, l.cells))
+    // outside of the riddles' rooms it has to become harder and harder, but for the open fields that stand out
+    var ok = true
+    val open = legs.filter { l -> l.a.rate > 0 && g.rooms.none { it.name == l.name } }
+    for (kind in listOf(open.filter { it.a.rate < 1.5 }, open.filter { it.a.rate >= 1.5 })) for ((p, q) in kind.zip(kind.drop(1))) {
+        val a = g.pauseAt(p.from) / p.a.rate; val b = g.pauseAt(q.from) / q.a.rate
+        if (b > a * 1.12 || b < a * 0.6) { ok = false; println("  A JUMP from ${p.name} (every %.1f s) to ${q.name} (every %.1f s)".format(a, b)) }
+    }
+    return ok
 }
 
 // ---------------------------------------------------------------- the player

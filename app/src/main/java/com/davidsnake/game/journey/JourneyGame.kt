@@ -1267,9 +1267,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     // How hard Saul is depends on [far] alone, and grows all the way: he comes
     // more often, aims less long, and more and more often two come together.
-    private val pause: Double get() = lerp(4.2, 1.9)                       // seconds between two attacks
+    private val pause: Double get() = pauseAt(far)
+    /** Seconds between two attacks for somebody who has come so far (0..1), where the rate is 1. */
+    fun pauseAt(f: Double) = 4.2 + (1.9 - 4.2) * f
     private val aim: Int get() = lerp(AIM + 45.0, AIM.toDouble()).toInt()
-    private val pair: Double get() = max(0.0, 0.9 * (far - 0.35))          // how often two throw together
+    private val pair: Double get() = pairAt(far)
+    /** How often two throw together. */
+    fun pairAt(f: Double) = max(0.0, 0.9 * (f - 0.35))
     private val along: Double get() = lerp(0.12, 0.32)
 
     private fun attackTick() {

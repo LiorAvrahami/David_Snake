@@ -192,6 +192,7 @@ shadow, scatter, free, take`).
     tools/journey/check.sh rules                          # the game's rules
     tools/journey/check.sh map    zones=X v=1             # things stand where they can, every place has its view, when the view changes
     tools/journey/check.sh solve  zones=X [room=N] [quick=1]     # the rooms as they stand in the world
+    tools/journey/check.sh pace                           # how often Saul comes, all along the way: it must grow without jumps
     tools/journey/check.sh walk   zones=X seeds=16        # the test player walks it all
     tools/journey/check.sh walk   zones=X room=N until=M log=run.log
     WEB=… node tools/journey/film.js run.log sheet.png 0:30:2 4 0.5      (ZONES=X as with zones=X)

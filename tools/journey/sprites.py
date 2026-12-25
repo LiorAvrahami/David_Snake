@@ -562,6 +562,9 @@ def originals():
     return {k: Image.open(os.path.join(RES, v + ".png")).convert("RGBA") for k, v in names.items()}
 
 
+ART = {}            # what comes out of the worlds' own art_X.py
+
+
 def everything():
     s = originals()
     for n, c in COLORS.items():
@@ -610,7 +613,9 @@ def everything():
         try:
             mod = importlib.import_module(os.path.basename(f)[:-3])
             # (a Pic from there isn't this Pic when this file is run by itself)
-            s.update({k: v if isinstance(v, Image.Image) else v.im for k, v in mod.sprites().items()})
+            own = {k: v if isinstance(v, Image.Image) else v.im for k, v in mod.sprites().items()}
+            ART.update(own)
+            s.update(own)
         except Exception as e:      # another zone's art must not stop this one
             print("SKIPPED", os.path.basename(f), repr(e))
     return s
@@ -669,10 +674,41 @@ def pack(sprites, width=2048):
     return atlas, place
 
 
+def needed():
+    """The names of all pictures that the worlds' files ask for."""
+    out = set()
+    for f in glob.glob(os.path.join(ASSETS, "*.txt")):
+        for line in open(f, encoding="utf-8"):
+            w = line.split()
+            opts = dict(a.split("=", 1) for a in w if "=" in a)
+            if w[:1] == ["decor"]:
+                n = int(opts.get("frames", 1))
+                out |= {w[1]} if n <= 1 else {w[1] + str(i) for i in range(n)}
+            elif w[:1] in (["saul:"], ["gaps"], ["wear:"]):
+                for a in w[1:]:
+                    out |= {a, "under_" + a, "over_" + a}
+            if "skin" in opts:
+                out |= {opts["skin"], opts["skin"] + "_0", opts["skin"] + "_1"}
+    return out
+
+
+# a phone's graphics chip may take no picture that is larger than this
+LARGEST = 4096
+
+
 def save(extra=None):
     s = everything()
     s.update(extra or {})
+    # what a world's art_X.py still has and nothing uses any more only costs memory
+    used = needed()
+    idle = [n for n in s if n in ART and n not in used and n not in (extra or {})]
+    for n in idle:
+        del s[n]
+    if idle:
+        print(f"{len(idle)} pictures are left out, as no world uses them: " + " ".join(sorted(idle)[:60]) + (" ..." if len(idle) > 60 else ""))
     atlas, place = pack(s)
+    if atlas.height > LARGEST:
+        print(f"BAD: the atlas is {atlas.height} pixels high; many phones can't draw one of more than {LARGEST}")
     os.makedirs(ASSETS, exist_ok=True)
     # whole files at once: somebody may be reading them
     tmp = os.path.join(ASSETS, f"tmp{os.getpid()}.")
