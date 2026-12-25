@@ -25,7 +25,8 @@ A room file (tools/journey/rooms/<world>/<name>.txt):
     idea: ...                (and any other text: for people)
 
 What a letter can be: button C [hold=S], plate C, gate C [not] [any] [bare],
-bridge C D, sheep, gong C [hold=S], rope C, sling, portal C, twin same|mirror
+bridge C D, sheep [patience=S] (how long it stays where he left it, 4.5 s if
+not told), gong C [hold=S], rope C, sling, portal C, twin same|mirror
 [D] [skin=NAME] [shield=1] (stones end at his shield, one cell to either side of him), sun hold=S, laps C n=N (a walled block, which falls and is
 floor then), wall C (path that is walled up until C is on), sea C hold=S
 [close=S] (path under water; the first cell is the one next to the way in, or
@@ -268,12 +269,22 @@ class Room:
         out = []
         used = {}
         for t in dst:
-            for name in t.args[0].split("+"):
+            names = t.args[0].split("+")
+            gems = [n.rstrip("0123456789") for n in names]
+            gems = [g for i, g in enumerate(gems) if g not in gems[:i]]
+            for name in names:
                 for s in src.get(name, []):
                     if s.kind == "star":
                         continue
                     ends = self._ends(t)
-                    way = self._route(s.cells[len(s.cells) // 2], ends, full - set(s.cells), used, name)
+                    if t.kind == "gate" and len(gems) > 1:
+                        # the post on either side shows the first and the last of its colours
+                        post = sorted(ends)
+                        g = gems.index(name.rstrip("0123456789"))
+                        ends = {post[0]} if g == 0 else {post[-1]} if g == len(gems) - 1 else ends
+                    # not through another gate: it would look as if the line switched that one
+                    others = {c for o in dst if o is not t and o.kind != "sea" for c in list(o.cells) + (list(self._ends(o)) if o.kind == "gate" else [])} - ends
+                    way = self._route(s.cells[len(s.cells) // 2], ends, full - set(s.cells) | others, used, name)
                     if way:
                         for c in way:
                             used.setdefault(c, set()).add(name)
@@ -300,7 +311,7 @@ class Room:
             k = self.g[y][x]
             wall = any(0 <= x + dx < W and 0 <= y + dy < H and self.g[y + dy][x + dx] == SOLID for dx, dy in DIRS.values())
             c = (1.0 if wall else 1.7) if k == FLOOR else 1.5 if k == SOLID else 3.0
-            return c + (1.2 if used.get((x, y), set()) - {name} else -0.3 if (x, y) in used else 0)
+            return c + (2.6 if used.get((x, y), set()) - {name} else -0.3 if (x, y) in used else 0)
         q, best, back = [(0, a, None)], {(a, None): 0}, {}
         while q:
             c, p, d = heapq.heappop(q)
@@ -368,7 +379,7 @@ class Room:
             elif k == "bridge":
                 z.put(k, name(a[0]), *r, a[1].upper())
             elif k in ("sling", "harp", "sheep"):
-                z.put(k, X(x), Y(y))
+                z.put(k, X(x), Y(y), **o)
             elif k == "portal":
                 z.put(k, a[0], X(x), Y(y))
             elif k == "twin":

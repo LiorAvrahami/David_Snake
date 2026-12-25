@@ -436,10 +436,12 @@ def jonathan():
     p.oval(14, 20, 33, 42, (92, 56, 32))
     for x, y0, y1 in ((18, 28, 33), (21, 33, 38), (24, 25, 30), (27, 32, 37), (30, 27, 32)):
         p.line([(x, y0), (x, y1)], (128, 82, 48))
+    # the circlet lies over his brow only (a whole ring looked like a face on his back), and his nose shows the way
+    p.poly([(21, 21), (26, 21), (23, 15)], skin)
     q = Pic()
-    q.d.ellipse([15, 22, 32, 38], outline=(255, 216, 0), width=3)
+    q.d.arc([14, 21, 33, 41], 190, 350, fill=(255, 216, 0), width=4)
     p.paste(q, 0, 0)
-    p.d.ellipse([17, 24, 30, 36], outline=(150, 110, 0))
+    p.d.arc([18, 25, 29, 37], 200, 340, fill=(150, 110, 0))
     p.poly([(23, 19), (26, 23), (23, 27), (20, 23)], (80, 170, 240))
     return p.im
 

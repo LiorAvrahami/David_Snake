@@ -3,7 +3,7 @@ title: Those few sheep
 from: 1 Samuel 17:28
 he: מעט הצאן ההנה
 he-from: שמואל א י"ז 28
-spears: 0.4
+spears: 0
 grid:
 #################################
 #################################

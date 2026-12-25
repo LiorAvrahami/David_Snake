@@ -39,6 +39,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         const val WANT = 60           // a turn that can't be made yet is kept this long (300 ms)
         const val LATE = 31           // up to here (of STEP) a turn may still go back to the cell just passed
         const val HURT = 1            // notes a spear costs
+        const val THINK = 1600        // so long he can look round in a riddle's room before Saul comes (8 s)
         const val SAFE = 260          // untouchable after a hit
         const val FALL = 250          // from the fall to getting up
         const val STAR_HOLD = 2600    // a star stays lit this long
@@ -153,7 +154,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 bridges.add(it)
                 for (y in it.y0..it.y1) for (x in it.x0..it.x1) bridgeAt[id(x, y)] = it
             }
-            "sheep" -> sheep.add(Sheep(s.cx(0), s.cy(1)))
+            "sheep" -> sheep.add(Sheep(s.cx(0), s.cy(1), (s.num("patience", Sheep.PATIENCE / 200.0) * 200).toInt()))
             "gong", "rope" -> Target(s.cx(1), s.cy(2), channel(s), s.kind == "rope", s.has("v"), (s.num("hold", 0.0) * 200).toInt(), s.toX(1), s.toY(2)).also {
                 targets.add(it); it.ch.sources.add(it); each(it) { c -> targetAt[c] = it }
             }
@@ -161,7 +162,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 stars.add(it); it.ch.sources.add(it)
             }
             "tower" -> towers.add(Tower(s.cx(0), s.cy(1), s.cx(2), s.cy(3), "URDL".indexOf(s.args[4]),
-                s.cx(5), s.cy(6), s.cx(7), s.cy(8), s.opts["felled"]?.let { c -> channels.getOrPut("${s.zone.name}/$c") { Channel(c) } }, s.opts["skin"] ?: "").also { it.ch?.sources?.add(it) })
+                s.cx(5), s.cy(6), s.cx(7), s.cy(8), s.opts["felled"]?.let { c -> channels.getOrPut("${s.zone.name}/$c") { Channel(c) } }, s.opts["skin"] ?: "", s.num("hits", 1.0).toInt()).also { it.ch?.sources?.add(it) })
             "portal" -> Portal(s.cx(1), s.cy(2), s.args[0]).also {
                 portals.add(it); portalAt[id(it.x, it.y)] = it
                 val o = portalWaiting.remove(it.color)
@@ -484,7 +485,16 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (want.isEmpty() || want[0] != d) want.add(d)
         if (now < emergeAt) { wantUntil = max(wantUntil, emergeAt + WANT); return }
         steer()
+        if (want.firstOrNull() == d && d != (dir + 2) % 4 && canEnter(ox + dx(d), oy + dy(d), d)) {
+            // the note that is in the way says so
+            val n = noteOn(ox + dx(d), oy + dy(d))
+            if (n >= 0 && now - knotAt > 40) { knot = n; knotAt = now; emit("knot", (ox + dx(d)).toDouble(), (oy + dy(d)).toDouble(), n = n) }
+        }
     }
+
+    /** Which note was last in the way of a turn, and when. */
+    var knot = -1; private set
+    var knotAt = -9999; private set
 
     /** He stands in the door of a room he has not seen before, and everything waits for the player's next swipe. */
     var looking = false; private set
@@ -492,9 +502,6 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     var lookFor = 0; private set
     /** The room he is in, or was in last. */
     var room: Room? = null; private set
-    private var doorstep = -1             // the step into it (trail index) is none that Jonathan copies: they begin together
-    /** For the checks: he is just stepping into the room. */
-    val onDoorstep: Boolean get() = last == doorstep
     private var emergeAt = 0
     /** He is still inside the portal he comes out of. */
     val emerging: Boolean get() = now < emergeAt
@@ -504,7 +511,6 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val r = rooms.firstOrNull { it.has(x, y) && (x - it.px) * dx(it.dir) + (y - it.py) * dy(it.dir) >= 0 } ?: return
         if (r === room) return
         room = r
-        doorstep = last
         for (t in twins) if (t.room === r) home(t)
         if (r.seen) return
         r.seen = true
@@ -590,8 +596,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     /** He has gone one cell in direction [d], and will not take it back: Jonathan does the same. */
     private fun stepped(d: Int) {
-        if (last == doorstep) return
-        for (t in twins) if (!t.gone && (t.room == null || t.room === room && t.room!!.has(ox, oy))) {
+        for (t in twins) if (!t.gone && t.room != null && t.room === room && t.room!!.leaves(ox, oy, d) && (t.x != t.homeX || t.y != t.homeY)) {
+            val x = t.x; val y = t.y
+            home(t)
+            t.px = x; t.py = y; t.hop = Twin.HOP
+            emit("home", t.x.toDouble(), t.y.toDouble())
+        }
+        for (t in twins) if (!t.gone && (t.room == null || t.room === room && t.room!!.copies(ox, oy, d))) {
             t.dir = t.way(d)
             val nx = t.x + dx(t.dir); val ny = t.y + dy(t.dir)
             t.px = t.x; t.py = t.y
@@ -704,8 +715,15 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val g0 = goalAt(startX, startY)
         if (g0 > 0) goalAt(x, y).let { if (it >= 0) far = max(far, 1 - it / g0.toDouble()) }
         val gate = gateAt[id(x, y)]; val bridge = bridgeAt[id(x, y)]
-        if (gate?.ch != null && !gate.latched && !gate.not) { gate.latched = true; settle(gate.ch) }
-        if (bridge != null && !bridge.latched) { bridge.latched = true; settle(bridge.ch) }
+        // what he has passed stays open: that moment is to be seen and heard
+        if (gate?.ch != null && !gate.latched && !gate.not) {
+            gate.latched = true; gate.keptAt = now; settle(gate.ch)
+            emit("kept", (gate.x0 + gate.x1) / 2.0, (gate.y0 + gate.y1) / 2.0, gate.ch.name)
+        }
+        if (bridge != null && !bridge.latched) {
+            bridge.latched = true; bridge.keptAt = now; settle(bridge.ch)
+            emit("kept", (bridge.x0 + bridge.x1) / 2.0, (bridge.y0 + bridge.y1) / 2.0, bridge.ch.name)
+        }
         // a world's lamp is lit by whoever comes near it, or past it
         for (l in lamps) if (!l.lit && map.zoneAt(x) === map.zoneAt(l.x) && (abs(l.x - x) <= 2 && abs(l.y - y) <= 2 || goalAt(x, y) in 0 until goalAt(l.x, l.y))) {
             l.lit = true; l.litAt = now
@@ -930,12 +948,29 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         for (b in plates) if (there(b.x, b.y)) b.on = false
         for (b in stars) if (there(b.x, b.y)) { b.on = false; b.onAt = -1 }
         for (l in laps) if (there(l.x0, l.y0)) { l.on = false; l.onAt = -1; l.turns = 0.0; l.done = 0 }
-        for (g in gates) if (g.ch != null && there(g.x0, g.y0)) { g.latched = false; g.target = g.not; g.open = if (g.not) 1.0 else 0.0 }
-        for (b in bridges) if (there(b.x0, b.y0)) { b.latched = false; b.out = 0.0 }
+        for (g in gates) if (g.ch != null && there(g.x0, g.y0)) { g.latched = false; g.keptAt = -1; g.target = g.not; g.open = if (g.not) 1.0 else 0.0 }
+        for (b in bridges) if (there(b.x0, b.y0)) { b.latched = false; b.keptAt = -1; b.out = 0.0 }
         for (s in sheep) if (there(s.homeX, s.homeY)) { s.x = s.homeX; s.y = s.homeY; s.px = s.x; s.py = s.y; s.hop = 0; s.alone = 0 }
         for (t in twins) if (there(t.homeX, t.homeY)) home(t)
         for (a in slings) if (there(a.x, a.y)) a.empty = 0
-        for (a in towers) if (there(a.ax0, a.ay0)) { a.on = false; a.onAt = -1 }
+        for (a in towers) if (there(a.ax0, a.ay0)) { a.on = false; a.onAt = -1; a.hit = 0; a.hitAt = -9999 }
+        asTheyStand()
+    }
+
+    /** Somebody stands on it: David, a note of his, a sheep, a friend. */
+    private fun pressed(p: Plate): Boolean {
+        if (p.has(ox, oy) || sheep.any { p.has(it.x, it.y) } || twins.any { p.has(it.x, it.y) }) return true
+        var on = false
+        each(p) { c -> if (noteOn(c % map.w, c / map.w) >= 0) on = true }
+        return on
+    }
+
+    /** Who stands on a plate from the beginning has opened its gate before David
+     *  looks at the room for the first time: nothing clicks then, it is so. */
+    private fun asTheyStand() {
+        for (p in plates) if (!p.on && pressed(p)) { p.on = true; p.onAt = -1 }
+        for (g in gates) if (g.need == 0 && !g.latched) { g.target = if (g.not) !g.ch!!.on else g.ch!!.on; g.open = if (g.target) 1.0 else 0.0 }
+        for (b in bridges) if (!b.latched && b.ch.on) b.out = b.len.toDouble()
     }
 
     // ------------------------------------------------------------------ things
@@ -958,8 +993,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     private fun thingsTick() {
         for (p in plates) {
-            var on = p.has(ox, oy) || sheep.any { p.has(it.x, it.y) } || twins.any { p.has(it.x, it.y) }
-            if (!on) each(p) { c -> if (noteOn(c % map.w, c / map.w) >= 0) on = true }
+            val on = pressed(p)
             if (on != p.on) {
                 p.on = on
                 if (on) p.onAt = now
@@ -978,7 +1012,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             val left = holdOf(b) - (now - b.onAt)
             if (left <= 0) { b.on = false; emit("buttonUp", b.midX, b.midY, b.ch.name) }
             // the clock ticks, and faster towards the end
-            else if (left % (if (left <= 600) 100 else 200) == 0) emit("clock", b.midX, b.midY, b.ch.name, left / 100)
+            else if (if (left <= 600) left % 100 == 0 else left % 200 == 100) emit("clock", b.midX, b.midY, b.ch.name, left / 100)
         }
         for (g in gates) gateTick(g)
         for (b in bridges) bridgeTick(b)
@@ -1048,8 +1082,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val near = abs(ox - s.x) + abs(oy - s.y) < 4
         if (onPlate || near || (s.x == s.homeX && s.y == s.homeY)) { s.alone = 0; return }
         s.alone++
-        if (s.alone == Sheep.RESTLESS) emit("bleat", s.x.toDouble(), s.y.toDouble())
-        if (s.alone < Sheep.PATIENCE || (s.alone - Sheep.PATIENCE) % Sheep.TROT != 0) return
+        if (s.alone == s.patience - Sheep.BLEAT) emit("bleat", s.x.toDouble(), s.y.toDouble())
+        if (s.alone < s.patience || (s.alone - s.patience) % Sheep.TROT != 0) return
         // one hop on the shortest way home
         val d = homeStep(s)
         if (d >= 0) {
@@ -1232,7 +1266,10 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun attackTick() {
         val a = if (state == State.PLAY) attacks.lastOrNull { it.has(ox, oy) } else attackNow
         if (a !== attackNow) {
-            if (a != null && a.rate > 0 && (attackNow?.rate ?: 0.0) <= 0) attackWait = max(attackWait, 240)       // out of a peaceful place
+            if (a != null && a.rate > 0) {
+                if (a.along < 0 && rooms.any { it.x0 == a.x0 && it.y0 == a.y0 && it.x1 == a.x1 }) attackWait = max(attackWait, THINK)
+                else if ((attackNow?.rate ?: 0.0) <= 0) attackWait = max(attackWait, 240)                       // out of a peaceful place
+            }
             attackNow = a
         }
         if (attackWait > 0) { attackWait--; return }
@@ -1295,6 +1332,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (!outside[id(l.sx, l.sy)] || !camera.shows(x, y) || darks.any { it.has(x, y) }) return false
         if (map.at(l.sx, l.sy) == GAP && onGap(x, y) == "-" || gaps.lastOrNull { it.has(x, y) }?.what == "-") return false
         if (id(l.sx, l.sy) in targetAt) return false
+        // a spear that sticks in a plate would look as if it held it down
+        val ex = l.sx + dx(l.d) * l.len; val ey = l.sy + dy(l.d) * l.len
+        if (plates.any { it.has(ex, ey) } || buttons.any { it.has(ex, ey) }) return false
         // his spears don't know the ways through a portal
         for (i in 1..l.len) if (portalAt[id(l.sx + dx(l.d) * i, l.sy + dy(l.d) * i)] != null) return false
         if (map.at(l.sx, l.sy) == SOLID && towers.any { it.saul != null && abs(it.px - l.sx) < 1.5 && abs(it.py - l.sy) < 1.5 }) return false
@@ -1353,10 +1393,12 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     private fun towerTick(t: Tower) {
         val s = t.saul
-        if (now < t.downUntil || t.on) return
+        if (now < t.downUntil || t.on || now - t.hitAt < Tower.REEL) return
+        // the more stones have hit the giant, the faster he throws
+        val hot = 1 - 0.22 * t.hit
         if (s != null) {
             // (an even rhythm could miss somebody who walks even rounds for minutes)
-            if (s.thrown && now - s.born > s.aim + THROW + 60) { t.saul = null; t.wait = lerp(110.0, 50.0).toInt() + rng.nextInt(60) }
+            if (s.thrown && now - s.born > s.aim + THROW + 60) { t.saul = null; t.wait = ((lerp(110.0, 50.0) + rng.nextInt(60)) * hot).toInt() }
             return
         }
         if (t.wait > 0) { t.wait--; }
@@ -1371,7 +1413,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         t.unseen = 0
         val sx = if (dx(t.dir) != 0) t.x0 else t.x0 + t.pos.toInt()
         val sy = if (dx(t.dir) != 0) t.y0 + t.pos.toInt() else t.y0
-        t.saul = Saul(laneFrom(sx, sy, t.dir), now, aim - 23, t).also { sauls.add(it) }
+        t.saul = Saul(laneFrom(sx, sy, t.dir), now, ((aim - 23) * hot).toInt(), t).also { sauls.add(it) }
         emit("saul", sx.toDouble(), sy.toDouble())
     }
 
@@ -1453,9 +1495,12 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 if (wall != null) {
                     // the king on his wall stands before whatever hangs there
                     if (wall.ch != null) {
-                        wall.on = true; wall.onAt = now
-                        for (t in twins) if (t.shield >= 0) t.gone = true
-                        emit("felled", wall.px, wall.py, wall.ch.name)
+                        wall.hit++; wall.hitAt = now
+                        if (wall.hit >= wall.hits) {
+                            wall.on = true; wall.onAt = now
+                            for (t in twins) if (t.shield >= 0) t.gone = true
+                            emit("felled", wall.px, wall.py, wall.ch.name)
+                        } else emit("reels", wall.px, wall.py, wall.ch.name, wall.hit)
                     } else wall.downUntil = now + Tower.DOWN
                     wall.saul?.let { it.gone = true }
                     wall.saul = null
@@ -1512,6 +1557,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             val g0 = goalAt(startX, startY)
             if (g0 > 0) far = max(0.0, 1 - goalAt(ox, oy) / g0.toDouble())
         }
+        asTheyStand()
         camera.jump()
     }
 

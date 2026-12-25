@@ -337,6 +337,8 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         // Jonathan does the same, now that the step is done
         for (k in twins.indices) {
             if (o[J0 + k] >= cells.size) continue
+            if (twins[k].room?.leaves(x(n), y(n), d) == true) o[J0 + k] = at(twins[k].homeX, twins[k].homeY)
+            if (twins[k].room?.copies(x(n), y(n), d) == false) continue
             val t = nb[4 * o[J0 + k] + twins[k].way(d)]
             if (t < 0 || !open(t, o) || portalOf[t] >= 0 || sheepAt(t, o) >= 0) continue
             o[J0 + k] = t
@@ -383,7 +385,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         val c = o[S0 + i]
         val far = homes[i][c]
         if (!homing || far == 0 || plateOf[c] >= 0 || abs(x(o[POS]) - x(c)) + abs(y(o[POS]) - y(c)) < 4) { o[A0 + i] = 0; return }
-        if (++o[A0 + i] < Sheep.PATIENCE / JourneyGame.STEP) return
+        if (++o[A0 + i] < sheep[i].patience / JourneyGame.STEP) return
         o[A0 + i] -= Sheep.TROT / JourneyGame.STEP
         for (d in 0..3) {
             val n = nb[4 * c + d]
@@ -396,7 +398,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
     /** The king on his wall: he waits, aims where David is, throws, and what hangs in the line of the spear rings when it gets there. */
     private fun king(i: Int, o: IntArray) {
         val t = towers[i]; val k = K0 + 3 * i
-        if (o[k] > 0) { if (t.ch == null) o[k]--; return }
+        if (o[k] > 0) { if (t.ch == null) o[k]--; if (t.ch == null || o[k] == FELLED) return }
         if (idle[i]) return
         if (o[k + 1] == 0) {
             if (!arena(t, o[POS])) return
@@ -429,9 +431,9 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         for (n in a until b) {
             if (n >= f.cell.size || f.cell[n] >= 0 && shieldAt(f.cell[n], d, o)) { o[F0 + i] = 0; return }
             val king = f.king[n]
-            if (king >= 0 && o[K0 + 3 * king] == 0 && (abs(line(towers[king], at(slings[i].x, slings[i].y)) - line(towers[king], o[POS])) <= 2)) {
-                o[K0 + 3 * king] = if (towers[king].ch != null) FELLED else min(14, Tower.DOWN / JourneyGame.STEP)
-                if (towers[king].ch != null) for (k in twins.indices) if (twins[k].shield >= 0) o[J0 + k] = cells.size         // he runs for his life
+            if (king >= 0 && (if (towers[king].ch != null) o[K0 + 3 * king] != FELLED else o[K0 + 3 * king] == 0) && (abs(line(towers[king], at(slings[i].x, slings[i].y)) - line(towers[king], o[POS])) <= 2)) {
+                o[K0 + 3 * king] = if (towers[king].ch == null) min(14, Tower.DOWN / JourneyGame.STEP) else if (o[K0 + 3 * king] + 1 >= towers[king].hits) FELLED else o[K0 + 3 * king] + 1
+                if (o[K0 + 3 * king] == FELLED) for (k in twins.indices) if (twins[k].shield >= 0) o[J0 + k] = cells.size         // he runs for his life
                 o[K0 + 3 * king + 1] = 0; o[K0 + 3 * king + 2] = 3
                 o[F0 + i] = 0; return
             }
@@ -498,7 +500,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
             if (at in 0..60 && way.size > 3 + 4 * at && g.stones.any { q -> q.d == d && (q.y * w + q.x).let { c -> (maxOf(0, 4 * at - 4)..minOf(way.size - 1, 4 * at + 6)).any { way[it] == c } || at == 0 && q.x == a.x && q.y == a.y } }) s[F0 + i] = 1 + d + 4 * at
         }
         for ((i, t) in towers.withIndex()) {
-            s[K0 + 3 * i] = if (t.on) FELLED else min(14, steps(maxOf(0, t.downUntil - g.now - ticks)))
+            s[K0 + 3 * i] = if (t.on) FELLED else if (t.ch != null) t.hit else min(14, steps(maxOf(0, t.downUntil - g.now - ticks)))
             val a = t.saul
             if (a != null && !a.thrown) {
                 val k = (if (dx(t.dir) != 0) a.lane.sy - t.y0 else a.lane.sx - t.x0).coerceIn(0, t.along)
@@ -523,7 +525,9 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
             s[L0 + 2 * i] = (32 + kotlin.math.round(a.turns - (angle(a, s[POS]) - start) / (2 * PI)).toInt()).coerceIn(1, 63)
         }
         // Jonathan has yet to make the step that is under way
-        if (ticks > 0 && !g.onDoorstep) for (k in twins.indices) if (s[J0 + k] < cells.size) {
+        if (ticks > 0) for (k in twins.indices) if (s[J0 + k] < cells.size) {
+            if (twins[k].room?.leaves(g.ox, g.oy, d) == true) s[J0 + k] = at(twins[k].homeX, twins[k].homeY)
+            if (twins[k].room?.copies(g.ox, g.oy, d) == false) continue
             val t = nb[4 * s[J0 + k] + twins[k].way(d)]
             if (t < 0 || !open(t, s) || portalOf[t] >= 0 || sheepAt(t, s) >= 0) continue
             s[J0 + k] = t
@@ -544,7 +548,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         for ((i, p) in plates.withIndex()) if (plateOn(i, b) && !plateOn(i, a) && plateOf[b[POS]] != i) out.add("plate ${p.ch.name} is held")
         for (i in slings.indices) if (b[G0 + i] > a[G0 + i]) out.add("sling, " + "URDL"[b[DIR]])
         if (SUN >= 0 && b[SUN] > a[SUN]) out.add("the sun stands still")
-        for (i in towers.indices) if (b[K0 + 3 * i] > a[K0 + 3 * i]) out.add(if (towers[i].ch != null) "Goliath falls" else "the king is knocked out")
+        for (i in towers.indices) if (b[K0 + 3 * i] > a[K0 + 3 * i]) out.add(if (b[K0 + 3 * i] == FELLED) "Goliath falls" else if (towers[i].ch != null) "Goliath is hit" else "the king is knocked out")
         for (i in laps.indices) if (b[L0 + 2 * i + 1] > a[L0 + 2 * i + 1]) out.add("${b[L0 + 2 * i + 1]} times around")
         for (i in stars.indices) if (b[R0 + i] > a[R0 + i]) out.add("star ${i + 1}")
         for (i in seas.indices) if (b[W0 + i] > 0 && a[W0 + i] == 0) out.add("the sea parts")

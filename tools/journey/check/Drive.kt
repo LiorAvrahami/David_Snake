@@ -44,6 +44,10 @@ fun drive(files: List<String>, opt: Map<String, String>): Boolean {
                 "cutRope" -> "the rope at $c is cut"
                 "dazed" -> "the king at $c is knocked out"
                 "felled" -> "the giant falls"
+                "reels" -> "the giant is hit, and reels (${e.n})"
+                "kept" -> "it hooks in at $c: that stays open"
+                "knot" -> "his own tail is in the way of that turn"
+                "home" -> "the friend is back in his place"
                 "harp" -> "he takes a harp at $c"
                 "bleat" -> "a sheep bleats at $c"
                 "portal" -> "he goes into the $col portal at $c"; "portalOut" -> "... and comes out at $c"
@@ -81,7 +85,7 @@ fun drive(files: List<String>, opt: Map<String, String>): Boolean {
                     if (last) told.add("  (he can't turn on the spot: '$word' is left out. To go back he makes two turns, with a cell between them)")
                     continue
                 }
-                turn(d)
+                turn(d); hear(last)
             }
             var gone = 0; var stood = 0; var x = g.ox; var y = g.oy
             val before = if (g.room === room) null else g.room

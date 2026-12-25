@@ -3,7 +3,7 @@ title: Beside the still waters
 from: Psalm 23:2
 he: על מי מנוחות
 he-from: תהילים כ"ג 2
-spears: 0.4
+spears: 0
 grid:
 ###############OOO###############
 ###############ggg###############

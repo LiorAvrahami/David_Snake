@@ -3,7 +3,7 @@ title: The lighthouse has two sides
 from: Jonah 1:3
 he: למגדלור יש שני צדדים
 he-from: יונה א' 3
-spears: 0.4
+spears: 0
 grid:
 #################################
 #################################

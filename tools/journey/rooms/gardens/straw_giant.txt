@@ -24,7 +24,7 @@ legend:
 I in U
 O out R
 S sling
-s sheep
+s sheep patience=12
 r rope red
 b bridge red L
 

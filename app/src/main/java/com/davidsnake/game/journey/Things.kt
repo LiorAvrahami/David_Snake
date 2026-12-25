@@ -93,6 +93,8 @@ class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?,
     var open = if (not) 1.0 else 0.0
     var latched = false
     var target = not
+    /** when David walked through and it stayed open for good, or -1 */
+    var keptAt = -1
     var filled = 0
     /** ticks since the last socket filled or emptied (for the glow) */
     var filledAt = -1
@@ -108,6 +110,8 @@ class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, v
     /** how many rows are out, 0..len */
     var out = 0.0
     var latched = false
+    /** when David set foot on it and it stayed for good, or -1 */
+    var keptAt = -1
     fun has(x: Int, y: Int) = x in x0..x1 && y in y0..y1
     /** Row of a cell, counted from the side the bridge grows from. */
     fun row(x: Int, y: Int): Int = when (dir) {
@@ -120,9 +124,9 @@ class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, v
 }
 
 /** A sheep: David pushes it one cell at a time. When it is left alone it
- *  waits for [PATIENCE], then it walks home, a cell every [TROT]; on a plate
- *  it stays. */
-class Sheep(val homeX: Int, val homeY: Int) {
+ *  waits for its [patience], then it walks home, a cell every [TROT]; on a
+ *  plate it stays. */
+class Sheep(val homeX: Int, val homeY: Int, val patience: Int = PATIENCE) {
     var x = homeX
     var y = homeY
     var px = homeX          // where it hops from
@@ -133,9 +137,9 @@ class Sheep(val homeX: Int, val homeY: Int) {
     var bleatAt = -9999
     var noAt = -9999        // when it was last pushed where it can't go
     /** It is about to walk home. */
-    val restless: Boolean get() = alone > RESTLESS
+    val restless: Boolean get() = alone > patience - BLEAT
 
-    companion object { const val RESTLESS = 700; const val PATIENCE = 900; const val TROT = 108 }
+    companion object { const val PATIENCE = 900; const val BLEAT = 200; const val TROT = 108 }
 }
 
 /** A harp on the path: one note. Once taken it never comes back. */
@@ -159,6 +163,15 @@ class Room(val name: String, val x0: Int, val y0: Int, val x1: Int, val y1: Int,
            val ex: Int, val ey: Int, val order: Int) {
     var seen = false
     fun has(x: Int, y: Int) = x in x0..x1 && y in y0..y1
+    /** Not in the passage that he comes in by, nor behind it. */
+    private fun within(x: Int, y: Int) = has(x, y) && (x - px) * dx(dir) + (y - py) * dy(dir) >= 0
+    private fun behind(x: Int, y: Int) = (x - px) * dx(dir) + (y - py) * dy(dir) < 0
+    /** Jonathan sees David's step in direction [d] to (x, y): he makes it too. (The step into the room is none: they begin
+     *  together.) */
+    fun copies(x: Int, y: Int, d: Int) = within(x, y) && within(x - dx(d), y - dy(d))
+    /** With this step David goes back out of the door: then Jonathan goes to his place, or David could shift him by taking
+     *  some of his steps out there, where he isn't seen. */
+    fun leaves(x: Int, y: Int, d: Int) = behind(x, y) && within(x - dx(d), y - dy(d))
 }
 
 /** One place of the view: its left and top edge, and the cells ([areas], as
@@ -260,12 +273,16 @@ class StuckSpear(val x: Int, val y: Int, val d: Int, val at: Int)
 /** Saul on a wall-walk: he keeps to his track (x0..x1, y0..y1, one cell
  *  wide), follows David along it and throws in direction [dir] whenever
  *  David stands in his line inside the arena. With a channel ([ch]) it is
- *  Goliath ([skin]), whom the first stone fells for good: that turns it on. */
+ *  Goliath ([skin]): he reels when a stone hits him, and the last of [hits]
+ *  fells him for good: that turns it on. */
 class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
-            val ax0: Int, val ay0: Int, val ax1: Int, val ay1: Int, val ch: Channel? = null, val skin: String = "") : Source {
+            val ax0: Int, val ay0: Int, val ax1: Int, val ay1: Int, val ch: Channel? = null, val skin: String = "", val hits: Int = 1) : Source {
     override var on = false
     override var onAt = -1
-    var pos = 0.0           // along the track, from its first cell
+    /** how many stones have hit the giant, and when the last one did */
+    var hit = 0
+    var hitAt = -9999
+    val reels: Boolean get() = !on && hit > 0
     var saul: Saul? = null
     var wait = 0
     /** ticks he has been ready to throw, but off the screen */
@@ -273,8 +290,9 @@ class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
     /** A stone has hit him: until then he lies there, and things fly over him. */
     var downUntil = -1
 
-    companion object { const val DOWN = 540 }
+    companion object { const val DOWN = 540; const val REEL = 150 }
     val along: Int = if (dx(dir) != 0) y1 - y0 else x1 - x0
+    var pos = along / 2.0   // along the track, from its first cell
     val px: Double get() = if (dx(dir) != 0) x0.toDouble() else x0 + pos
     val py: Double get() = if (dx(dir) != 0) y0 + pos else y0.toDouble()
 }

@@ -23,10 +23,10 @@ grid:
 legend:
 I in D
 O out D
-J twin same L
+J twin same D
 P plate red
 g gate red
-A button blue hold=4.5
+A button blue hold=3.5
 c gate blue
 
 about:

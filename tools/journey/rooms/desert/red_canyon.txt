@@ -1,7 +1,7 @@
 room: red_canyon
-title: First the king, then the gong
+title: On this side of the mountain
 from: 1 Samuel 23:26
-he: קודם המלך, אחר כך הגונג
+he: מצד ההר מזה
 he-from: שמואל א כ"ג 26
 spears: 0
 grid:

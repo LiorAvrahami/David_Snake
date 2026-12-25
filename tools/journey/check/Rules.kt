@@ -313,6 +313,15 @@ private fun rooms() {
     b.begin(JourneyGame.ROOMS, 4, 20, listOf(0))
     b.begin(JourneyGame.ROOMS, 4, 20, listOf(0), true)
     expect("... and the player looks at it first", true, b.looking)
+    // who stands on his plate from the beginning has opened the gate before anybody looks
+    val s = World("@..........\n\n..........", "room hall 4 1 11 3 5 1 R 11 1\ntwin 8 3 R same\nplate green1 8 3\ngate green1 10 1 10 1\nplate red1 8 3\ngate red1 11 1 11 1 not", how = "wall=3 look=1").g
+    s.begin(JourneyGame.ROOMS, 4, 20, emptyList(), true)
+    expect("while he looks for the first time the gates are as they are", "true 1.0 0.0 0", "${s.looking} ${s.gates[0].open} ${s.gates[1].open} ${s.events.count { it.kind == "plateOn" }}")
+    // Saul lets him look round in a riddle's room
+    fun peace(room: String) = World(List(7) { if (it == 3) "@" + ".".repeat(30) else ".".repeat(31) }.joinToString("\n"), "$room\nattack 1 1 31 7 rate=3", notes = 6, how = "wall=3").let { p ->
+        for (i in 0 until 14) { p.cells(2.0); p.turn("RDLU"[(i + 1) % 4]) }
+        p.saw("throw") }
+    expect("Saul comes later into a riddle's room than elsewhere", "true 0", "${peace("") > 0} ${peace("room hall 1 1 31 7 1 4 R 31 4")}")
     val c = World("@..........", "", how = "wall=3").g
     c.begin(0, 4, 20, emptyList(), true); expect("at a world's beginning he waits for the first swipe", JourneyGame.State.WAIT, c.state)
     expect("a run can begin at a room, with a score, and without what he has", "5 4 20 true false 1", "${b.ox} ${b.notes} ${b.score} ${b.harps[0].taken} ${b.harps[1].taken} ${b.harpsTaken}")
@@ -389,6 +398,17 @@ private fun twins() {
     r.cells(6.0); expect("he stands still until David has come into his room", "7 8", "${r.g.ox} ${r.g.twins[0].x}")
     r.cells(1.0); expect("... and begins with his first step there", "8 9", "${r.g.ox} ${r.g.twins[0].x}")
     r.cells(14.0); expect("... and when he has gone", 15, r.g.twins[0].x)
+    // whoever walks out of the door again and back in finds him where he was at first: nothing is gained out there
+    val e = World("@..............\n...............\n\n      ....", "room a 6 1 15 4 7 1 R 15 1\ntwin 9 4 R same", notes = 0)
+    e.cells(9.0); val on = e.g.twins[0].x; e.turn('D'); e.cells(1.0); e.turn('L'); e.cells(3.0); val off = e.g.twins[0].x; e.cells(3.0)
+    expect("walking back out of the door sends Jonathan to his place", "10 7 9 1", "$on $off ${e.g.twins[0].x} ${e.saw("home")}")
+    e.turn('U'); e.cells(1.0); e.turn('R'); e.cells(2.0); expect("... and steps out there move nobody", 9, e.g.twins[0].x)
+    // the giant takes as many stones as he is told to
+    fun giant(hits: Int) = World(List(7) { if (it == 3) "@.........." else "..........." }.joinToString("\n"),
+        "sling 4 4\nsling 6 4\nsling 8 4\ngate white1 11 1 11 1\ntower 12 1 12 7 L 1 1 11 7 skin=goliath hits=$hits felled=white1", notes = 6)
+    val one = giant(1); one.cells(4.2); one.ms(300); expect("one stone fells him if that is enough", "1 true", "${one.saw("felled")} ${one.g.gates[0].target}")
+    val three = giant(3); three.cells(4.9); expect("else he reels", "1 0 false", "${three.saw("reels")} ${three.saw("felled")} ${three.g.gates[0].target}")
+    three.cells(4.5); three.ms(400); expect("... until the last one", "2 1 true", "${three.saw("reels")} ${three.saw("felled")} ${three.g.towers[0].on}")
     r.g.set(Settings.of("wall=2 look=0 wait=0"))
 }
 
@@ -465,6 +485,13 @@ private fun plates() {
     val w = go(5)
     expect("the gate he has passed stays open", true, w.g.open(9, 1))
     expect("and never cut him", 5, w.g.notes)
+    expect("... and that is told once, as he walks through", "1 true", "${w.saw("kept")} ${w.g.gates[0].keptAt >= 0}")
+    // one that is open but while its colour is on never stays open
+    val not = World("@..............\n.........      ", "button red1 6 2 hold=2\ngate red1 4 1 4 1 not", notes = 0)
+    not.cells(5.2); not.turn('D'); not.cells(1.0); not.turn('R'); not.cells(2.0)
+    expect("a gate that a colour shuts is not kept open by who has walked through it", "false false 0", "${not.g.gates[0].latched} ${not.g.gates[0].target} ${not.saw("kept")}")
+    val bri = World("@....~~~....", "button blue1 3 1 hold=2\nbridge blue1 6 1 8 1 R", notes = 0)
+    bri.cells(6.0); expect("a bridge he has set foot on is told, too", "1 true", "${bri.saw("kept")} ${bri.g.bridges[0].latched}")
     val b = World("@..............\n    .\n    .\n    .\n    .\n    .", "plate green1 4 1\ngate green1 9 1 9 1", notes = 1)
     b.cells(4.0); expect("a plate opens a gate", true, b.g.gates[0].target); b.turn('D')
     b.cells(3.0); expect("which shuts when nothing lies on it any more", false, b.g.gates[0].target)
@@ -478,6 +505,12 @@ private fun sheep() {
     val b = World("@......", "sheep 5 1", notes = 2)
     b.cells(12.0)
     expect("a sheep against the wall stops him", "5,0", b.at())
+    fun left(patience: String): Int {
+        val v = World("......\n@.....\n......\n......\n......\n......\n......\n......\n......\n......\n......", "sheep 4 2 $patience", notes = 0)
+        v.cells(4.0); v.turn('D'); v.cells(9.0); v.ms(5000)
+        return v.g.sheep[0].x
+    }
+    expect("a patient sheep stays longer where he left it", "4 6", "${left("")} ${left("patience=12")}")
     // left alone it goes home
     val h = World("......\n@.....\n......\n......\n......\n......\n......\n......\n......\n......\n......", "sheep 4 2", notes = 0)
     h.cells(4.0); val x = h.g.sheep[0].x

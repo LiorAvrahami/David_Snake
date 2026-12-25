@@ -28,7 +28,7 @@ a portal white
 b portal purple
 c portal orange
 g gong blue hold=0.5
-m sea blue hold=2.2 first=22,9
+m sea blue hold=1.7 first=22,9
 harp 27,10
 
 about:

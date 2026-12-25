@@ -28,7 +28,7 @@ b bridge white L
 c bridge white L
 W wall white
 B twin same L skin=bearer shield=1
-tower 26,2,26,12 L area=2,2,13,12 skin=goliath felled=white
+tower 26,2,26,12 L area=2,2,13,12 skin=goliath hits=3 felled=white
 
 about:
 **Idea.** The valley of Elah. On the far bank stands Goliath, and before him a man who carries his shield, as big as a

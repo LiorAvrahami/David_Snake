@@ -45,8 +45,12 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
     }
     override fun alpha(a: Float) { c.globalAlpha = a }
 
+    /** What was to be drawn and isn't in the atlas. */
+    val missing = HashSet<String>()
+
     override fun sprite(name: String, x: Float, y: Float) {
-        val p = place[name] ?: return
+        val p = place[name]
+        if (p == null) { missing.add(name); return }
         c.drawImage(atlas, p[0], p[1], p[2], p[3], x - p[2] / 2, y - p[3] / 2, p[2], p[3])
     }
 
@@ -161,6 +165,8 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
     }
 
     fun draw() = scene.draw(gfx, (canvas.width as Number).toFloat(), (canvas.height as Number).toFloat(), 1.0)
+    /** Pictures that were to be drawn so far and don't exist. */
+    fun missing(): Array<String> = gfx.missing.sorted().toTypedArray()
     /** When something happened (an [Event]'s kind), in seconds. */
     fun times(kind: String): Array<Double> {
         val r = Replay(zones.toList(), log.split('\n'), nth)

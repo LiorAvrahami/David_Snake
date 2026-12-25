@@ -24,7 +24,7 @@ legend:
 I in R
 O out U
 S sling
-B button red hold=4.1
+B button red hold=4.5
 g gate red
 G gong blue
 b bridge blue R

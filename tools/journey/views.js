@@ -42,6 +42,7 @@ const srv = http.createServer((q, r) => {
     `<div style="position:relative;height:${H}px"><img src="data:image/png;base64,${d}"><b style="position:absolute;right:3px;bottom:2px;font:12px sans-serif;background:#fff;padding:1px 4px">${n}</b></div>`).join(''));
   await q.waitForTimeout(200);
   await q.screenshot({ path: out });
-  console.log(shots.length, 'views');
+  const no = await p.evaluate(() => s.missing ? s.missing() : []);
+  console.log(shots.length, 'views' + (no.length ? '; BAD: these pictures are not in the atlas: ' + no.join(', ') : ''));
   await b.close(); srv.close();
 })();

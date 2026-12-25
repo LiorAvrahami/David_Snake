@@ -138,6 +138,10 @@ object Sounds {
             "buttonUp" -> listOf(Play("click", 0.8 * max(0.3, near), 0.6))
             // tick, tock; in the last seconds twice as fast, and louder
             "clock" -> listOf(Play("wood", if (e.n <= 6) 0.55 else 0.3, if (e.n <= 6) (if (e.n % 2 == 0) 1.9 else 1.7) else if (e.n % 4 == 0) 1.45 else 1.25))
+            // it hooks in: open for good
+            "kept" -> listOf(Play("click", 0.9, 0.75), Play("wood", 0.8, 1.15, 0.05), Play("bell", 0.22, 1.35, 0.07))
+            // his own tail is in the way
+            "knot" -> listOf(Play("wood", 0.5, 0.7), Play("wood", 0.4, 0.6, 0.07))
             "passed" -> strum(2, intArrayOf(0, 2, 4), 0.06, 0.45)
             "bump" -> listOf(Play("thud", 1.0, 0.9), Play("wood", 0.8, 0.7)) + if (e.n > 0) strum(6, intArrayOf(0, -1, -2, -4), 0.05, 0.6) else emptyList()
             "plateOn" -> listOf(Play("click", 0.9 * near, 0.8))
@@ -165,10 +169,12 @@ object Sounds {
             "portal" -> listOf(Play("sweep", 0.35))
             "portalOut" -> listOf(Play("bell", 0.3, 1.5), Play("whoosh", 0.35, 1.5))
             "stoneOut" -> listOf(Play("sweep", 0.25 * near, 1.6))
+            "home" -> listOf(Play("whoosh", 0.35 * near, 1.7))
             "sling" -> listOf(Play("snap", 0.6, 1.2), Play("whoosh", 0.8, 1.35, 0.03))
             "clack" -> listOf(Play("click", 0.9 * near, 1.5), Play("wood", 0.6 * near, 1.2, 0.03))
             "wool" -> listOf(Play("thud", 0.5 * near, 1.5))
             "clang" -> listOf(Play("bell", 0.55 * near, 2.6), Play("click", 0.9 * near, 0.7))
+            "reels" -> listOf(Play("gong", 0.8, 1.7), Play("thud", 1.0, 0.75), Play("bell", 0.35, 1.2 + 0.2 * e.n, 0.1))
             "felled" -> listOf(Play("horn", 1.0, 1.0), Play("rumble", 1.0, 0.8, 0.45), Play("thud", 1.0, 0.6, 0.6))
             "dazed" -> listOf(Play("wood", 0.9, 0.8), Play("thud", 0.7)) + (0..4).map { Play("bell", 0.25, 1.6 + 0.25 * (it % 2), 0.15 + it * 0.16) }
             "sun" -> strum(4, intArrayOf(0, 2, 4, 7, 9, 11), 0.07, 0.5) + listOf(Play("bell", 0.6, 0.75), Play("bell", 0.4, 1.5, 0.3))

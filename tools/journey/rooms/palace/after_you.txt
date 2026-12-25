@@ -23,7 +23,7 @@ II.............................##
 legend:
 I in R
 O out U
-P plate red + twin same L
+P plate red + twin same R
 g gate red
 
 about:

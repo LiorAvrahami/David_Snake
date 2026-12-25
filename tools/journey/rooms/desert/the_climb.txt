@@ -3,7 +3,7 @@ title: On his hands and feet
 from: 1 Samuel 14:13
 he: על ידיו ועל רגליו
 he-from: שמואל א י"ד 13
-spears: 0.2
+spears: 0
 grid:
 #################################
 #################################
