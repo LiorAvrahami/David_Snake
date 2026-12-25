@@ -558,6 +558,15 @@ async function places(b) {
     if (at) expect('... leads there, with his notes and his score', at, await g.where());
     await g.c.close();
   }
+  // in the middle of a world: in the room where he was, or behind the last one he had solved
+  for (const place of ['room:palace/doormats', 'past:desert/valley']) {
+    const g = await open(b, 914, 411, false, with_({ 'journey-kept': place + ' n=4 s=9 t=' }));
+    await g.p.click('#play'); await g.p.waitForFunction(() => !document.getElementById('bar').hidden);
+    expect(`kept at ${place}: he goes on there, and time waits for his first swipe`, [place + ' n=4 s=9 t=', true], [(await g.p.evaluate(() => run.kept())).split(' z=')[0], await g.p.evaluate(() => run.peek()[3] < 5)]);
+    await g.p.waitForTimeout(700); await g.p.keyboard.press('ArrowRight'); await g.p.waitForTimeout(600);
+    expect('... and then goes on', true, await g.p.evaluate(() => run.peek()[3] > 20));
+    await g.c.close();
+  }
   // what a run has come to is written down while it goes on, and a new one takes its place only when it has got somewhere
   const g = await open(b, 914, 411, false, with_({ 'journey-kept': 'gardens:0 n=4 s=9 t=' })), kept = () => g.p.evaluate(() => localStorage.getItem('journey-kept'));
   await g.p.click('#play'); await g.p.waitForTimeout(1500);

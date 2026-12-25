@@ -716,6 +716,24 @@ private fun replays() {
     expect("what a later run could go on from", "a:0 n=0 s=20 t=", d.kept().substringBefore(" z="))
     val e = JourneySession(listOf(lane), 1, JourneySession.Start.of("a:0 n=3 s=8 t=0"), Settings.of("wall=2 spears=0"), "test", "now") {}
     expect("... and goes on from", "3 8 a:0 n=3 s=8 t=", "${e.game.notes} ${e.game.score} ${e.kept().substringBefore(" z=").trimEnd('0')}")
+    // closing the game is no fall: he goes on in the room where he was, or behind the one he had solved
+    val hall = "name: a\ntitle: a|a\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") +
+        "\nthings:\nstart 1 8 R\nlamp 2 8 R\nharp 5 8\nroom r 10 1 20 15 11 8 R 20 8\nbutton red1 13 8\ngate red1 16 8 16 8\ncrown 39 8\n"
+    fun until(from: String, x: Int, how: String = "look=0 spears=0"): JourneySession {
+        val s = JourneySession(listOf(hall), 1, JourneySession.Start.of(from), Settings.of(how), "test", "now") {}
+        s.turn(RIGHT, "key"); var k = 0
+        while (s.game.ox < x && k++ < 9000) s.frame(16.0) {}
+        return s
+    }
+    fun place(s: JourneySession) = s.kept().substringBefore(" z=")
+    expect("before the first room a run is kept at the lamp", "a:0 n=6 s=0 t=0", place(until("a:0 n=5 s=0 t=", 8)))
+    expect("in a room it is kept there", "room:a/r n=6 s=0 t=0", place(until("a:0 n=5 s=0 t=", 14)))
+    val solved = place(until("a:0 n=5 s=7 t=", 24)); expect("behind a room he has solved, there", "past:a/r n=6 s=7 t=0", solved)
+    val again = JourneySession(listOf(hall), 1, JourneySession.Start.of(solved), Settings.of("look=0 spears=0"), "test", "now") {}
+    expect("... from where it goes on when he likes", "20 WAIT 6 7 true true", again.game.run { "$ox $state $notes $score ${gates[0].latched} ${harps[0].taken}" })
+    expect("... on his way", "past:a/r n=6 s=7 t=0", place(until(solved, 30)))
+    val fell = until("a:0 n=0 s=20 t=0", 12, "look=0 spears=0 wall=2 grace=0"); fell.turn(LEFT, "key"); var f = 0; while (fell.game.state == JourneyGame.State.PLAY && f++ < 2000) fell.frame(16.0) {}
+    expect("after a fall it is the lamp again", "FALLEN a:0 n=10 s=10 t=0", "${fell.game.state} ${place(fell)}")
     var now = 0L
     fun go(ms: Int, move: Float = 0f): JourneyGame.State {
         val from = fingerX

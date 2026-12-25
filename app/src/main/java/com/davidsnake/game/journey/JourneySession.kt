@@ -26,7 +26,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     class Start(val at: Int = -1, val notes: Int = -1, val score: Int = 0, val taken: List<Int> = emptyList(),
                 val place: String = "", val zones: String = "") {
         companion object {
-            /** Reads what [JourneySession.kept] wrote, or "room:NAME", or "" (the start). */
+            /** Reads what [JourneySession.kept] wrote ("ZONE:0", "room:NAME", "past:NAME", each with notes and score), or "" (the start). */
             fun of(text: String): Start {
                 val w = text.trim().split(' ')
                 if (w[0].isEmpty()) return Start()
@@ -74,8 +74,11 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     private val sum = JourneyMap.sum(files)
     /** Where it began: -1, a lamp or a room. */
     val at: Int = if (from.place.isEmpty()) from.at
-        else if (from.place.startsWith("room:")) game.rooms.indexOfFirst { it.name == from.place.substring(5) }.let { if (it < 0) -1 else JourneyGame.ROOMS + it }
+        else if (from.place.startsWith("room:")) roomNamed(from.place.substring(5), JourneyGame.ROOMS)
+        else if (from.place.startsWith("past:")) roomNamed(from.place.substring(5), JourneyGame.PAST)
         else game.lampNamed(from.place)
+
+    private fun roomNamed(name: String, first: Int) = game.rooms.indexOfFirst { it.name == name }.let { if (it < 0) -1 else first + it }
 
     init {
         val fresh = at < 0 && from.place.isNotEmpty()                 // a place that is no more
@@ -86,14 +89,18 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         game.begin(at, notes, score, taken, true)
     }
 
-    /** Where a later run can go on: at the last lamp, with what he has now; "" while there is none, or when all is over. */
+    /** Where a later run can go on, with what he has now: in the room where he is, behind the last one he has solved, or, after
+     *  a fall, at the world's lamp. "" while there is no lamp yet, or when all is over. */
     fun kept(): String {
         val l = game.lamp ?: return ""
         if (game.state == JourneyGame.State.OVER || game.state == JourneyGame.State.WON || game.harpRoom != null) return ""
         val notes = if (game.state == JourneyGame.State.FALLEN) game.riseNotes else game.notes
         val score = if (game.state == JourneyGame.State.FALLEN && !game.washed) game.score - game.riseNotes else game.score
         if (notes + score == 0 && game.state == JourneyGame.State.FALLEN) return ""
-        return "${game.nameOf(l)} n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")} z=$sum"
+        // (leaving the game is no fall: nobody has to do again what he had done)
+        val r = game.room?.takeIf { (game.state != JourneyGame.State.FALLEN || game.washed) && game.goalAt(it.px, it.py) < game.goalAt(l.x, l.y) }
+        val place = if (r == null) game.nameOf(l) else if (game.goalAt(game.ox, game.oy) in 0..game.goalAt(r.ex, r.ey)) "past:${r.name}" else "room:${r.name}"
+        return "$place n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")} z=$sum"
     }
 
     /** The number of the world he has come to (of [chapters]), or -1 before the first lamp. */

@@ -57,8 +57,9 @@ the game waits meanwhile, where he gets up after a fall, what a wall does, how
 many notes turn into score, how long the countdowns run and how often Saul
 throws. `Settings.kt` holds them all.
 
-The *David's escape* button starts it. Its menu goes on where he was, with his
-notes and his score, and for testing jumps to any room. Every run is recorded
+The *David's escape* button starts it. Its menu goes on where he was (in the
+same room, or behind the last one he solved), with his notes and his score, and
+for testing jumps to any room. Every run is recorded
 (the seed, the settings, every turn with its moment, the finger's strokes), so
 that it can be played again exactly; *Export runs* writes the runs to
 `Downloads/DavidSnake_Journey_v<version>_….txt`. A double tap marks a moment

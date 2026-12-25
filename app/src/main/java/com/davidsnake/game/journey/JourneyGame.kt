@@ -49,6 +49,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         const val EMERGE = 36         // he stays inside a portal's other end this long
         private const val CAP = 2048  // trail memory (cells)
         const val ROOMS = 1000        // [begin]: from here on the numbers mean rooms, not lamps
+        const val PAST = 2000         // ... and from here on the ways out of rooms
         private const val DEAF = 90   // ticks for which a new room hears no swipe: it was meant for what came before
     }
 
@@ -1551,20 +1552,15 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             putDavid(startX, startY, startDir, if (withNotes >= 0) withNotes else if (harpRoom != null) 0 else 5)
             if (harpRoom == null) revealAt = -100000
         } else {
+            val past = rooms.getOrNull(at - PAST)
+            if (past != null) return beginBehind(past, withNotes, rests)
             val r = rooms.getOrNull(at - ROOMS)
             val l = lamps.lastOrNull { if (r != null) goalAt(it.x, it.y) >= goalAt(r.px, r.py) else it.order <= at }
             for (o in lamps) if (l != null && o.order <= l.order) { o.lit = true; o.litAt = -9999 }
             if (r != null) putDavid(r.px, r.py, r.dir, if (withNotes >= 0) withNotes else 5)
             else putDavid(l!!.x, l.y, l.dir, if (withNotes >= 0) withNotes else 5)
             room = r; r?.seen = true
-            revealAt = -100000
-            if (harpRoom != null) {
-                harpRoom = null
-                gates[0].let { it.latched = true; it.target = true; it.open = 1.0; it.filled = it.need }
-            }
-            // what he has passed on the way here is open
-            for (g in gates) if (!g.not && passed(g.x0, g.y0, g.x1, g.y1)) { g.latched = true; g.target = true; g.open = 1.0; if (g.need > 0) g.filled = g.need }
-            for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1)) { b.latched = true; b.out = b.len.toDouble() }
+            opened()
             state = if (rests && r == null) State.WAIT else State.PLAY
             if (rests && r != null) { room = null; r.seen = false; enter(ox, oy) }
             val g0 = goalAt(startX, startY)
@@ -1572,6 +1568,32 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         }
         asTheyStand()
         camera.jump()
+    }
+
+    /** ... at the way out of a room he has solved. */
+    private fun beginBehind(r: Room, withNotes: Int, rests: Boolean) {
+        for (o in lamps) if (goalAt(o.x, o.y) >= goalAt(r.ex, r.ey)) { o.lit = true; o.litAt = -9999 }
+        val on = (0..3).firstOrNull { goalAt(r.ex + dx(it), r.ey + dy(it)) in 0 until goalAt(r.ex, r.ey) } ?: r.dir
+        putDavid(r.ex, r.ey, on, if (withNotes >= 0) withNotes else 5)
+        room = null
+        opened()
+        room = r; r.seen = true
+        state = if (rests) State.WAIT else State.PLAY
+        val g0 = goalAt(startX, startY)
+        if (g0 > 0) far = max(0.0, 1 - goalAt(ox, oy) / g0.toDouble())
+        asTheyStand()
+        camera.jump()
+    }
+
+    /** What he has passed on the way to where he is, is open. */
+    private fun opened() {
+        revealAt = -100000
+        if (harpRoom != null) {
+            harpRoom = null
+            gates[0].let { it.latched = true; it.target = true; it.open = 1.0; it.filled = it.need }
+        }
+        for (g in gates) if (!g.not && passed(g.x0, g.y0, g.x1, g.y1)) { g.latched = true; g.target = true; g.open = 1.0; if (g.need > 0) g.filled = g.need }
+        for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1)) { b.latched = true; b.out = b.len.toDouble() }
     }
 
     /** The way to where he is led through these cells. */
