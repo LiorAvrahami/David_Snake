@@ -658,6 +658,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val fx = x.toDouble(); val fy = y.toDouble()
         if (!b.on) { b.on = true; b.onAt = now; emit("button", fx, fy, b.ch.name) }
         else if (b.runs && now - b.onAt > STEP) { b.onAt = now; emit("button", fx, fy, b.ch.name) }      // once more from the top
+        else if (seas.any { b in it.ch.sources && it.again() }) emit("button", fx, fy, b.ch.name)
     }
 
     private fun walk() {

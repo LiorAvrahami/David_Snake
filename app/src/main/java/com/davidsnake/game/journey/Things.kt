@@ -2,6 +2,7 @@ package com.davidsnake.game.journey
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.sin
 
 /** What the player sees and hears about: the scene and the sounds read these. */
@@ -277,6 +278,10 @@ class SeaPath(val ch: Channel, val holdTicks: Int, val closeTicks: Int) {
     /** cells with k below this are under water again */
     fun closedTo(): Double = if (t < 0) 1e9 else (t - holdTicks) / closeTicks.toDouble()
     fun openTo(): Double = if (t < 0) -1.0 else t / 12.0
+    /** Its button is trodden on once more: its time runs anew, as if it had just finished parting. */
+    fun again(): Boolean { val whole = len * 12; if (t <= whole) return false; t = whole; return true }
+    /** What is left of the time until the water comes back, 1..0. */
+    fun left(): Double = if (t < 0) 0.0 else max(0.0, 1 - t / holdTicks.toDouble())
     fun dry(cell: Int): Boolean {
         val i = k[cell] ?: return false
         return t >= 0 && i <= openTo() && i >= closedTo()

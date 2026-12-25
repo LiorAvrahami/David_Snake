@@ -421,6 +421,8 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         o[T0 + i] = if (timed[i].hold == 0) 1 else maxOf(o[T0 + i], steps(hold[i] - ago))
         for (k in bridges.indices) if (o[O0 + k] == 0 && on(bridgeNeeds[k], o)) o[O0 + k] = ago / 4
         for (k in seas.indices) if (o[W0 + k] == 0 && on(seaNeeds[k], o)) o[W0 + k] = 1
+        // trodden on once more while the sea is parted: its time runs anew
+        else if (o[W0 + k] > 0 && i in seaButtons[k]) o[W0 + k] = min(o[W0 + k], 1 + (12 * seas[k].len + ago) / JourneyGame.STEP)
     }
 
     private fun ring(target: Int, o: IntArray) = press(buttons.size + target, o, 0)

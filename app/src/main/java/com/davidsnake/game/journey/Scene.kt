@@ -35,6 +35,8 @@ class Scene(private val g: JourneyGame) {
         fun colorOf(name: String): Int = COLORS[name] ?: COLORS["white"]!!
         fun withAlpha(c: Int, a: Double): Int = (c and 0xFFFFFF) or ((max(0.0, min(1.0, a)) * 255).toInt() shl 24)
         private val WAVE = intArrayOf(0, 1, 2, 1)
+        /** David is drawn so much larger than he was painted. */
+        private const val BIG = 1.16
         /** Ticks in which a thing falls over. */
         private const val FALL = 110
         /** Where the score stands, in cells of the view. */
@@ -65,6 +67,8 @@ class Scene(private val g: JourneyGame) {
                         /** when what [off] stands for goes on it falls over, instead of just being gone: where its foot stands, where it comes to lie, and by how
                          *  many degrees it turns. What is seen while that colour is on is seen when it lies there. */
                         val fall: List<Double>?,
+                        /** its shadow: a picture of its own, so far to the right and below, whichever way it flies */
+                        val shade: String?, val shadeX: Double, val shadeY: Double,
                         /** seen only while this sea is parted */
                         val sea: SeaPath?)
 
@@ -137,6 +141,7 @@ class Scene(private val g: JourneyGame) {
                 s.num("drift", 0.0), s.num("spin", 0.0), s.has("top"), s.has("flip"), decor.size * 7,
                 s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) },
                 s.opts["fall"]?.split(',')?.mapIndexed { i, v -> v.toDouble() + (if (i % 2 == 0 && i < 4) s.zone.x0 else 0) },
+                s.opts["shade"]?.substringBefore(','), s.opts["shade"]?.split(',')?.getOrNull(1)?.toDouble() ?: 0.4, s.opts["shade"]?.split(',')?.getOrNull(2)?.toDouble() ?: 0.7,
                 s.opts["sea"]?.let { n -> g.channelOf(s.zone, n).let { ch -> g.seas.firstOrNull { it.ch === ch } } }))
         }
         for (d in g.darks) shades.add(Shade(d))
@@ -322,9 +327,11 @@ class Scene(private val g: JourneyGame) {
             if (b.x1 > b.x || b.y1 > b.y) for (pass in 0..1)
                 c.line(px(b.x.toDouble()), px(b.y.toDouble()), px(b.x1.toDouble()), px(b.y1.toDouble()), if (pass == 0) 44f else 38f, if (pass == 0) 0xFF101010.toInt() else 0xFFB4B8C4.toInt())
             each(b) { x, y ->
-                if (b.hold > 0 && !b.done) dial(c, px(x), px(y), 27f)
+                val sea = seaOf[b]
+                if (b.hold > 0 && !b.done || sea != null) dial(c, px(x), px(y), 27f)
                 c.sprite("button_${b.ch.color}_${if (b.on) 1 else 0}", px(x), px(y))
                 if (b.runs) bow(c, px(x), px(y), 27f, 5f, g.left(b), colorOf(b.ch.color))
+                else if (sea != null && sea.t >= 0) bow(c, px(x), px(y), 27f, 5f, sea.left(), colorOf(b.ch.color))
             }
         }
         for (b in g.plates) if (seen(b.midX, b.midY, 3.0)) drawPlate(c, b)
@@ -360,6 +367,7 @@ class Scene(private val g: JourneyGame) {
         // the clocks hang behind those who go through
         for (a in g.gates) drawClock(c, a)
         for (a in g.bridges) if (!a.latched && a.out > 0) drawClock(c, a.ch, (a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0)
+        for (a in g.seas) if (a.t >= 0 && a.left() > 0) a.shore.let { (x, y) -> if (seen(x, y, 2.0)) clock(c, a.left(), a.holdTicks, a.ch.color, px(x), px(y), 1.0) }
         for (a in g.twins) if (g.gates.any { it.open > 0.3 && abs(a.seenX - (it.x0 + it.x1) / 2.0) < 1.6 && abs(a.seenY - (it.y0 + it.y1) / 2.0) < 1.6 }) drawTwin(c, a, f)
         drawDavid(c, f)
         for (a in g.laps) drawLaps(c, a)
@@ -510,6 +518,9 @@ class Scene(private val g: JourneyGame) {
             c.alpha(1f)
             c.restore()
         }
+        // (a dark ground, so that they are read over snow and sand as well)
+        val wide = 214 + 21 * "${max(0, g.score)}".length
+        c.line(44 * u, 40 * u, (wide - 22) * u, 40 * u, 72 * u, withAlpha(0x101828, 0.42 * v))
         val full = min(1.0, g.notes / max(1.0, g.how["bank"]))
         c.ring(44 * u, 40 * u, 33 * u, 7 * u, withAlpha(0x101828, 0.31 * v))
         if (full > 0) c.arc(44 * u, 40 * u, 33 * u, 5 * u, 0f, (360 * full).toFloat(), withAlpha(0xFFD020, v))
@@ -606,7 +617,9 @@ class Scene(private val g: JourneyGame) {
             c.ring(px(x), px(y), (30 + 46 * k).toFloat(), (4 - 2.5 * k).toFloat(), withAlpha(0xFFFFFF, 0.95 * (1 - k)))
         }
         val wear = g.map.zoneAt(g.ox).wear
-        fun lies(deg: Double, size: Double) { if (wear != "") turned(c, wear, x, y, deg, size); turned(c, "david", x, y, deg, size) }
+        // (a light edge, and a little larger than life: he is the one to be looked at)
+        fun him(deg: Double, size: Double) { turned(c, "david_edge", x, y, deg, size * BIG); turned(c, "david", x, y, deg, size * BIG) }
+        fun lies(deg: Double, size: Double) { if (wear != "") turned(c, wear, x, y, deg, size * BIG); him(deg, size) }
         when (g.state) {
             JourneyGame.State.OVER -> lies(g.headAng + 180, 0.65)
             JourneyGame.State.FALLEN -> {
@@ -625,8 +638,8 @@ class Scene(private val g: JourneyGame) {
                 // he turns to face us while the crown flies onto his head
                 val w = min(1.0, won / 0.7)
                 if (won > 0) a += (((180 - a) % 360 + 540) % 360 - 180) * w
-                if (wear != "" && won <= 0) turned(c, wear, x, y, a, g.portalSize(x, y))
-                turned(c, "david", x, y, a, g.portalSize(x, y) * great)
+                if (wear != "" && won <= 0) turned(c, wear, x, y, a, g.portalSize(x, y) * BIG)
+                him(a, g.portalSize(x, y) * great)
                 c.alpha(1f)
                 if (won > 0) turned(c, "crown", x, y - 0.44 * great * w - 1.6 * sin(w * PI), (1 - w) * 360, (1.25 - 0.85 * w) * great)
             }
@@ -780,13 +793,17 @@ class Scene(private val g: JourneyGame) {
         val name = if (d.frames > 1) d.sprite + ((clock * 1000 / d.ms).toInt() + d.phase) % d.frames else d.sprite
         val a = sin(clock * 1.6 + d.phase) * d.sway + clock * d.spin
         val way = if (d.flip) cos(clock * 0.7 + d.phase) * 6 else 1.0          // below 1 it is turning round
-        if (a == 0.0 && way >= 1) { c.sprite(name, px(x), px(y)); return }
-        c.save()
-        c.move(px(x), px(y))
-        if (way < 1) c.scale((if (way < 0) min(-0.15, max(-1.0, way)) else max(0.15, way)).toFloat(), 1f)
-        c.turn((a % 360).toFloat())
-        c.sprite(name, 0f, 0f)
-        c.restore()
+        fun one(name: String, x: Double, y: Double) {
+            if (a == 0.0 && way >= 1) { c.sprite(name, px(x), px(y)); return }
+            c.save()
+            c.move(px(x), px(y))
+            if (way < 1) c.scale((if (way < 0) min(-0.15, max(-1.0, way)) else max(0.15, way)).toFloat(), 1f)
+            c.turn((a % 360).toFloat())
+            c.sprite(name, 0f, 0f)
+            c.restore()
+        }
+        if (d.shade != null) one(d.shade, x + d.shadeX, y + d.shadeY)
+        one(name, x, y)
     }
 
     /** The source a wire begins at, if it begins at one. */
@@ -912,9 +929,11 @@ class Scene(private val g: JourneyGame) {
         if (seen(x, y, 2.0)) clock(c, b, px(x), px(y), 1.0, shut)
     }
 
-    private fun clock(c: Gfx, b: Timed, x: Float, y: Float, scale: Double, calm: Boolean = false) {
-        val left = g.left(b)
-        val s = left * g.holdOf(b) * JourneyGame.TICK_MS / 1000.0
+    private fun clock(c: Gfx, b: Timed, x: Float, y: Float, scale: Double, calm: Boolean = false) = clock(c, g.left(b), g.holdOf(b), b.ch.color, x, y, scale, calm)
+
+    /** [left] (1..0) of so many ticks [of]. */
+    private fun clock(c: Gfx, left: Double, of: Int, color: String, x: Float, y: Float, scale: Double, calm: Boolean = false) {
+        val s = left * of * JourneyGame.TICK_MS / 1000.0
         val urgent = s < 3 && !calm
         val beat = if (g.stopped) 1.0 else 1 - (if (urgent) (s * 2) % 1.0 else (s + 0.5) % 1.0)       // 0 just as it ticks
         val size = (scale * (1.0 + (if (urgent) 0.28 else 0.10) * max(0.0, 1 - beat * 3))).toFloat()
@@ -923,7 +942,7 @@ class Scene(private val g: JourneyGame) {
         c.scale(size, size)
         c.disc(0f, 0f, 27f, 0xFF101828.toInt())
         c.disc(0f, 0f, 23.5f, if (g.stopped) 0xFFFFF2B0.toInt() else if (urgent) 0xFFFFE9E2.toInt() else 0xFFFFFFFF.toInt())
-        c.arc(0f, 0f, 11.75f, 23.5f, (360 * (1 - left)).toFloat(), (360 * left).toFloat(), if (urgent) COLORS["red"]!! else colorOf(b.ch.color))
+        c.arc(0f, 0f, 11.75f, 23.5f, (360 * (1 - left)).toFloat(), (360 * left).toFloat(), if (urgent) COLORS["red"]!! else colorOf(color))
         if (g.stopped) for (side in intArrayOf(-1, 1)) c.box(side * 7f - 3.5f, -10f, 7f, 20f, 0xFF101828.toInt())           // it stands still
         // (the nearest whole second: 4.1 are four, not five)
         else outlined(c, "${max(1, (s + 0.5).toInt())}", 0f, 10f, 29f, 0xFFFFFFFF.toInt(), 1.0, 0)
@@ -1081,6 +1100,11 @@ class Scene(private val g: JourneyGame) {
             c.alpha(1f)
         }
     }
+
+    /** The buttons that part a sea: how long it stays so is told on them, too. */
+    private val seaOf: Map<Button, SeaPath> = g.seas.flatMap { s -> s.ch.sources.filterIsInstance<Button>().map { it to s } }.toMap()
+    /** Where the sea begins to part: the middle of its first cells. */
+    private val SeaPath.shore: Pair<Double, Double> get() = cells.filter { k[it] == 0 }.let { q -> Pair(q.sumOf { it % g.map.w } / q.size.toDouble(), q.sumOf { it / g.map.w } / q.size.toDouble()) }
 
     private fun drawSea(c: Gfx, s: SeaPath) {
         // the way through the sea: water lies over it until it parts, and comes back behind him

@@ -255,10 +255,12 @@ def sheep(step):
     for x, y in ((18, 26), (27, 24), (23, 33), (30, 32), (15, 32)):
         q.d.arc([x - 4, y - 3, x + 4, y + 4], 200, 340, fill=(186, 182, 172))
     p.paste(q, 0, 0)
-    p.oval(12, 8, 18, 13, (70, 62, 66)).oval(28, 8, 34, 13, (70, 62, 66))      # ears
-    p.oval(17, 2, 29, 17, (90, 80, 84))                                        # face
-    p.dot(20, 8, (255, 255, 255)).dot(26, 8, (255, 255, 255))
-    p.d.ellipse([18, 13, 28, 20], fill=wool)
+    p.oval(9, 8, 18, 14, (84, 74, 78)).oval(28, 8, 37, 14, (84, 74, 78))       # ears
+    p.oval(16, 1, 30, 18, (104, 92, 96))                                       # face, with eyes that one sees from every side
+    for x in (19.5, 26.5):
+        p.disc(x, 8, 3, (255, 255, 255)).disc(x, 7, 1, BLACK)
+    p.d.line([(21, 3), (22, 3)], fill=(60, 52, 56)); p.d.line([(24, 3), (25, 3)], fill=(60, 52, 56))
+    p.d.ellipse([17, 13, 29, 21], fill=wool)
     return p.im
 
 
@@ -551,6 +553,19 @@ def horn(on):
     return p.im
 
 
+def edge(im, k=2, color=(255, 255, 255, 235)):
+    """A light border around a figure, to be drawn under it: so it is seen on any ground."""
+    m = np.array(im)[..., 3] > 0
+    g = m.copy()
+    for _ in range(k):
+        q = g.copy()
+        q[1:] |= g[:-1]; q[:-1] |= g[1:]; q[:, 1:] |= g[:, :-1]; q[:, :-1] |= g[:, 1:]
+        g = q
+    out = np.zeros(m.shape + (4,), np.uint8)
+    out[g] = color
+    return Image.fromarray(out)
+
+
 def golden(im):
     """A note that has become score."""
     a = np.array(im)
@@ -597,6 +612,7 @@ def everything():
     s["note_count"] = lit(s["note1"])
     s["note_gold"] = golden(s["note1"])
     s["score_count"] = lit(s["note_gold"])
+    s["david_edge"] = edge(s["david"])
     s["jonathan"] = jonathan()
     s["sling_0"], s["sling_1"], s["stone"] = sling(0), sling(1), stone()
     s["sun_0"], s["sun_1"] = sun(0), sun(1)

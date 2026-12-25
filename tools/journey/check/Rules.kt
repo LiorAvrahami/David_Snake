@@ -1017,6 +1017,16 @@ private fun verified() {
     val p = sea(); p.cells(3.0); p.turn('R'); p.ms(1000); p.g.buttons[0].on = true; p.cells(2.0)
     expect("... or into it, as soon as it parts", true, p.g.ox >= 7 && p.g.notes == 5)
 
+    // its button trodden on once more while it is parted: its time runs anew
+    fun parted(again: Boolean): Int {
+        val q = World(List(7) { if (it == 0) "@........." else ".........." }.joinToString("\n"), "button teal1 3 1\nsea teal1 7 1 10 7 7 4 hold=2 close=0.2", notes = 0, how = "wall=0")
+        q.cells(4.0); q.turn('D'); q.cells(1.0); q.turn('L'); q.cells(2.0)
+        if (again) { q.turn('U'); q.cells(1.0); q.turn('L') }           // over the button
+        var n = 0; while (q.g.seas[0].t >= 0 && n++ < 4000) q.run(1)
+        return q.g.now
+    }
+    val once = parted(false); val twice = parted(true)
+    expect("a step on the sea's button while it is parted begins its time anew (it shut after ${once / 200.0} s, and after ${twice / 200.0} s)", true, twice - once in 60..260)
     // a spear in the very moment in which he looks at a new room for the first time
     fun hit(score: Int): World? {
         for (k in 300 until 420) {
