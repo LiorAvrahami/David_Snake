@@ -58,7 +58,9 @@ class Scene(private val g: JourneyGame) {
                         /** drawn looking right: mirrored while it drifts to the left */
                         val flip: Boolean, val phase: Int,
                         /** seen only while this channel is on, or only while that one is off */
-                        val on: Channel?, val off: Channel?)
+                        val on: Channel?, val off: Channel?,
+                        /** seen only while this sea is parted */
+                        val sea: SeaPath?)
 
     /** A dark place seen from outside: its path ([cells], as boxes) lies in
      *  the dark, but for the light that falls in through its [mouths]. */
@@ -129,7 +131,8 @@ class Scene(private val g: JourneyGame) {
             "decor" -> decor.add(Decor(s.args[0], s.args[1].toDouble() + s.zone.x0, s.args[2].toDouble(),
                 s.num("frames", 1.0).toInt(), s.num("ms", 140.0).toInt(), s.num("sway", 0.0),
                 s.num("drift", 0.0), s.num("spin", 0.0), s.has("top"), s.has("flip"), decor.size * 7,
-                s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) }))
+                s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) },
+                s.opts["sea"]?.let { n -> g.channelOf(s.zone, n).let { ch -> g.seas.firstOrNull { it.ch === ch } } }))
         }
         for (d in g.darks) shades.add(Shade(d))
     }
@@ -685,7 +688,7 @@ class Scene(private val g: JourneyGame) {
     private fun drawDecor(c: Gfx, d: Decor) {
         val x = d.x + (if (d.drift != 0.0) sin(clock * 0.7 + d.phase) * d.drift else 0.0)
         val y = d.y + (if (d.drift != 0.0) sin(clock * 1.1 + d.phase * 2) * d.drift * 0.6 else 0.0)
-        if (!seen(x, y, 4.0) || d.on?.let { shows(it) } == false || d.off?.let { shows(it) } == true) return
+        if (!seen(x, y, 4.0) || d.sea != null && d.sea.t < 0 || d.on?.let { shows(it) } == false || d.off?.let { shows(it) } == true) return
         val name = if (d.frames > 1) d.sprite + ((clock * 1000 / d.ms).toInt() + d.phase) % d.frames else d.sprite
         val a = sin(clock * 1.6 + d.phase) * d.sway + clock * d.spin
         val way = if (d.flip) cos(clock * 0.7 + d.phase) * 6 else 1.0          // below 1 it is turning round

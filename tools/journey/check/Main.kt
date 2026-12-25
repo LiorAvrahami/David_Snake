@@ -84,7 +84,9 @@ fun mapCheck(files: List<String>, verbose: Boolean = false): Boolean {
     }
     // every path cell belongs to the way
     var lost = 0
-    for (y in 0 until m.h) for (x in 0 until m.w) if (g.isPath(x, y) && g.goalAt(x, y) < 0 && g.twins.none { t -> t.room?.has(x, y) == true }) { if (lost++ < 5) bad.add("cut off: ${where(m, x, y)}") }
+    for (y in 0 until m.h) for (x in 0 until m.w) if (g.isPath(x, y) && g.goalAt(x, y) < 0 && g.twins.none { t -> t.room?.has(x, y) == true } &&
+        !(g.portals.any { it.x == x && it.y == y } && (0..3).none { g.isPath(x + dx(it), y + dy(it)) }))                 // (a whirlpool in the water, for stones)
+        { if (lost++ < 5) bad.add("cut off: ${where(m, x, y)}") }
     // blind ends one cell wide: whoever turns in there by mistake loses his notes (what lies there makes it one's own choice)
     val used = (g.buttons.map { Pair(it.x, it.y) } + g.plates.map { Pair(it.x, it.y) } + g.portals.map { Pair(it.x, it.y) } + g.sheep.map { Pair(it.homeX, it.homeY) } +
         g.harps.map { Pair(it.x, it.y) } + g.slings.map { Pair(it.x, it.y) }).toSet()
