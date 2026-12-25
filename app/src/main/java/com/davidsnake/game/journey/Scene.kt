@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -121,8 +122,6 @@ class Scene(private val g: JourneyGame) {
     var hebrew = false
 
     init {
-        // started at a lamp in the middle of a world: no title over the way he has to look at
-        g.map.zoneAt(g.ox).let { if (g.revealAt < -1 && g.ox - it.x0 > 15) titleZone = it }
         for (s in g.map.specs) when (s.kind) {
             "wire" -> wires.add(Wire(g.channelOf(s.zone, s.args[0]), s.args.drop(1).map {
                 val c = it.split(',')
@@ -258,7 +257,11 @@ class Scene(private val g: JourneyGame) {
         val dark = g.darks.any { it.has(g.headX, g.headY) }
         nightNow += ((if (dark) 1.0 else 0.0) - nightNow) * min(1.0, dt * 2.2)
         val z = g.map.zoneAt(g.ox)
-        if (z !== titleZone && (g.revealAt >= 0 || g.revealAt < -1)) { titleZone = z; titleAt = clock + 0.6 }
+        if (z !== titleZone && (g.revealAt >= 0 || g.revealAt < -1)) {
+            // (begun in the middle of a world: no title over the way he has to look at)
+            titleAt = if (titleZone == null && g.revealAt < -1 && g.ox - z.x0 > 15) -99.0 else clock + 0.6
+            titleZone = z
+        }
     }
 
     // ------------------------------------------------------------------ drawing
@@ -395,12 +398,15 @@ class Scene(private val g: JourneyGame) {
     private var looks = 0
 
     private fun drawCaption(c: Gfx, width: Float, height: Float) {
-        if (g.looking) captionEnd = clock + TITLE
+        // where a king walks on the upper wall, right behind the title, it is gone after three seconds, or as soon as David sets off
+        val king = g.towers.any { it.dir == DOWN && it.py < t + 2 && it.px > l && it.px < l + g.viewW }
+        if (g.looking && !(king && clock - captionAt > 2.5)) captionEnd = clock + (if (king) 0.5 else TITLE)
         val left = captionEnd - clock
-        if (left <= 0) return
-        val k = min(1.0, min((clock - captionAt) / 0.3, left / 0.5))
+        if (left <= 0 && !g.looking) return
+        val here = min(1.0, (clock - captionAt) / 0.3)
+        val k = min(here, left / 0.5)
         val a = caption
-        if (a != null) {
+        if (a != null && k > 0) {
             // in the scenery above the room
             outlined(c, if (hebrew) a.he else a.en, width / 2, height * 0.066f, height * 0.066f, 0xFFFFFFFF.toInt(), k, 0)
             outlined(c, if (hebrew) a.fromHe else a.from, width / 2, height * 0.112f, height * 0.036f, 0xFFFFE27A.toInt(), k, 0)
@@ -416,7 +422,7 @@ class Scene(private val g: JourneyGame) {
             c.move(x, y)
             c.turn(g.dir * 90f)
             for (pass in 0..1) for (side in intArrayOf(-1, 1))
-                c.line(side * r, -s + r, 0f, -s, (if (pass == 0) 11f else 6f) * u, withAlpha(if (pass == 0) INK else 0xFFFFFF, on * k))
+                c.line(side * r, -s + r, 0f, -s, (if (pass == 0) 11f else 6f) * u, withAlpha(if (pass == 0) INK else 0xFFFFFF, on * here))
             c.restore()
         }
         if (looks <= 2 && g.lookFor > 250)
@@ -532,12 +538,14 @@ class Scene(private val g: JourneyGame) {
             c.ring(px(x), px(y), (30 + 46 * k).toFloat(), (7 - 4 * k).toFloat(), withAlpha(INK, 0.45 * (1 - k)))
             c.ring(px(x), px(y), (30 + 46 * k).toFloat(), (4 - 2.5 * k).toFloat(), withAlpha(0xFFFFFF, 0.95 * (1 - k)))
         }
+        val wear = g.map.zoneAt(g.ox).wear
+        fun lies(deg: Double, size: Double) { if (wear != "") turned(c, wear, x, y, deg, size); turned(c, "david", x, y, deg, size) }
         when (g.state) {
-            JourneyGame.State.OVER -> turned(c, "david", x, y, g.headAng + 180, 0.65)
+            JourneyGame.State.OVER -> lies(g.headAng + 180, 0.65)
             JourneyGame.State.FALLEN -> {
                 val a = (g.now - g.fellAt) * JourneyGame.TICK_MS / 1000.0
                 val k = min(1.0, a / 0.5)
-                turned(c, "david", x, y, g.headAng + 540 * k * (2 - k), 1 - 0.35 * k)
+                lies(g.headAng + 540 * k * (2 - k), 1 - 0.35 * k)
             }
             else -> {
                 // (while everything waits he has to be found at a glance)
@@ -550,7 +558,6 @@ class Scene(private val g: JourneyGame) {
                 // he turns to face us while the crown flies onto his head
                 val w = min(1.0, won / 0.7)
                 if (won > 0) a += (((180 - a) % 360 + 540) % 360 - 180) * w
-                val wear = g.map.zoneAt(g.ox).wear
                 if (wear != "" && won <= 0) turned(c, wear, x, y, a, g.portalSize(x, y))
                 turned(c, "david", x, y, a, g.portalSize(x, y) * great)
                 c.alpha(1f)
@@ -880,7 +887,7 @@ class Scene(private val g: JourneyGame) {
 
     /** The posts of the gate, or the corners of the bridge, whose middle is (x, y). */
     private fun pegsOf(x: Double, y: Double): List<Pair<Double, Double>> {
-        g.gates.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { return if (it.wall || it.bare) emptyList() else pegs(it) }
+        g.gates.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { return pegs(it) }
         return g.bridges.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { if (it.bare) null else pegs(it) } ?: emptyList()
     }
 
@@ -1191,7 +1198,10 @@ class Scene(private val g: JourneyGame) {
     /** A fall closes the view around David, and opens it where he gets up. */
     private fun drawIris(c: Gfx, width: Float, height: Float, s: Float, f: Double) {
         val ms = JourneyGame.TICK_MS / 1000.0
-        val big = 2.0 * max(width, height)             // (the night is clear up to 0.55 of its radius only)
+        val x = ((lerp(g.prevHeadX, g.headX, f) - l) * CELL * s).toFloat()
+        val y = ((lerp(g.prevHeadY, g.headY, f) - t) * CELL * s).toFloat()
+        // as far as the farthest corner (the night is clear up to 0.55 of its radius only)
+        val big = hypot(max(x, width - x), max(y, height - y)) / 0.55
         val r = if (g.state == JourneyGame.State.FALLEN) {
             val left = (JourneyGame.FALL - (g.now - g.fellAt)) * ms
             if (left > 0.5) return
@@ -1201,15 +1211,13 @@ class Scene(private val g: JourneyGame) {
             if (g.upAt < 0 || since > 0.5) return
             big * since / 0.5
         }
-        val x = ((lerp(g.prevHeadX, g.headX, f) - l) * CELL * s).toFloat()
-        val y = ((lerp(g.prevHeadY, g.headY, f) - t) * CELL * s).toFloat()
         c.night(x, y, r.toFloat(), 1f)
     }
 
     private fun drawTitle(c: Gfx, width: Float, height: Float) {
         val z = titleZone ?: return
         val a = clock - titleAt
-        if (a < 0 || a > 3.6 || caption != null && clock < captionEnd) return
+        if (a < 0 || a > 3.6 || caption != null && (g.looking || clock < captionEnd)) return
         val k = min(1.0, min(a / 0.5, (3.6 - a) / 0.8))
         val size = height * 0.075f
         val text = if (hebrew) z.titleHe else z.titleEn

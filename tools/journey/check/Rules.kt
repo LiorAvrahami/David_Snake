@@ -493,6 +493,8 @@ private fun plates() {
     expect("the gate he has passed stays open", true, w.g.open(9, 1))
     expect("and never cut him", 5, w.g.notes)
     expect("... and that is told once, as he walks through", "1 true", "${w.saw("kept")} ${w.g.gates[0].keptAt >= 0}")
+    val ruin = World("@..............", "button red1 3 1\ngate red1 6 1 6 1 wall\ngate red1 9 1 9 1", notes = 0)
+    ruin.cells(11.0); expect("... but not of a wall that has fallen", "1 true true", "${ruin.saw("kept")} ${ruin.g.gates[0].latched} ${ruin.g.gates[1].latched}")
     // one that is open but while its colour is on never stays open
     val not = World("@..............\n.........      ", "button red1 6 2 hold=2\ngate red1 4 1 4 1 not", notes = 0)
     not.cells(5.2); not.turn('D'); not.cells(1.0); not.turn('R'); not.cells(2.0)

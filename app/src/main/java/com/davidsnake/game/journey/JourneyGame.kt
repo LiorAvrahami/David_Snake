@@ -734,7 +734,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         // what he has passed stays open: that moment is to be seen and heard
         if (gate?.ch != null && !gate.latched && !gate.not) {
             gate.latched = true; gate.keptAt = now; settle(gate.ch)
-            emit("kept", (gate.x0 + gate.x1) / 2.0, (gate.y0 + gate.y1) / 2.0, gate.ch.name)
+            if (!gate.wall) emit("kept", (gate.x0 + gate.x1) / 2.0, (gate.y0 + gate.y1) / 2.0, gate.ch.name)
         }
         if (bridge != null && !bridge.latched) {
             bridge.latched = true; bridge.keptAt = now; settle(bridge.ch)
