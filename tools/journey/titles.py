@@ -94,15 +94,15 @@ def zone(name, sheet, place):
         en, src = w[2].replace("_", " "), (w[3] if len(w) > 3 else "").replace("_", " ")
         half, less = len(en) * 0.27 + 0.35, len(src) * 0.15 + 0.3
         best = None
-        for top in np.arange(0, H - 2.0, 0.25):
+        for top in (0, 0.25, 0.5, H - 2.25):                                     # along the upper edge, or the lower one
             edge = top < 1.6
             lo, hi = (LEFT if edge else 0.4) + max(half, less), W - (RIGHT if edge else 0.4) - max(half, less)
             for m in np.arange(lo, hi + 1e-6, 0.25):
                 r = int(round(top * 4))
                 a = cost[r:r + 5, max(0, int((m - half) * 4)):int((m + half) * 4) + 1].sum()
                 a += cost[r + 5:r + 8, max(0, int((m - less) * 4)):int((m + less) * 4) + 1].sum()
-                # above and in the middle, where one looks for it, unless another place is clearly better; never where the thumbs lie
-                a += 0.10 * abs(m - W / 2) * half / 3 + (3 + 1.3 * min(top, 6) if top > 0.6 else top * 2) + (6 if top > 10 and abs(m - W / 2) > 8 else 0)
+                # above and in the middle, where one looks for it, unless another place is clearly better; below not where the thumbs lie
+                a = a * (1 if edge else 1.5) + 0.6 * abs(m - W / 2) + top * 2 + (12 if not edge else 0) + (9 if not edge and abs(m - W / 2) > 7 else 0)
                 if best is None or a < best[0] - 1e-6:
                     best = (a, m, top)
         lines[i] = re.sub(r" at=\S+", "", l) + f" at={best[1]:g},{best[2]:g}"

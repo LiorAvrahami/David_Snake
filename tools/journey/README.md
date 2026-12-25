@@ -154,6 +154,10 @@ lines, too):
 | `z.wire(ch, (x, y), …)` | an inlaid line from a source to what it moves |
 | `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off (`on=crown`: once he has the crown). `sea=ch`: seen only while the sea of that colour is parted, however short its gong rings. `fall=x0,y0,x1,y1,deg` (with `off=ch`): when that colour goes on it falls over within half a second, from its foot at x0,y0 (cells of the world) to where the foot lies then, x1,y1, turned by so many degrees; what is seen `on=ch`, and a bridge of that colour, appear when it lies |
 
+The last step for a world is `python3 tools/journey/titles.py`: it looks for the place in the painted
+picture where a room's title hides least, and writes it (`at=X,Y`) into the caption lines. After every new
+run of a zone script it has to be run again.
+
 A room's gate or bridge with the word `bare` is not drawn: there the scenery
 shows something else, as `decor` with `on=`/`off=` (Abner who stands in the way, a
 ghost). Jonathan's `skin=NAME` is the sprite that plays him.

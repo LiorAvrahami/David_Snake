@@ -410,11 +410,12 @@ class Scene(private val g: JourneyGame) {
 
     // ---- a room's own title: while the game waits in its door, and a moment longer
 
-    private class Caption(val en: String, val from: String, val he: String, val fromHe: String)
+    private class Caption(val en: String, val from: String, val he: String, val fromHe: String, /** its place, if the zone tells one (titles.py) */ val at: Pair<Double, Double>?)
     private val captions = HashMap<String, Caption>().also { m ->
         for (s in g.map.specs) if (s.kind == "caption") {
             fun word(i: Int, or: String) = s.args.getOrNull(i)?.replace('_', ' ')?.trim()?.ifEmpty { null } ?: or
-            m["${s.zone.name}/${s.args[0]}"] = Caption(word(1, ""), word(2, ""), word(3, word(1, "")), word(4, word(2, "")))
+            m["${s.zone.name}/${s.args[0]}"] = Caption(word(1, ""), word(2, ""), word(3, word(1, "")), word(4, word(2, "")),
+                s.opts["at"]?.split(',')?.let { Pair(it[0].toDouble() / g.viewW, it[1].toDouble() / g.viewH) })
         }
     }
     private var caption: Caption? = null
@@ -466,7 +467,7 @@ class Scene(private val g: JourneyGame) {
         val k = min(here, left / 0.5)
         val a = caption
         if (a != null && k > 0) {
-            val (x, y) = titlePlace ?: placeFor(a).also { titlePlace = it }
+            val (x, y) = titlePlace ?: (a.at ?: placeFor(a)).also { titlePlace = it }
             outlined(c, if (hebrew) a.he else a.en, (width * x).toFloat(), (height * (y + 0.066)).toFloat(), height * 0.066f, 0xFFFFFFFF.toInt(), k, 0)
             outlined(c, if (hebrew) a.fromHe else a.from, (width * x).toFloat(), (height * (y + 0.112)).toFloat(), height * 0.036f, 0xFFFFE27A.toInt(), k, 0)
         }
