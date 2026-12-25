@@ -147,12 +147,16 @@ together, and how it should look.
     tools/journey/check.sh camera zones=X             # where David is on the screen, how long the view rests, whether what a button opens is in view
     WEB=… node tools/journey/film.js run.log sheet.png 0:30:2 4 0.5    (ZONES=X as with zones=X)
     WEB=… node tools/journey/film.js run.log sheet.png hurt@-0.4:1.2:0.2    (around everything of a kind: hurt, fall, gong, button, aim, …)
-    WEB=… node tools/journey/pagetest.js              # the browser page, with real touches and keys
+    WEB=… node tools/journey/pagetest.js              # the browser page, with real touches and keys (ONLY=lying,standing: parts of it)
 
 `walk` without `at` starts at the zone's left end with 5 notes; `at=N` at lamp
 N with 5, `notes=N` changes that. `react=MS spread=MS` make the bot slower or
 less sure than a person usually is (320 and 85). `WEB` is a folder that
 `python3 tools/journey/build_web.py FOLDER` has filled.
+
+Last of all, `python3 tools/journey/build_web.py --pages` builds the page into
+`docs/play`; committed and pushed, it is what GitHub Pages serves. The same
+source always makes the same files.
 
 A log is a seed and the turns that were made, so it can only be filmed on the
 zones it was played on; `film.js` warns when they are others (`ASSETS=` takes

@@ -31,5 +31,6 @@
     <string name="sound">Sound</string>
     <string name="camera_rules">Camera and rules</string>
     <string name="done">Done</string>
+    <string name="to_the_menu">Back to the menu</string>
     <string name="as_it_was">As it was</string>
 </resources>

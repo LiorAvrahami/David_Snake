@@ -1,0 +1,255 @@
+name: sea
+title: The sea|הים
+size: 100 36
+saul: rug boat
+wear: 
+grid:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                   ~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~       ~~~~~~~~~~~~~~~~ ~~~....~~~  ~~~..................    ~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~              ~~~~~~~~~   ........   ~~.....................   ~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~    ...         ~~~~~~~~  ..........   ~......................   ~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~  .........      ~~~~~~~~ ....    ....  ~... ... ~~~~~~~~~~.....  ~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~ .......... ....~~~~~~~~~~....    .... ~~...~...~~         ~ ...   ~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~ .......... ..................    ....~~~...~...~~         ~ ...   ~~~~~~~~~~~~~~~~
+~~~~~~~~~~~     ~ .............................    ....~~~...~...~~         ~ ...   ~~~~~~~~~~~~~~~~
+~~~~~~~~~~       ~ ......... .................. .......~~~...~...~~         ~ ...   ~~~~~~~~~~~~~~~~
+~~~~~~~~~~       ~~...       ....~~~~~~~~~~     ......~~~~...~...~~~~~~~~~~~.....   ~~~~~~~~~~~~~~~~
+~~~~~~~~~~       ~~......         ~~~~~~~~~   ....... ~~~~...~..................   ~~~~~~~~~~~~~~~~~
+~~~~~~~~~~.......~~......         ~~~~~~~~~   .....    ~~~...~.................   ~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~.......~~~~~...     ~~~~~~~~~~~~    .         ~~...~...............    ~~~~~~~~~~~~~~~~~~~
+~~~~~   ~~... ...~~~~~...~~  ~~~~~~~~~~~~~  .....      ~~~... ..             ~~~~~~~~~~~~~~~~~~~~~~~
+.................~~~~~...~~~~~~~~~~~~~~~~~  .....   ~~~~~~...~..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.................~~~~~...~~~~~~~~~~~~~~~~~  .....  ~~~~~~~...~..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.................~~~~~~~~~~~~~~~~~~~~~~~~~~~.....  ~~~~~~~...~..~             ~~~~~~~~~~     ~~~~~~~
+..... ...........~~~~~~~~~~~~~~~~~..........~............~...~..~                        ...........
+~~~~~~~~~~.......~~~~~...~~~~~~~~...........~............~...~..~             .... .................
+~~~~~~~~~~.......~~~~~...~~~~~~~~...........~............~...~......          .... .................
+~~~~~~~~~~ ..... ~~~~~....~~~~~~~...~~~...~~~~~~~~~~~....~...~.......        ..... ... .............
+~~~~~~~~~~~ ... ~~~~~~.....~~~~~~...~~~...~~~~~~~~~~~...~~...~~~~...          ........ ..... ~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~.....~~~~~~...~~~.................~~...~~~~             ........ ...  ~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~   ...~~~~~...~~~................~~~...~~~~                        ~ ~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~.....~~~~~...~~~~..............~~~~...~~~~             ~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~  ~~~~~~~  ~~~~.....~~~~~...~~~~~~~~~~~~~~~~~~   ~...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~         ....    ~~~..   ~  ~~....~~~~~~~~~~~~~~~~      .      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~        .......  ~~~.....~  ~~.....~~~~.........~~   ....       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~....   ..........~~~.....~  ~~.......~~.........~~~ .....       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~......  ..........~~~.....~  ~~.......~~.........~~~.........     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~..  ..  ....  ....~~~.....~  ~~.......~~.....................     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~..................~~~.....~  ~~.......~~.....................    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~...............~~~~~.....~  ~~......~~~.....................    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~   ...........~~~~~~~~~~~  ~~~.....~~~.........~~~         ~~ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~         ....  ~~~~~~~~~~~  ~~~....  ~~~~~~~~~~~~~           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~                ~~~~~~~~~~  ~~~~~~   ~~~~~~~~~~~~~~         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+things:
+lamp 5 15 R
+button red41 13 12 hold=5
+bridge red41 12 22 14 25 D
+wire red41 13,12 11,12 11,20 13,20 13,21.4
+way 13 12
+harp 15 12
+harp 11 18
+frame 0 11 16 21 6.2 17.3
+attack 0 0 18 21 every=1.3 max=2 lead=1-5 along=0.3 first=2.2
+button blue42 3 30 hold=6
+bridge blue42 20 29 22 31 R
+wire blue42 3,30 3,31 7,31 7,32 17,32 17,30 19.4,30
+way 3 30
+frame 0 22 20 34 11.6 27.8
+harp 5 28
+harp 10 33
+harp 18 30
+attack 0 22 22 35 every=1.5 max=2 burst=2 lead=1-5 along=0.3 first=1
+post 24 30 R
+plate purple43 23 20
+bridge purple43 22 16 24 17 U
+way 23 20
+harp 26 28
+harp 20 5
+harp 23 21 regrow
+harp 25 21 regrow
+attack 19 3 27 33 every=1.1 max=3 lead=1-5 along=0.25 first=0.8
+attack 21 16 27 21 every=2.6 max=1 lead=1-4
+frame 21 25 27 33 20.5 25.7
+frame 22 14 27 24 22.5 17.8
+post 26 7 R
+button yellow44 28 7
+wire yellow44 28,7 32.5,7
+sea yellow44 33 6 42 8 33 7 hold=4.5 close=0.3
+way 28 7
+harp 30 7 regrow
+frame 18 3 32 9 27.2 7
+frame 18 10 24 13 27.2 7.2
+attack 25 4 43 9 every=0
+harp 45 4
+harp 50 2
+harp 53 8
+attack 43 0 55 11 every=1.2 max=2 burst=2 lead=1-5 along=0.3 first=0.8
+attack 43 8 52 12 every=0
+frame 36 0 55 11 45 7
+post 49 10 L
+button green45 46 12
+wire green45 46,12 46,16.5
+sea green45 33 17 56 25 46 17 hold=4.2 close=0.2
+way 46 12
+frame 33 12 44 25 43.1 18.7
+frame 45 12 56 25 43.1 18.7
+harp 46 15 regrow
+harp 55 17
+harp 56 18
+harp 43 17
+harp 43 19
+harp 34 21
+attack 32 12 58 25 every=1.7 max=2 lead=1-5 along=0.25 first=1.5
+attack 32 21 36 25 every=0
+post 34 27 D
+tower 30 30 30 34 R 33 30 39 34
+gong orange46 40 32
+bridge orange46 40 29 41 29 R
+wire orange46 40,32 40,29.4
+stay 37 32 orange46
+harp 35 31
+harp 36 29 regrow
+attack 31 26 41 35 every=0
+frame 33 26 39 34 36.4 28
+frame 33 22 35 25 36.4 28
+gaps - 28 26 32 35
+sheep 45 29 plate=50,33
+plate purple47 50 33
+way 42 29
+push R 8
+way 49 27
+way 50 27
+way 50 28
+push D 5
+post 59 29 U
+button purple47 59 26
+sea purple47 58 6 60 25 59 25 hold=1.8 close=0.2
+wire purple47 50,33 50,31 57,31 57,27 59,27 59,26
+wire purple47 59,26 59,25.4
+frame 58 14 60 25 62.1 19
+way 59 26
+harp 55 31
+harp 61 30
+frame 42 27 62 33 50 26.6
+attack 35 26 53 34 every=0
+attack 54 26 62 32 every=1.1 max=2 lead=0-4 along=0.3 first=0.8
+attack 56 26 60 30 every=0
+post 60 2 R
+button blue48 67 2 hold=4.4
+gate blue48 62 13 63 13
+wire blue48 67,2 77,2 79,4 79,9 77,11 62.5,11 62.5,12.6
+button yellow49 63 4
+sea yellow49 62 5 64 9 63 5 hold=2.4 close=0.2
+wire yellow49 63,4 63,4.6
+way 67 2
+way 63 4
+way 63 13
+harp 63 7
+harp 75 2
+harp 80 6
+harp 59 3 regrow
+harp 66 11 regrow
+frame 57 0 81 12 68 7.2
+harp 66 20
+frame 61 13 68 21 74.6 18.8
+frame 77 17 86 22 74.6 18.8
+portal teal 68 20
+portal teal 77 20
+way 68 20
+post 79 20 R
+harp 84 21
+harp 88 21
+harp 91 18
+attack 57 0 81 25 every=0
+attack 74 0 81 13 every=3.4 max=1 lead=2-5 along=0.2 first=0.6
+attack 78 14 91 26 every=1.0 max=2 burst=2 lead=1-5 along=0.25 first=1.4
+way 98 18
+harp 95 19
+attack 92 10 99 26 every=1.1 max=3 lead=1-5 along=0.3 first=0.6
+gaps cloud 93 0 99 35
+decor sea_fisher 3.5 10.3 frames=3 ms=800 drift=0.12
+decor sea_cat 7.95 12.35 frames=4 ms=420
+decor sea_sit 3.2 12.75 frames=4 ms=1300
+decor sea_noharps 8.2 20.7 sway=5
+decor sea_shark 4.6 21.8 spin=38
+decor sea_duck 4.6 21.8 sway=9
+decor sea_flag 16.5 20.8 frames=4 ms=170
+decor sea_lookout 13 13 sway=50
+decor sea_turtle 4.6 4.2 frames=2 ms=900 drift=0.4 sway=2
+decor sea_palm_b 14.6 29.75 sway=3
+decor sea_palm_b 4.6 29.75 sway=3
+decor sea_palm_c 8.9 26.4 sway=3
+decor sea_palm_a 17.9 26.2 sway=3
+decor sea_crab 13.4 35.0 frames=2 ms=240 drift=1.3
+decor sea_palm_a 21.2 1.6 sway=3
+decor sea_palm_a 25.7 1.6 sway=3
+decor sea_palm_a 17.95 5.2 sway=3
+decor sea_palm_b 28.0 12.0 sway=3
+decor sea_moses 31.05 2.5 frames=2 ms=900 off=yellow44
+decor sea_parting 31.05 2.5 frames=2 ms=200 on=yellow44
+decor sea_fire 29.35 3.05 frames=3 ms=130
+decor sea_dolphin 30.0 20.6 frames=6 ms=270
+decor sea_school 37.4 2.2 frames=2 ms=260 drift=0.5
+decor sea_scope 86.4 3.0 frames=6 ms=700
+decor sea_yellow 37.2 5.83 frames=6 ms=420
+decor sea_bottle 40.6 13.2 sway=12 drift=0.2
+decor sea_beam 48.5 4.28 top spin=42
+decor sea_seal 55.0 2.3 frames=4 ms=240
+decor sea_sit 51.9 12.1 frames=4 ms=1300
+decor sea_sit 53.1 12.55 frames=4 ms=1300
+decor sea_sit 54.2 11.9 frames=4 ms=1300
+decor sea_palm_b 42.9 13.6 sway=3
+decor sea_octopus 37.6 12.6 frames=3 ms=260 drift=0.1
+decor sea_buoy 54.6 15.4 sway=8
+decor sea_giraffe_a 73.875 6.017 sway=4
+decor sea_giraffe_b 74.583 5.892 sway=4
+decor sea_peek 69.333 6.787 frames=6 ms=650
+decor sea_peek 70.188 6.787 frames=6 ms=650
+decor sea_peek 71.896 6.787 frames=6 ms=650
+decor sea_peek 72.75 6.787 frames=6 ms=650
+decor sea_noah 71.042 6.558 frames=2 ms=1700
+decor sea_snail 76.95 5.55 frames=4 ms=620
+decor sea_snail 76.95 6.75 frames=4 ms=830
+decor sea_palm_b 82.8 8.5 sway=3
+decor sea_palm_a 81.6 1.7 sway=3
+decor sea_dove 86.4 5.6 flip frames=2 ms=210 drift=1.4
+decor sea_unicorns 85.6 8.6 frames=2 ms=600 drift=0.15 sway=2
+decor sea_orange 49.4 16.83 frames=6 ms=420
+decor sea_yellow 52.3 16.83 frames=6 ms=420
+decor sea_yellow 47.6 21.83 frames=6 ms=420
+decor sea_orange 37.3 16.83 frames=6 ms=420
+decor sea_yellow 34.6 16.83 frames=6 ms=420
+decor sea_jump 34.0 14.2 frames=5 ms=240
+decor sea_jump 45.6 25.75 frames=5 ms=260
+decor sea_royal 31.38 35.1 frames=4 ms=170
+decor sea_parrot 28.8 31.9 frames=4 ms=600
+decor sea_palm_b 55.0 26.2 sway=3
+decor sea_palm_a 65.9 26.6 sway=3
+decor sea_serpent 71.6 31.0 frames=2 ms=700 drift=0.2
+decor sea_tip 62.5 13.775 frames=4 ms=420
+decor sea_flipper_a 74.6 14.3 sway=2
+decor sea_flipper_b 75.2 26.2 sway=3.5
+decor sea_eye 71.2 16.2 frames=6 ms=700
+decor sea_eye 71.2 23.8 frames=6 ms=700
+decor sea_jonah 73.4 20.0 frames=4 ms=500
+decor sea_spout 77 18.75 top frames=3 ms=110
+decor sea_calf 81.0 13.4 frames=3 ms=330 drift=0.45
+decor sea_bather 82.0 26.4 sway=7 drift=0.3
+decor sea_rower 88.2 12.6 frames=4 ms=170
+decor sea_brim 88.6 26.0 sway=5
+decor sea_brink 93.9 1.5 frames=3 ms=120
+decor sea_brink 93.9 5.5 frames=3 ms=120
+decor sea_brink 93.9 9.5 frames=3 ms=120
+decor sea_brink 93.9 27.3 frames=3 ms=120
+decor sea_brink 93.9 31.3 frames=3 ms=120
+decor sea_brink 93.9 34.5 frames=3 ms=120
+decor sea_glint 94.6 17.4 frames=4 ms=160
+decor sea_glint 96.5 20.1 frames=4 ms=160
+decor sea_glint 97.9 17.9 frames=4 ms=160
+decor sea_gull 17.6 5.5 top flip frames=4 ms=190 drift=2.5
+decor sea_gull 9.0 24.0 top flip frames=4 ms=190 drift=3.0
+decor sea_gull 34.0 11.6 top flip frames=4 ms=190 drift=3.0
+decor sea_gull 86.2 11.4 top flip frames=4 ms=190 drift=2.0
+decor sea_gull 49.5 26.2 top flip frames=4 ms=190 drift=3.0
+decor sea_gull 72.0 29.4 top flip frames=4 ms=190 drift=2.6
+decor sea_gull 85.6 25.6 top flip frames=4 ms=190 drift=2.0

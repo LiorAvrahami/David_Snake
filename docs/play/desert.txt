@@ -1,0 +1,223 @@
+name: desert
+title: The desert|המדבר
+size: 120 36
+saul: camel -
+wear: 
+grid:
+                                   ~~~                                     ~~~~~                                    ~~~~
+                                   ~~~                                     ~~~~~ .......                            ~~~~
+                                   ~~~                                     ~~~~~ .......                            ~~~~
+                .........          ~~~                                      ~~~~ ..  ........................       ~~~~
+              .............       ~~~~                                      ~~~~ ..  .........................      ~~~~
+             ...............      ~~~~                                      ~~~~ .......   ..    ..............     ~~~~
+            .....   .........     ~~~~                                     ~~~~~ .......   ..    ...      ......    ~~~~
+            .....   ............. ~~~           ...........                ~~~~~ ..        ..    ...      ......    ~~~~
+           .....    ............. ~~~    ...... ...........                ~~~~~ ..        .........      ......    ~~~~
+           .....    ............. ~~~    ..................               ~~~~~  ..  ...   .........      ......    ~~~~
+           .....     ...  ....... ~~~    ..................               ~~~~~  .......                  ......    ~~~~
+           .....          ....   ~~~~    ..................               ~~~~~  .......                 ......     ~~~~
+            .....         ....  ~~~~     ...... ...........               ~~~~~      ...                .......     ~~~~
+            .....        ~~~~~~~~~~      ....   ...........               ~~~~~      ...                ......      ~~~~
+             .....    ~~~~~~~~~~~~~      ....       ...                   ~~~~~      ...               ....... .........
+             ...... ~~~~~~~~~~~~~~       ...        ...                    ~~~~      ...               ......  .........
+              ......~~~~~~~~~~~~         ...        ...                    ~~~~~     ...              ......   .........
+               ......~~~  ....           ...        ...                    ~~~~~     ...              ......   .........
+                .....     ....           ....       ...                    ~~~~~     ....             ......   .... ~~~~
+                 .....     ...           ....       ...                    ~~~~~     ....             ......   .... ~~~~
+............     .....     ...           ....       ...                    ~~~~~     ....             ......   .... ~~~~
+.............     .....    ...           ....  ................     .......~~~~~     ....             ............. ~~~~
+.............      ....    ....          ....  ................     .......~~~~~     ....             ............. ~~~~
+......   ....      ....    ....          ....  ................     .......~~~~~     ....             ............  ~~~~
+         ....      ....    ..................  ................     .......~~~~~     ....              ...........  ~~~~
+         .....     ....     .................  ....~~~~~~~~~~~~     .......~~~~~     ....                      ...  ~~~~
+         ........  ....     ................   ....~~~~~~~~~~~~     .......~~~~~     ....                      ...  ~~~~
+       ................    .....~~~~........   ....~~~~~~~~~~~~     .......~~~~~     ....                           ~~~~
+      .................    .....~~~~.......    ........................... ~~~~~  .......                           ~~~~
+      ........   .....     .....~~~~......     ............................~~~~~........                            ~~~~
+      ........   .....     ...............     ............................~~~~~.......                             ~~~~
+       ..............       .............      ............................~~~~~......                              ~~~~
+            ........         ...........                                   ~~~~~                                    ~~~~
+              ...              .......                                     ~~~~~                                    ~~~~
+                                                                           ~~~~~                                    ~~~~
+                                                                           ~~~~~                                    ~~~~
+things:
+lamp 4 21 R
+way 12 26
+way 17 31
+way 20 25
+way 14 13
+harp 7 29
+harp 15 32
+harp 20 23
+harp 13 10
+attack 8 0 30 35 every=1.8 max=1 lead=3-5 along=0.3 first=1
+frame 6 27 23 34 15.4 26.6
+post 18 4 R
+button red31 21 9 hold=3
+bridge red31 26 13 29 16 D
+wire red31 21,9 28,9 28,13
+way 21 9
+way 28 12
+way 28 20
+harp 31 8
+harp 28 18
+frame 10 3 32 12 22.5 9.2
+way 34 24
+way 40 27
+way 42 20
+harp 30 30
+harp 37 32
+harp 42 22
+attack 26 22 45 34 every=2.0 max=1 burst=2 lead=4-5 along=0.3 first=1.2
+frame 26 24 39 34 35 26.6
+frame 26 15 30 23 35 26.6
+post 42 16 U
+way 51 10
+stay 51 10 orange32
+way 53 12
+harp 45 10
+harp 50 10
+gong orange32 40 10
+tower 59 7 59 13 L 44 7 58 13
+gate orange32 52 14 54 14
+wire orange32 40,10 53,10 53,14
+attack 40 5 60 20 every=0
+frame 41 7 58 13 49.2 12.6
+frame 41 14 45 23 49.2 12.6
+post 53 18 D
+stay 57 30 purple33
+harp 49 23 regrow
+harp 60 22 regrow
+harp 61 28 regrow
+gong purple33 57 20 hold=2.8
+tower 55 32 57 32 U 55 21 59 31
+gate purple33 66 28 66 31
+wire purple33 57,20 57,30 66,30
+attack 46 20 67 32 every=0
+frame 47 16 65 31 58 25.3
+post 68 30 R
+way 71 25
+rope white34 67 24 v
+tower 80 24 80 27 L 68 24 74 28
+stay 71 24 white34
+way 73 30
+way 82 30
+bridge white34 75 29 79 31 R
+harp 72 26 regrow
+attack 65 20 79 32 every=0
+frame 66 21 74 31 70 25.5
+post 86 16 U
+harp 82 30
+harp 86 24
+harp 82 9
+harp 84 6
+harp 85 1
+harp 95 3
+harp 92 9
+way 87 5
+way 90 4
+way 98 7
+way 102 4
+button blue35 98 7 hold=3
+gate blue35 100 3 100 5
+wire blue35 98,7 98,4 100,4
+attack 80 0 119 17 every=0
+attack 80 18 90 32 every=1.7 max=1 lead=4-5 along=0.3 first=1
+dark 80 0 102 12
+frame 81 1 103 18 89.1 7
+post 105 4 R
+way 108 9
+harp 109 9
+harp 104 16
+attack 104 6 119 35 every=1.6 max=2 burst=2 lead=3-5 along=0.3 first=0.4
+post 107 12 D
+way 103 19
+button green36 103 19 hold=5.5
+gate green36 109 21 109 24
+gate green36 115 14 115 17
+wire green36 103,19 103,22.5 112.5,22.5 112.5,15.5 115,15.5
+harp 112 26
+harp 114 19
+harp 111 14
+attack 101 14 115 30 every=2.0 max=1 burst=2 lead=3-5 along=0.3 first=0.8
+frame 101 14 114 26 106 20
+gaps boat 115 0 119 35
+way 111 22
+way 112 16
+way 117 15
+decor desert_weed 3.2 15.0 drift=1.3 spin=70
+decor desert_weed 5.2 2.2 drift=1.6 spin=-60
+decor desert_camel 2.9 28.9 frames=3 ms=520
+decor desert_mare 1.0 29.6 frames=3 ms=610
+decor desert_ibex 18.4 11.3 frames=4 ms=700
+decor desert_ibex 32.4 5.0 frames=4 ms=820
+decor desert_ibexr 37.6 11.0 frames=4 ms=760
+decor desert_lizard 15.0 28.9 frames=2 ms=340
+decor desert_scorpion 24.2 24.2 frames=2 ms=300
+decor desert_hyrax 22.7 18.9 frames=2 ms=900
+decor desert_hyrax 23.9 19.4 frames=2 ms=1300
+decor desert_vulture_shadow 24.8 33.2 spin=-48
+decor desert_vulture 24.1 32.2 top spin=-48
+decor desert_palm 26.0 33.9 sway=2.5
+decor desert_palm 44.4 32.0 sway=2.5
+decor desert_palm_small 40.6 35.0 sway=3
+decor desert_palm_small 30.0 35.4 sway=3
+decor desert_palm_small 45.0 34.4 sway=3
+decor desert_mare 33.0 20.4 frames=3 ms=560
+decor desert_fire 33.9 21.2 frames=3 ms=130
+decor desert_pot 34.5 20.6 frames=4 ms=220
+decor desert_goat 38.0 15.5 frames=2 ms=1400
+decor desert_goatr 39.8 13.0 frames=2 ms=1700
+decor desert_goat 39.4 14.6 frames=2 ms=1250
+decor desert_camel 42.0 34.0 frames=3 ms=610
+decor desert_duck 34.1 27.9 drift=0.45
+decor desert_duckling 33.3 28.0 drift=0.4
+decor desert_flag 47.54 5.44 frames=4 ms=170
+decor desert_flag 59.74 5.44 frames=4 ms=170
+decor desert_flag 54.64 31.839999999999996 frames=4 ms=170
+decor desert_flag 58.64 31.839999999999996 frames=4 ms=170
+decor desert_flag 80.64 22.54 frames=4 ms=170
+decor desert_flag 74.54 2.44 frames=4 ms=170
+decor desert_laundry 48.6 16.9 frames=4 ms=420
+decor desert_glint 70.6 11.8 frames=4 ms=500
+decor desert_bathduck 60.3 26.0 drift=0.9 sway=14
+decor desert_toyboat 53.9 26.2 drift=0.5 sway=7
+decor desert_drawbridge 74.96 30.0 off=white34
+decor desert_fall 77.03 19.36 frames=3 ms=110
+decor desert_spray 77.03 20.25 frames=3 ms=130
+decor desert_ibexr 82.1 23.2 frames=4 ms=780
+decor desert_hyrax 82.6 19.4 frames=2 ms=1000
+decor desert_bed 94.5 6.0 on=blue35
+decor desert_saul 94.5 6.0 frames=4 ms=520 off=blue35
+decor desert_cloak 97.12 6.5 off=blue35
+decor desert_cloak_cut 97.12 6.5 on=blue35
+decor desert_zzz 92.8 3.9 top frames=4 ms=520 off=blue35
+decor desert_bat 84.6 5.4 top frames=3 ms=110 drift=2.0
+decor desert_bat 96.2 8.4 top frames=3 ms=130 drift=1.8
+decor desert_bat 88.4 2.6 top frames=3 ms=120 drift=1.5
+decor desert_lizard 96.0 23.4 frames=2 ms=360
+decor desert_scorpion 98.8 28.4 frames=2 ms=320
+decor desert_weed 95.6 29.0 drift=1.4 spin=65
+decor desert_vulture_shadow 92.2 32.8 spin=42
+decor desert_vulture 91.5 31.8 top spin=42
+decor desert_goatr 105.2 0.5 frames=2 ms=1300
+decor desert_crab 114.4 7.6 frames=2 ms=260
+decor desert_crab 110.7 33.3 frames=2 ms=300
+decor desert_floater 117.7 5.6 drift=0.35 sway=6
+decor desert_floater 117.7 26.0 drift=0.35 sway=6
+decor desert_wave 117.08 1.0 drift=0.22
+decor desert_wave_small 116.82 4.0 drift=0.22
+decor desert_wave 116.62 7.4 drift=0.22
+decor desert_wave_small 117.46 10.0 drift=0.22
+decor desert_wave 116.16 12.0 drift=0.22
+decor desert_wave_small 116.8 19.6 drift=0.22
+decor desert_wave 115.75 22.0 drift=0.22
+decor desert_wave_small 116.8 24.6 drift=0.22
+decor desert_wave 116.13 28.0 drift=0.22
+decor desert_wave_small 116.35 31.0 drift=0.22
+decor desert_wave 117.03 34.2 drift=0.22
+decor desert_glint 118.4 1.6 frames=4 ms=430
+decor desert_glint 118.4 10.6 frames=4 ms=470
+decor desert_glint 118.2 21.2 frames=4 ms=510
+decor desert_glint 118.5 30.6 frames=4 ms=550
+decor desert_glint 118.2 33.6 frames=4 ms=590

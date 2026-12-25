@@ -1,14 +1,14 @@
 // Checks the browser page (web/index.html) as a person uses it, with real
 // touches and keys in a headless Chromium: starting, swiping, a palm on the
-// screen, a phone held upright, pausing, turning the phone, copying the log,
-// the sounds.
+// screen, a phone held upright, pausing, turning the phone, the settings and
+// the ways out of them, copying the log, the sounds.
 //
 //   WEB=DIR node tools/journey/pagetest.js [SHOTS_DIR]
 //
 // WEB is a folder made by build_web.py. Needs Playwright.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const dir = process.env.WEB, shots = process.argv[2];
+const dir = process.env.WEB, shots = process.argv[2], ONLY = process.env.ONLY && process.env.ONLY.split(',');      // ONLY=phone,desk: these parts
 if (!dir) { console.log('WEB=DIR node pagetest.js [SHOTS_DIR]'); process.exit(2); }
 const types = { html: 'text/html', js: 'text/javascript', png: 'image/png', txt: 'text/plain; charset=utf-8' };
 const srv = http.createServer((q, r) => {
@@ -254,7 +254,7 @@ async function odd(b) {
   // the network fails for a moment; the frame has no size at first
   let lost = 0;
   const n = await open(b, 914, 411, false, async p => {
-    await p.route('**/palace_1.png', route => lost++ ? route.continue() : route.abort());
+    await p.route('**/palace_1.png*', route => lost++ ? route.continue() : route.abort());
     await p.addInitScript(() => { for (const k of ['innerWidth', 'innerHeight']) { const f = Object.getOwnPropertyDescriptor(window, k).get; Object.defineProperty(window, k, { configurable: true, get: () => window.shown ? f.call(window) : 0 }); } setTimeout(() => { window.shown = true; dispatchEvent(new Event('resize')); }, 900); });
   });
   await n.p.waitForTimeout(200);
@@ -262,11 +262,69 @@ async function odd(b) {
   expect('a frame shown late gets its picture', [914, 411], await n.p.locator('#stage').boundingBox().then(b => [b.width, b.height].map(Math.round)));
   await n.c.close();
   const f = await b.newPage();
-  await f.route('**/sky.txt', route => route.fulfill({ status: 503, body: 'busy' }));
+  await f.route('**/sky.txt*', route => route.fulfill({ status: 503, body: 'busy' }));
   await f.goto(`http://localhost:${srv.address().port}/`);
   await f.waitForFunction(() => !document.getElementById('play').disabled);
   expect('a file that is missing is told', 'Loading failed. Try again', await f.textContent('#play'));
   await f.close();
+}
+
+/** The settings on a phone, with fingers only: they scroll, the sliders slide,
+ *  and the way out is always in sight, however the phone is held. */
+async function settings(b, w, h) {
+  const g = await open(b, w, h, true), p = g.p, upright = h > w, how = `${w}x${h}`;
+  const cdp = await g.c.newCDPSession(p);
+  /** A finger drawn over the glass, by [dx], [dy] as the player sees the picture. */
+  const draw = async (x, y, dx, dy) => {
+    const [gx, gy] = upright ? [-dy, dx] : [dx, dy], ev = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    await ev('touchStart', [{ x, y }]);
+    for (let i = 1; i <= 12; i++) { await ev('touchMove', [{ x: x + gx * i / 12, y: y + gy * i / 12 }]); await p.waitForTimeout(12); }
+    await p.waitForTimeout(80); await ev('touchEnd', []); await p.waitForTimeout(150);
+  };
+  const middle = async s => { const r = await p.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const seen = () => p.evaluate(() => ['done', 'close'].map(id => {
+    const e = document.getElementById(id), r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && e.contains(at);
+  }));
+  const where = () => p.evaluate(() => ['menu', 'tune', 'bar'].filter(id => !document.getElementById(id).hidden).join());
+  const enter = async () => { await p.tap('#more button:has-text("Camera and rules")'); await p.waitForTimeout(100); };
+  const top = () => p.evaluate(() => { const k = document.getElementById('knobs'); return [k.scrollTop, k.scrollHeight - k.clientHeight].map(Math.round); });
+  await p.tap('#play'); await p.waitForFunction(() => !document.getElementById('bar').hidden);
+  await p.tap('#pause'); await enter();
+  expect(`${how}: the ways out are in sight`, [true, true], await seen());
+  // a slider: along itself it moves, across it the list scrolls
+  const v = () => p.evaluate(() => +document.getElementById('knob-near').value), v0 = await v();
+  const r = await p.locator('#knob-near').boundingBox();
+  const thumb = await p.evaluate(() => { const e = document.getElementById('knob-near'); return (e.value - e.min) / (e.max - e.min); });
+  const on = upright ? [r.x + r.width / 2, r.y + 8 + (r.height - 16) * thumb] : [r.x + 8 + (r.width - 16) * thumb, r.y + r.height / 2];
+  await draw(...on, 90, 0);
+  expect(`${how}: a slider follows the finger, and the list stays`, [true, 0], [await v() > v0, (await top())[0]]);
+  const v1 = await v();
+  await draw(...on, 0, -90);
+  expect(`${how}: across it, the list scrolls and the slider stays`, [true, v1], [(await top())[0] > 30, await v()]);
+  for (let i = 0; i < 9; i++) await draw(...await middle('#knobs'), 0, -130);
+  const [at, end] = await top();
+  expect(`${how}: it scrolls to its end`, true, end > 0 && Math.abs(at - end) <= 1);
+  expect(`${how}: there too the ways out are in sight`, [true, true], await seen());
+  await p.tap('#knobs button:has-text("Deadly")', { force: true }).catch(() => {});
+  if (shots) await p.screenshot({ path: path.join(shots, `settings_${how}.png`) });
+  // each way out
+  await p.tap('#close'); await p.waitForTimeout(150);
+  expect(`${how}: the cross leads to the menu`, 'menu', await where());
+  await enter();
+  await p.touchscreen.tap(...(upright ? [w / 2, 60] : [60, h / 2])); await p.waitForTimeout(200);
+  expect(`${how}: so does a tap on the picture`, 'menu', await where());
+  await enter();
+  await p.evaluate(() => { document.fullscreenElement ? document.exitFullscreen() : history.back(); }); await p.waitForTimeout(400);
+  expect(`${how}: and so does the phone's Back`, 'menu', await where());
+  expect(`${how}: the game still rests`, 'Paused', await p.textContent('#title'));
+  await enter(); await p.tap('#done'); await p.waitForTimeout(1200);
+  expect(`${how}: Go on goes on`, 'bar', await where());
+  // before the first game
+  await p.reload(); await p.waitForFunction(() => window.run && window.run.ready() && !document.getElementById('play').disabled, null, { timeout: 20000 });
+  await enter(); await p.tap('#done'); await p.waitForTimeout(150);
+  expect(`${how}: Done leads back to the first menu`, ['menu', "David's escape"], [await where(), await p.textContent('#title')]);
+  await g.c.close();
 }
 
 /** A first swipe the way David faces; and the recordings outlive a reload. */
@@ -327,7 +385,8 @@ async function sounds(b) {
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  await Promise.all([phone, upright, desk, odd, again, places, sounds].map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  const lying = b => settings(b, 915, 412), standing = b => settings(b, 412, 915), small = b => settings(b, 740, 300), bars = b => settings(b, 360, 640);
+  await Promise.all([phone, upright, desk, odd, again, places, sounds, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

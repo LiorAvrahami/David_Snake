@@ -3,6 +3,7 @@ package com.davidsnake.game.journey.ui
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
@@ -36,7 +37,8 @@ class JourneyActivity : Activity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var panel: LinearLayout
     private lateinit var bar: LinearLayout
-    private lateinit var tuning: ScrollView
+    private lateinit var tuning: LinearLayout   // the settings: the way out stays in sight above,
+    private lateinit var knobs: ScrollView      // and these scroll under it
     private lateinit var message: TextView
     private var best = -1                   // the furthest lamp ever lit
     private var running = false             // there is a run to go on with
@@ -91,10 +93,14 @@ class JourneyActivity : Activity() {
             visibility = View.GONE
         }
         root.addView(panel, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
-        tuning = ScrollView(this).apply {
+        knobs = ScrollView(this)
+        tuning = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             background = Panels.card(this@JourneyActivity)
+            isClickable = true                      // a tap between its buttons is none on the picture
             visibility = View.GONE
         }
+        view.onTap = { if (tuning.visibility == View.VISIBLE) menu() }
         root.addView(tuning, FrameLayout.LayoutParams(dp(430), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         setContentView(root)
         fresh(-1)
@@ -178,14 +184,25 @@ class JourneyActivity : Activity() {
 
     // ------------------------------------------------- the camera and the rules
 
-    /** The panel with everything that can be changed, beside the picture, which follows at once. */
+    /** The panel with everything that can be changed, beside the picture, which follows at once.
+     *  Out of it lead its two buttons, always in sight, Back, and a tap on the picture. */
     private fun tune() {
         val hebrew = view.run?.scene?.hebrew ?: false
-        val at = if (tuning.visibility == View.VISIBLE) tuning.scrollY else 0
+        val at = if (tuning.visibility == View.VISIBLE) knobs.scrollY else 0
+        val side = if (hebrew) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        val head = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(8), dp(12), dp(8))
+            layoutDirection = side
+        }
+        head.addView(Panels.label(this, getString(R.string.camera_rules), 17f, true).apply { gravity = Gravity.START },
+            LinearLayout.LayoutParams(0, WRAP, 1f))
+        head.addView(chosen(Panels.button(this, getString(if (running) R.string.go_on else R.string.done), 15f) { if (running) go() else menu() }), wrap(side = 3))
+        head.addView(Panels.button(this, "\u2715", 15f) { menu() }.apply { contentDescription = getString(R.string.to_the_menu) }, wrap(side = 3))
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(10), dp(18), dp(14))
-            layoutDirection = if (hebrew) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(18), dp(2), dp(18), dp(14))
+            layoutDirection = side
         }
         fun change(k: Knob, v: Double) {
             view.how = view.how.with(k.id, v)
@@ -199,9 +216,10 @@ class JourneyActivity : Activity() {
                 val words = if (hebrew) k.wordsHe else k.words
                 for (pair in words.indices.chunked(if (words.size > 3) 2 else 3)) {
                     val row = LinearLayout(this)
-                    for (i in pair) row.addView(Panels.button(this, words[i], 14f) { change(k, i.toDouble()); tune() }.apply {
-                        if (view.how.word(k.id) == i) { (background as GradientDrawable).setColor(Panels.INK); setTextColor(Color.WHITE) }
-                    }, wrap(top = 4, side = 3))
+                    for (i in pair) {
+                        val b = Panels.button(this, words[i], 14f) { change(k, i.toDouble()); tune() }
+                        row.addView(if (view.how.word(k.id) == i) chosen(b) else b, wrap(top = 4, side = 3))
+                    }
                     list.addView(row)
                 }
             } else {
@@ -214,6 +232,7 @@ class JourneyActivity : Activity() {
                     max = Math.round((k.max - k.min) / k.step).toInt()
                     progress = Math.round((view.how[k.id] - k.min) / k.step).toInt()
                     contentDescription = name
+                    ColorStateList.valueOf(Panels.INK).let { thumbTintList = it; progressTintList = it; progressBackgroundTintList = it }
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                         override fun onProgressChanged(s: SeekBar, p: Int, byHand: Boolean) { if (byHand) { change(k, k.min + p * k.step); say() } }
                         override fun onStartTrackingTouch(s: SeekBar) {}
@@ -222,19 +241,26 @@ class JourneyActivity : Activity() {
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)))
             }
         }
-        val end = LinearLayout(this)
-        end.addView(Panels.button(this, getString(if (running) R.string.go_on else R.string.done), 15f) { if (running) go() else menu() }, wrap(side = 3))
-        end.addView(Panels.button(this, getString(R.string.as_it_was), 15f) {
+        list.addView(Panels.button(this, getString(R.string.as_it_was), 15f) {
             view.how = Settings.STANDARD
             prefs.edit().remove("set").apply()
             tune()
-        }, wrap(side = 3))
-        list.addView(end, wrap(top = 14))
+        }, wrap(top = 14, side = 3))
+        knobs.removeAllViews()
+        knobs.addView(list)
         tuning.removeAllViews()
-        tuning.addView(list)
+        tuning.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, WRAP))
+        tuning.addView(View(this).apply { setBackgroundColor(Panels.INK) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
+        tuning.addView(knobs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         panel.visibility = View.GONE
         tuning.visibility = View.VISIBLE
-        tuning.post { tuning.scrollTo(0, at) }
+        knobs.post { knobs.scrollTo(0, at) }
+    }
+
+    /** A button as the one that counts: dark. */
+    private fun chosen(b: TextView) = b.apply {
+        (background as GradientDrawable).setColor(Panels.INK)
+        setTextColor(Color.WHITE)
     }
 
     private var exporting = false

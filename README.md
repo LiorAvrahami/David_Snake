@@ -30,6 +30,9 @@ tail. Five harps open the door, and the way leads on through the palace, the
 gardens, the desert, over the sea and further, while Saul throws his spears
 from beside the path.
 
+**[Play it in the browser](https://lioravrahami.github.io/David_Snake/)**, on a
+computer or a phone; the app has it too.
+
 ![The journey](docs/journey.png)
 
 Steering is the classic game's. His tail is his health: a spear in the head
@@ -56,9 +59,9 @@ in the recording, for the player to point out something that just happened.
 
 The game is Kotlin without Android in it (`journey/`), so the same code runs
 in the app, in a browser and in the checks. `tools/journey/README.md` tells
-how the worlds are made and tested; `python3 tools/journey/build_web.py
-FOLDER` builds the page that plays it in a browser (`web/`), with swipes or
-the arrow keys; Space pauses.
+how the worlds are made and tested. The page that plays it in a browser, with
+swipes or the arrow keys, is `web/`; `python3 tools/journey/build_web.py
+--pages` builds it into `docs/play`, and GitHub Pages serves the folder `docs`.
 
 ## The classic game
 

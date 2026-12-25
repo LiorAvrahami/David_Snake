@@ -52,6 +52,8 @@ class JourneyView(context: Context, private val version: String, private val spe
         }
     /** A lamp further on than any before was lit. */
     var onLamp: (Int) -> Unit = {}
+    /** The picture was tapped while the game rests. */
+    var onTap: () -> Unit = {}
     /** The run was won, and its end card has been up for a while. */
     var onWon: () -> Unit = {}
     private var best = -1
@@ -166,7 +168,10 @@ class JourneyView(context: Context, private val version: String, private val spe
     )
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (!playing) return true
+        if (!playing) {
+            if (e.actionMasked == MotionEvent.ACTION_UP) onTap()
+            return true
+        }
         val t = e.eventTime
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {

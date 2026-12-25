@@ -30,5 +30,6 @@
     <string name="sound">צליל</string>
     <string name="camera_rules">מצלמה וחוקים</string>
     <string name="done">סיום</string>
+    <string name="to_the_menu">חזרה לתפריט</string>
     <string name="as_it_was">כמו שהיה</string>
 </resources>
