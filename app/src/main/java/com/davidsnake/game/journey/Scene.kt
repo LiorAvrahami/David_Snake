@@ -514,8 +514,12 @@ class Scene(private val g: JourneyGame) {
                 c.line(side * r, -s + r, 0f, -s, (if (pass == 0) 11f else 6f) * u, withAlpha(if (pass == 0) INK else 0xFFFFFF, on * here))
             c.restore()
         }
-        if (looks <= 2 && g.lookFor > 250)
-            outlined(c, if (hebrew) "הכול מחכה לך: החליקו כדי להמשיך" else "Everything waits for you. Swipe to go on", width / 2, height * (if ((titlePlace?.second ?: 0.0) > 0.5) 0.075f else 0.955f), height * 0.045f, 0xFFFFFFFF.toInt(), min(1.0, (g.lookFor - 250) / 80.0), 0)
+        if (looks <= 2 && g.lookFor > 250) {
+            val s = if (hebrew) "הכול מחכה לך: החליקו כדי להמשיך" else "Everything waits for you. Swipe to go on"
+            val y = height * (if ((titlePlace?.second ?: 0.0) > 0.5) 0.075f else 0.955f); val k = min(1.0, (g.lookFor - 250) / 80.0); val half = s.length * 0.0108f * height
+            c.line(width / 2 - half, y - 0.016f * height, width / 2 + half, y - 0.016f * height, 0.07f * height, withAlpha(0x101828, 0.4 * k))
+            outlined(c, s, width / 2, y, height * 0.045f, 0xFFFFFFFF.toInt(), k, 0)
+        }
     }
 
     private var goldAt = -99.0
