@@ -50,7 +50,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         private const val CAP = 2048  // trail memory (cells)
         const val ROOMS = 1000        // [begin]: from here on the numbers mean rooms, not lamps
         const val PAST = 2000         // ... and from here on the ways out of rooms
-        const val DEAF = 90   // ticks for which a new room hears no swipe: it was meant for what came before
+        private const val DEAF = 90   // ticks for which a new room hears no swipe: it was meant for what came before
     }
 
     enum class State { WAIT, PLAY, FALLEN, WON, OVER }
@@ -471,7 +471,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         }
         if (state != State.PLAY) return
         if (looking) {
-            if (lookFor < DEAF) return             // that was meant for where he was before
+            if (deaf) return                       // that was meant for where he was before
             looking = false
         }
         if (d == intendedDir) {
@@ -506,6 +506,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     var looking = false; private set
     /** ticks since then */
     var lookFor = 0; private set
+    /** The first moments in the door of a new room: what the player does now was meant for the way here. */
+    val deaf: Boolean get() = looking && lookFor < DEAF
     /** The room he is in, or was in last. */
     var room: Room? = null; private set
     private var emergeAt = 0

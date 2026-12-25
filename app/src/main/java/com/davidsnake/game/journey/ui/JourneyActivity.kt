@@ -96,14 +96,17 @@ class JourneyActivity : Activity() {
         }
         root.addView(ScrollView(this).apply { addView(panel) }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
         knobs = ScrollView(this)
-        tuning = LinearLayout(this).apply {
+        tuning = object : LinearLayout(this) {
+            // beside the picture; in a narrow window over all of it
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(MeasureSpec.makeMeasureSpec(minOf(dp(430), MeasureSpec.getSize(w)), MeasureSpec.EXACTLY), h)
+        }.apply {
             orientation = LinearLayout.VERTICAL
             background = Panels.card(this@JourneyActivity)
             isClickable = true                      // a tap between its buttons is none on the picture
             visibility = View.GONE
         }
         view.onTap = { down -> if (tuning.visibility == View.VISIBLE && down > came) menu() }     // not a thumb that has rested there since before
-        root.addView(tuning, FrameLayout.LayoutParams(dp(430), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
+        root.addView(tuning, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         setContentView(root)
         fresh("")
         menu()
@@ -235,7 +238,6 @@ class JourneyActivity : Activity() {
         tuning.addView(View(this).apply { setBackgroundColor(Panels.INK) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
         tuning.addView(knobs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         panel.visibility = View.GONE
-        if (view.width > 0) tuning.layoutParams = tuning.layoutParams.apply { width = minOf(dp(430), view.width - dp(16)) }       // (half a screen may be narrower)
         tuning.visibility = View.VISIBLE
         knobs.post { knobs.scrollTo(0, at) }
     }
@@ -308,19 +310,26 @@ class JourneyActivity : Activity() {
         setTextColor(Color.WHITE)
     }
 
+    /** The line under the menu's title, also when the menu has been scrolled. */
+    private fun tell(s: String) {
+        message.text = s
+        message.visibility = View.VISIBLE
+        (panel.parent as ScrollView).scrollTo(0, 0)
+    }
+
     private var exporting = false
 
     private fun export() {
         if (exporting) return
         exporting = true
-        message.text = getString(R.string.exporting)
-        message.visibility = View.VISIBLE
+        came = SystemClock.uptimeMillis()             // (the buttons move down: the second half of a double tap is for none of them)
+        tell(getString(R.string.exporting))
         val m = resources.displayMetrics
         val header = Json().s("k", "journey").s("app", "david-snake").s("ver", version)
             .s("device", "${Build.MANUFACTURER} ${Build.MODEL}").n("sdk", Build.VERSION.SDK_INT)
             .f("density", m.density).raw("screen_dp", "[${view.width / m.density},${view.height / m.density}]")
             .n("tick_ms", JourneyGame.TICK_MS).n("t", SystemClock.uptimeMillis()).toString()
-        lab.export(header, version) { msg -> runOnUiThread { exporting = false; message.text = msg } }
+        lab.export(header, version) { msg -> runOnUiThread { exporting = false; tell(msg) } }
         inFile = false
     }
 

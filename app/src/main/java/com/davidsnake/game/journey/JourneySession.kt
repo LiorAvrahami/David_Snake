@@ -129,9 +129,8 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     fun frame(dtMs: Double, hear: (Event) -> Unit) {
         val dt = if (dtMs > 100) 100.0 else dtMs
         val swiped = recognizer.tick(info)
-        if (game.state != JourneyGame.State.FALLEN) for (c in swiped) turn(c.dir, "swipe")
-        // what the finger does in the first moments in the door of a new room was meant for the way here
-        if (game.looking && game.lookFor < JourneyGame.DEAF) { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
+        // (in the first moments in the door of a new room the finger is still steering on the way here)
+        if (game.deaf) afresh() else if (game.state != JourneyGame.State.FALLEN) for (c in swiped) turn(c.dir, "swipe")
         // a first swipe the way he faces already is no turn, but it sets him off
         if ((game.state == JourneyGame.State.WAIT || game.looking) && far > SET_OFF_DP) turn(game.dir, "swipe")
         recognizer.ticked(info)
@@ -144,7 +143,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
             scene.happened(e)
             hear(e)
             // up again, or in a new room, he waits for the next swipe, not for the end of the last one
-            if (e.kind == "up" || e.kind == "look") { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
+            if (e.kind == "up" || e.kind == "look") afresh()
             when (e.kind) {
                 "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed", "hurt", "bank", "over", "sling", "gong", "cutRope", "sun", "lap", "felled" ->
                     lab("""{"k":"${e.kind}","n":${game.ticks},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"score":${game.score}}""")
@@ -179,7 +178,10 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     private var n0 = 0
     private var x0 = 0f
     private var y0 = 0f
-    private var far = 0f                     // how far this finger, or the last one, got from where it landed
+    private var span = 0f                    // how far this finger, or the last one, got from where it landed: a tap or a swipe
+    private var fx = 0f                      // ... and how far from here, where it was when the game began to wait for a swipe:
+    private var fy = 0f
+    private var far = 0f                     // that sets him off
     private var lastT = 0L
     private var qx = 0
     private var qy = 0
@@ -189,6 +191,9 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     private var tapX = 0f
     private var tapY = 0f
 
+    /** The game waits for a new swipe: what this finger has done so far is none. */
+    private fun afresh() { far = 0f; if (inStroke) { fx = qx / 10f; fy = qy / 10f; told = false } }
+
     private fun q(v: Float) = kotlin.math.floor(v * 10 + 0.5f).toInt()
 
     private fun point(t: Long, x: Float, y: Float) {
@@ -196,20 +201,20 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         qx = q(x); qy = q(y)
         pts.append(t - ptT).append(',').append(qx).append(',').append(qy)
         ptT = t
-        far = maxOf(far, hypot(x - x0, y - y0))
+        span = maxOf(span, hypot(x - x0, y - y0)); far = maxOf(far, hypot(x - fx, y - fy))
     }
 
     /** The game rests, or the phone has taken the touch away: what the fingers had begun is forgotten, or he would do it later. */
     fun forget() {
         recognizer = LearnedRecognizer(reading = Reading())
-        inStroke = false; far = 0f; tapUp = -9999
+        inStroke = false; span = 0f; far = 0f; tapUp = -9999
     }
 
     /** Positions in dp, times in ms. */
     fun down(t: Long, x: Float, y: Float) {
         inStroke = true
         told = false
-        t0 = t; n0 = game.ticks; x0 = x; y0 = y; far = 0f; lastT = t; ptT = t
+        t0 = t; n0 = game.ticks; x0 = x; y0 = y; span = 0f; fx = x; fy = y; far = 0f; lastT = t; ptT = t
         pts.setLength(0)
         point(t, x, y)
         recognizer.down(t, x, y)
@@ -224,7 +229,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         // the same swipe again while its turn still waits is nothing new to
         // the reader, but the turn waits on
         val d = game.intendedDir
-        if (!told && d != game.dir && (x - x0) * dx(d) + (y - y0) * dy(d) > SET_OFF_DP) turn(d, "swipe")
+        if (!told && d != game.dir && (x - fx) * dx(d) + (y - fy) * dy(d) > SET_OFF_DP) turn(d, "swipe")
     }
 
     fun up(tIn: Long, x: Float, y: Float, cancelled: Boolean = false) {
@@ -236,7 +241,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
             for (c in recognizer.up(t, x, y, info)) turn(c.dir, "swipe")
         }
         lab("""{"k":"stroke","t":$t0,"n":$n0,"n1":${game.ticks},"pts":"$pts"}""")
-        if (cancelled || t - t0 > TAP_MS || far > TAP_DP) { tapUp = -9999; return }
+        if (cancelled || t - t0 > TAP_MS || span > TAP_DP) { tapUp = -9999; return }
         if (t0 - tapUp in DOUBLE_MIN_MS..DOUBLE_MS && abs(x0 - tapX) + abs(y0 - tapY) <= DOUBLE_DP) {
             marks++
             lab("""{"k":"mark","n":$n0,"x":${game.ox},"y":${game.oy}}""")

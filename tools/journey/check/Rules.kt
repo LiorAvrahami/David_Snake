@@ -751,6 +751,12 @@ private fun replays() {
     }
     expect("a swipe from the way here does not end the look at a room", "true true true true", listOf(0, 100, 250).map { door(it, false).substringBefore(' ') }.joinToString(" ") + " " + door(100, false).substringAfter(' '))
     expect("... the next one does", "true false", door(100, true))
+    val quick = JourneySession(listOf(hall), 1, JourneySession.Start.of("a:0 n=5 s=0 t="), Settings.of("spears=0"), "test", "now") {}.also { s ->
+        s.turn(RIGHT, "key"); var t = 0L
+        while (!s.game.looking) { t += 16; s.frame(16.0) {} }
+        for (n in 0..1) { t += 40; s.down(t, 600f, 200f); repeat(5) { i -> t += 8; s.move(t, 600f, 200f - 12f * (i + 1)); s.frame(8.0) {} }; s.up(t, 600f, 140f); t += 70; s.frame(16.0) {} }
+    }
+    expect("... and two quick ones in the door are no double tap", 0, quick.marks)
     // hours of play over several sittings are told together at the end
     val long = JourneySession(listOf(hall), 1, JourneySession.Start.of("a:0 n=5 s=0 t=0 z= p=30 f=4 h=9"), Settings.of("look=0 spears=0"), "test", "now") {}
     expect("time, falls and harps of earlier sessions are kept on", "p=30 f=4 h=9", long.kept().substringAfter("z=").substringAfter(' '))

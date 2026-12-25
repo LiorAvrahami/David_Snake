@@ -163,7 +163,12 @@ class JourneyView(context: Context, private val version: String, private val spe
         tap = false
         val g = run?.game
         if (g != null && g.state == JourneyGame.State.OVER) {
-            if ((e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) && (g.now - g.overAt) * JourneyGame.TICK_MS > 1200) onAnew()
+            if ((e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) && (g.now - g.overAt) * JourneyGame.TICK_MS > 1200) {
+                onAnew()
+                // a thumb that rested on the glass meanwhile steers the new game as well (the one that tapped would mark the moment)
+                fingers.cancel(e.eventTime)
+                if (playing) for (i in 0 until e.pointerCount) if (i != e.actionIndex) fingers.down(e.getPointerId(i), e.eventTime, e.getX(i) / density, e.getY(i) / density)
+            }
             return true
         }
         val t = e.eventTime
