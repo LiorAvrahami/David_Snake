@@ -255,7 +255,7 @@ def sheep(step):
     for x, y in ((18, 26), (27, 24), (23, 33), (30, 32), (15, 32)):
         q.d.arc([x - 4, y - 3, x + 4, y + 4], 200, 340, fill=(186, 182, 172))
     p.paste(q, 0, 0)
-    p.oval(9, 8, 18, 14, (84, 74, 78)).oval(28, 8, 37, 14, (84, 74, 78))       # ears
+    p.oval(9, 8, 18, 14, (232, 186, 178)).oval(28, 8, 37, 14, (232, 186, 178)) # ears (dark ones looked like a skull's eyes from afar)
     p.oval(16, 1, 30, 18, (104, 92, 96))                                       # face, with eyes that one sees from every side
     for x in (19.5, 26.5):
         p.disc(x, 8, 3, (255, 255, 255)).disc(x, 7, 1, BLACK)

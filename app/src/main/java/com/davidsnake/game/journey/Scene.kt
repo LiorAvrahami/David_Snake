@@ -494,7 +494,7 @@ class Scene(private val g: JourneyGame) {
             c.restore()
         }
         if (looks <= 2 && g.lookFor > 250)
-            outlined(c, if (hebrew) "הכול מחכה לך: החליקו כדי להמשיך" else "Everything waits for you. Swipe to go on", width / 2, height * 0.955f, height * 0.045f, 0xFFFFFFFF.toInt(), min(1.0, (g.lookFor - 250) / 80.0), 0)
+            outlined(c, if (hebrew) "הכול מחכה לך: החליקו כדי להמשיך" else "Everything waits for you. Swipe to go on", width / 2, height * (if ((titlePlace?.second ?: 0.0) > 0.5) 0.075f else 0.955f), height * 0.045f, 0xFFFFFFFF.toInt(), min(1.0, (g.lookFor - 250) / 80.0), 0)
     }
 
     private var goldAt = -99.0
