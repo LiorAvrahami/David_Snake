@@ -1,5 +1,9 @@
 package com.davidsnake.game.journey
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
 /** What the player sees and hears about: the scene and the sounds read these. */
 class Event(val kind: String, val x: Double, val y: Double, val tag: String = "", val n: Int = 0)
 
@@ -173,6 +177,7 @@ class Room(val name: String, val x0: Int, val y0: Int, val x1: Int, val y1: Int,
     /** With this step David goes back out of the door: then Jonathan goes to his place, or David could shift him by taking
      *  some of his steps out there, where he isn't seen. */
     fun leaves(x: Int, y: Int, d: Int) = behind(x, y) && within(x - dx(d), y - dy(d))
+    fun enters(x: Int, y: Int, d: Int) = within(x, y) && !within(x - dx(d), y - dy(d))
 }
 
 /** One place of the view: its left and top edge, and the cells ([areas], as
@@ -196,26 +201,53 @@ class Stone(var x: Int, var y: Int, val d: Int) {
     var done = false
 }
 
-/** Jonathan (or who else is seen there: [skin]). He copies David's steps, one beat later, as long as David is in
+/** Jonathan (or who else is seen there: [skin]). He makes David's steps with him, as long as David is in
  *  his [room]; with [mirror] left and right are swapped. With a [shield] (so many cells to
- *  either side of him; -1: none) stones end at him, until the giant behind him has fallen: then he is [gone]. */
+ *  either side of him; -1: none) stones end at him, until the giant behind him has fallen: then he is [gone].
+ *  He is in cell ([x], [y]): a step counts when David has finished it. */
 class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean, val skin: String = "jonathan", val shield: Int = -1) {
     var x = homeX
     var y = homeY
-    var px = homeX          // where he comes from
-    var py = homeY
-    var hop = 0             // ticks left of the step
     var dir = homeDir
-    var noAt = -9999        // when a wall last held him
     var gone = false
+
+    // where he is seen, now and a tick ago: on his way to the next cell while David is
+    var seenX = homeX.toDouble(); private set
+    var seenY = homeY.toDouble(); private set
+    var wasX = seenX; private set
+    var wasY = seenY; private set
+    /** How far he has come with the step, 0..1. */
+    var step = 0.0; private set
+    private var toX = seenX; private var toY = seenY
+    private var offX = 0.0; private var offY = 0.0
+
+    /** David is [k] of the way to the next cell, and he goes along in direction [d]: over there it is [open], or he only leans against a wall. */
+    fun glide(d: Int, k: Double, open: Boolean) {
+        val far = if (open) k else 0.24 * sin(k * PI)
+        val nx = x + dx(d) * far; val ny = y + dy(d) * far
+        // a step taken back, or a gate that shuts before him: he does not jump
+        if (abs(nx - toX) + abs(ny - toY) > 0.1) { offX += toX - nx; offY += toY - ny }
+        toX = nx; toY = ny
+        offX *= 0.89; offY *= 0.89
+        wasX = seenX; wasY = seenY
+        seenX = nx + offX; seenY = ny + offY
+        step = if (open) k else 0.0
+    }
+
+    /** At once where he belongs. */
+    fun stand() { toX = x.toDouble(); toY = y.toDouble(); offX = 0.0; offY = 0.0; seenX = toX; seenY = toY; wasX = toX; wasY = toY; step = 0.0 }
+
+    /** David's reflection, seen in a hand mirror: it stands level with him, in whichever row he comes in. */
+    val glass: Boolean get() = mirror && skin == "jonathan"
+    /** Where he stands when David comes into the room at ([ox], [oy]). */
+    fun startX(ox: Int): Int = homeX - (room?.takeIf { glass && dy(it.dir) != 0 }?.let { ox - it.px } ?: 0)
+    fun startY(oy: Int): Int = homeY + (room?.takeIf { glass && dx(it.dir) != 0 }?.let { oy - it.py } ?: 0)
     /** What flies in direction [d] and comes to cell (x, y) hits his shield. */
     fun covers(cx: Int, cy: Int, d: Int): Boolean = shield >= 0 && !gone && if (dx(d) != 0) cx == x && cy in y - shield..y + shield else cy == y && cx in x - shield..x + shield
     /** when his shield last caught something */
     var clangAt = -9999
     var room: Room? = null
     fun way(d: Int): Int = if (mirror && dx(d) != 0) (d + 2) % 4 else d
-
-    companion object { const val HOP = 30 }
 }
 
 /** "Sun, stand still over Gibeon": stepped on, all clocks, Saul and his

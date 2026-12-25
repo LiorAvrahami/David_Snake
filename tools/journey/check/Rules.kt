@@ -380,7 +380,27 @@ private fun twins() {
     fun go(kind: String, lower: String, x: Int, things: String = "", dir: Char = 'R') =
         World("@..........\n          \n$lower", "twin $x 3 $dir $kind\n$things", notes = 0)
     val w = go("same", "...........", 1); w.cells(4.2)
-    expect("he does what David does, one beat later", "5 5", "${w.g.ox} ${w.g.twins[0].x}")
+    expect("he does what David does", "5 5", "${w.g.ox} ${w.g.twins[0].x}")
+    // ... and is seen doing it at the same time, whatever turns David makes: never a jump
+    run {
+        val o = World(List(5) { if (it == 1) "@" + ".".repeat(20) else ".".repeat(21) }.joinToString("\n") + "\n\n" + List(5) { ".".repeat(21) }.joinToString("\n"), "twin 1 8 R same", notes = 0, how = "wall=0")
+        val dice = kotlin.random.Random(4); var most = 0.0; var apart = 0.0; var lx = o.g.twins[0].seenX; var ly = o.g.twins[0].seenY; val t = o.g.twins[0]
+        for (n in 0 until 9000) {
+            if (dice.nextInt(40) == 0) o.turn("URDL"[dice.nextInt(4)])
+            o.run(1)
+            most = maxOf(most, kotlin.math.abs(t.seenX - lx) + kotlin.math.abs(t.seenY - ly)); lx = t.seenX; ly = t.seenY
+            if (o.g.oy + 6 == t.y && o.g.ox == t.x) apart = maxOf(apart, kotlin.math.abs(o.g.headX - t.seenX) + kotlin.math.abs(o.g.headY + 6 - t.seenY))
+        }
+        expect("... and is seen doing it with him, without a jump (${"%.2f".format(most)} cells a tick, ${"%.2f".format(apart)} apart)", true, most < 0.12 && apart < 0.1)
+    }
+    // his reflection stands level with him, in whichever row he comes in, also the second time
+    for (row in 1..3) run {
+        val rows = List(3) { y -> (if (y == row - 1) "@" else ".") + ".".repeat(10) + "     " + ".".repeat(9) }.joinToString("\n")
+        val q = World(rows, "room hall 6 1 25 3 6 2 R 11 2\ntwin 25 2 L mirror", notes = 0, how = "wall=0"); q.cells(7.0)
+        val first = "${q.g.twins[0].x} ${q.g.twins[0].y - q.g.oy}"
+        q.turn(if (row == 1) 'D' else 'U'); q.cells(1.0); q.turn('L'); q.cells(6.0); q.turn('U'); q.cells(2.0); q.turn('R'); q.cells(8.0)
+        expect("David's reflection is level with him (row $row), and again when he comes back", "23 0 true", "$first ${q.g.ox - 6 == 25 - q.g.twins[0].x && q.g.oy == q.g.twins[0].y}")
+    }
     val m = go("mirror", "...........", 11); m.cells(4.2)
     expect("in a mirror left and right are swapped", 7, m.g.twins[0].x)
     val wall = go("same", "...        ", 1); wall.cells(6.2)

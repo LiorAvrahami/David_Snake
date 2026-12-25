@@ -519,7 +519,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val r = rooms.firstOrNull { it.has(x, y) && (x - it.px) * dx(it.dir) + (y - it.py) * dy(it.dir) >= 0 } ?: return
         if (r === room) return
         room = r
-        for (t in twins) if (t.room === r && !t.gone) home(t)
+        for (t in twins) if (t.room === r && !t.gone) { home(t); level(t); t.stand() }
         if (r.seen) return
         r.seen = true
         if (how.yes("look") && state == State.PLAY) {
@@ -609,19 +609,37 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     /** He has gone one cell in direction [d], and will not take it back: Jonathan does the same. */
     private fun stepped(d: Int) {
         for (t in twins) if (!t.gone && t.room != null && t.room === room && t.room!!.leaves(ox, oy, d) && (t.x != t.homeX || t.y != t.homeY)) {
-            val x = t.x; val y = t.y
             home(t)
-            t.px = x; t.py = y; t.hop = Twin.HOP
             emit("home", t.x.toDouble(), t.y.toDouble())
         }
-        for (t in twins) if (!t.gone && (t.room == null || t.room === room && t.room!!.copies(ox, oy, d))) {
+        for (t in twins) if (!t.gone && t.room != null && t.room === room && t.room!!.enters(ox, oy, d)) level(t)
+        for (t in twins) if (goesAlong(t, ox, oy, d)) {
             t.dir = t.way(d)
-            val nx = t.x + dx(t.dir); val ny = t.y + dy(t.dir)
-            t.px = t.x; t.py = t.y
-            if (!open(nx, ny) || sheepOn(nx, ny) != null || portalAt[id(nx, ny)] != null) { t.noAt = now; continue }
-            t.x = nx; t.y = ny; t.hop = Twin.HOP
-            press(nx, ny)
-            shine(nx, ny)
+            if (!canGo(t, t.dir)) continue
+            t.x += dx(t.dir); t.y += dy(t.dir)
+            press(t.x, t.y)
+            shine(t.x, t.y)
+        }
+    }
+
+    /** He makes David's step to (x, y) in direction [d] too, if nothing is in his way. */
+    private fun goesAlong(t: Twin, x: Int, y: Int, d: Int) = !t.gone && (t.room == null || t.room === room && t.room!!.copies(x, y, d))
+    private fun canGo(t: Twin, d: Int): Boolean {
+        val x = t.x + dx(d); val y = t.y + dy(d)
+        return open(x, y) && sheepOn(x, y) == null && portalAt[id(x, y)] == null
+    }
+    /** David comes in: his reflection comes in level with him. */
+    private fun level(t: Twin) { val x = t.startX(ox); val y = t.startY(oy); if (t.glass && isPath(x, y)) { t.x = x; t.y = y } }
+
+    /** Where they are seen: they go together with him, though a step counts only when he has finished it (until then he can take it back). */
+    private fun along() {
+        val k = base and (CAP - 1)
+        val going = state == State.PLAY && prog > 0
+        for (t in twins) {
+            val d = t.way(dir)
+            if (!going || !goesAlong(t, trX[k] + dx(dir), trY[k] + dy(dir), dir)) { t.glide(d, 0.0, true); continue }
+            t.dir = d
+            t.glide(d, prog / STEP.toDouble(), canGo(t, d))
         }
     }
 
@@ -959,7 +977,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private val fellY: Int get() = trY[lastBefore and (CAP - 1)]
     private var lastBefore = 0
 
-    private fun home(t: Twin) { t.x = t.homeX; t.y = t.homeY; t.px = t.x; t.py = t.y; t.dir = t.homeDir; t.hop = 0; t.gone = false }
+    private fun home(t: Twin) { t.x = t.homeX; t.y = t.homeY; t.dir = t.homeDir; t.gone = false }
 
     /** The riddles in these cells are as they were in the beginning. Harps that he has taken stay taken. */
     private fun reset(there: (Int, Int) -> Boolean) {
@@ -970,7 +988,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         for (g in gates) if (g.ch != null && there(g.x0, g.y0)) { g.latched = false; g.keptAt = -1; g.target = g.not; g.open = if (g.not) 1.0 else 0.0 }
         for (b in bridges) if (there(b.x0, b.y0)) { b.latched = false; b.keptAt = -1; b.out = 0.0 }
         for (s in sheep) if (there(s.homeX, s.homeY)) { s.x = s.homeX; s.y = s.homeY; s.px = s.x; s.py = s.y; s.hop = 0; s.alone = 0 }
-        for (t in twins) if (there(t.homeX, t.homeY)) home(t)
+        for (t in twins) if (there(t.homeX, t.homeY)) { home(t); t.stand() }
         for (a in slings) if (there(a.x, a.y)) a.empty = 0
         for (a in towers) if (there(a.ax0, a.ay0)) { a.on = false; a.onAt = -1; a.hit = 0; a.hitAt = -9999 }
         asTheyStand()
@@ -1036,7 +1054,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         for (g in gates) gateTick(g)
         for (b in bridges) bridgeTick(b)
         for (s in sheep) sheepTick(s)
-        for (t in twins) if (t.hop > 0) t.hop--
+        along()
         for (a in slings) if (a.empty > 0) a.empty--
         harpRoom?.let { harpRoomTick(it) }
         if (!stopped) for (s in seas) seaTick(s)

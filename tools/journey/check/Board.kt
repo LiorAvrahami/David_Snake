@@ -338,6 +338,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         for (k in twins.indices) {
             if (o[J0 + k] >= cells.size) continue
             if (twins[k].room?.leaves(x(n), y(n), d) == true) o[J0 + k] = at(twins[k].homeX, twins[k].homeY)
+            if (twins[k].glass && twins[k].room?.enters(x(n), y(n), d) == true) at(twins[k].startX(x(n)), twins[k].startY(y(n))).let { if (it >= 0) o[J0 + k] = it }
             if (twins[k].room?.copies(x(n), y(n), d) == false) continue
             val t = nb[4 * o[J0 + k] + twins[k].way(d)]
             if (t < 0 || !open(t, o) || portalOf[t] >= 0 || sheepAt(t, o) >= 0) continue
@@ -527,6 +528,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
         // Jonathan has yet to make the step that is under way
         if (ticks > 0) for (k in twins.indices) if (s[J0 + k] < cells.size) {
             if (twins[k].room?.leaves(g.ox, g.oy, d) == true) s[J0 + k] = at(twins[k].homeX, twins[k].homeY)
+            if (twins[k].glass && twins[k].room?.enters(g.ox, g.oy, d) == true) at(twins[k].startX(g.ox), twins[k].startY(g.oy)).let { if (it >= 0) s[J0 + k] = it }
             if (twins[k].room?.copies(g.ox, g.oy, d) == false) continue
             val t = nb[4 * s[J0 + k] + twins[k].way(d)]
             if (t < 0 || !open(t, s) || portalOf[t] >= 0 || sheepAt(t, s) >= 0) continue

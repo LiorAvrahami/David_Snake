@@ -59,7 +59,7 @@ the worlds of the game in order.
   wire burns like a fuse from the button to the gate, a clock with the seconds
   hangs in the gate; when the time is over the gate shuts and the button comes
   up again.
-* **Jonathan** copies David's steps, one beat later, as long as David is in
+* **Jonathan** copies David's steps, at the same time, as long as David is in
   the room itself. A wall holds him. When David walks back out into the
   passage he came in by, Jonathan goes back to his place, so nothing can be
   gained by steps out there. One who mirrors David is seen in a golden hand
