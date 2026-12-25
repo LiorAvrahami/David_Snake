@@ -600,7 +600,7 @@ async function places(b) {
   const from = o.p.locator('#more button:has-text("From ")');
   expect('... where a new game can begin', ['Play', 1], [await o.p.textContent('#play'), await from.count()]);
   await from.click(); await o.p.waitForFunction(() => !document.getElementById('bar').hidden);
-  expect('... in the gardens, too, with five notes and the score one begins with', [1, 5, 10], await o.where());
+  expect('... in the gardens, too, with five notes and the score one begins with', [1, 5, 20], await o.where());
   await o.c.close();
 }
 

@@ -280,6 +280,7 @@ class Scene(private val g: JourneyGame) {
             val (x, y) = along(w, d) ?: continue
             if (seen(x, y)) spray(x, y, 1, null, if (rng.nextBoolean()) 0xFFFFD040.toInt() else 0xFFFF8A20.toInt(), 3.5, 0.35, 5.0, 5.0)
         }
+        for (ch in brought) if (!shows(ch)) began.remove(ch) else if (ch !in began) began[ch] = clock
         val dark = g.darks.any { it.has(g.headX, g.headY) }
         nightNow += ((if (dark) 1.0 else 0.0) - nightNow) * min(1.0, dt * 2.2)
         val under = g.headX - g.camera.left(1.0) < 6.6 && g.headY - g.camera.top(1.0) < 1.9
@@ -775,6 +776,10 @@ class Scene(private val g: JourneyGame) {
     /** Gates that the scenery draws: they stay open while somebody stands in them, whatever their colour does. */
     private val curtains = g.gates.filter { it.bare && !it.not && it.ch != null }.associateBy { it.ch!! }
 
+    /** Since when what a colour brings is to be seen. */
+    private val began = HashMap<Channel, Double>()
+    private val brought = decor.filter { it.frames > 1 }.mapNotNull { it.on }.distinct()
+
     private fun drawDecor(c: Gfx, d: Decor) {
         val x = d.x + (if (d.drift != 0.0) sin(clock * 0.7 + d.phase) * d.drift else 0.0)
         val y = d.y + (if (d.drift != 0.0) sin(clock * 1.1 + d.phase * 2) * d.drift * 0.6 else 0.0)
@@ -790,7 +795,8 @@ class Scene(private val g: JourneyGame) {
             c.restore()
             return
         }
-        val name = if (d.frames > 1) d.sprite + ((clock * 1000 / d.ms).toInt() + d.phase) % d.frames else d.sprite
+        // (what a colour brings begins at its beginning)
+        val name = if (d.frames > 1) d.sprite + (d.on?.let { began[it] }?.let { ((clock - it) * 1000 / d.ms).toInt() } ?: ((clock * 1000 / d.ms).toInt() + d.phase)) % d.frames else d.sprite
         val a = sin(clock * 1.6 + d.phase) * d.sway + clock * d.spin
         val way = if (d.flip) cos(clock * 0.7 + d.phase) * 6 else 1.0          // below 1 it is turning round
         fun one(name: String, x: Double, y: Double) {

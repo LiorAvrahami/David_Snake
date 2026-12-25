@@ -50,7 +50,7 @@ class Settings private constructor(private val values: Map<String, Double>) {
             Knob("grace", "rules", "Time to turn away from a wall", "זמן לפנות מהקיר", 0.25, 0.0, 0.8, 0.05, "s"),
             Knob("bank", "rules", "So many notes turn into score", "כך הרבה תווים הופכים לניקוד", 15.0, 3.0, 40.0, 1.0),
             Knob("keep", "rules", "... and so many stay", "... וכך הרבה נשארים", 2.0, 0.0, 10.0, 1.0),
-            Knob("first", "rules", "Score to begin with", "ניקוד בהתחלה", 10.0, 0.0, 50.0, 5.0),
+            Knob("first", "rules", "Score to begin with", "ניקוד בהתחלה", 20.0, 0.0, 50.0, 5.0),
             Knob("rise", "rules", "Notes after a fall, from the score", "תווים אחרי נפילה, מהניקוד", 10.0, 0.0, 20.0, 1.0),
             Knob("clock", "rules", "Countdowns", "ספירות לאחור", 100.0, 80.0, 300.0, 10.0, "%"),
             Knob("spears", "rules", "Spears", "חניתות", 100.0, 0.0, 300.0, 10.0, "%"),
