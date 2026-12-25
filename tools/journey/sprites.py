@@ -706,7 +706,11 @@ def save(extra=None):
         del s[n]
     if idle:
         print(f"{len(idle)} pictures are left out, as no world uses them: " + " ".join(sorted(idle)[:60]) + (" ..." if len(idle) > 60 else ""))
-    atlas, place = pack(s)
+    # (as near to a square as it goes: no phone draws a picture that is too long for it)
+    for width in (2048, 3072, LARGEST):
+        atlas, place = pack(s, width)
+        if atlas.height <= 1.4 * width:
+            break
     if atlas.height > LARGEST:
         print(f"BAD: the atlas is {atlas.height} pixels high; many phones can't draw one of more than {LARGEST}")
     os.makedirs(ASSETS, exist_ok=True)

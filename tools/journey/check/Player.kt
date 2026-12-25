@@ -169,6 +169,9 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
 
     // ---------------------------------------------------------------- planning
 
+    private var trying: Room? = null
+    private var tryingSince = 0
+
     private fun plan() {
         plans++
         val b = board(leg)
@@ -196,6 +199,14 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
                 if (sol == null || sol.moves.size > greedy + 4) { skip.add(h); sol = null }
             }
         }
+        // forty seconds in the same room with a sheep: it is his own tail that keeps the sheep from going where it should, round and round
+        // (no plan knows his notes well enough). He walks away from it once, as anybody would, and begins again
+        fun away(k: Int): Solution? {
+            fun far(q: IntArray, k: Int) = b.sheep.indices.minOf { abs(b.x(q[b.POS]) - b.x(b.sheepCell(it, q))) + abs(b.y(q[b.POS]) - b.y(b.sheepCell(it, q))) } >= k
+            return search(b, s, 100_000, bad, null) { q -> far(q, k) || far(q, 7) && q[b.POS] != s[b.POS] && far(s, 7) }?.takeIf { it.full }
+        }
+        if (r !== trying) { trying = r; tryingSince = g.now }
+        if (sol == null && r != null && b.sheep.isNotEmpty() && g.now - tryingSince > 8000) { tryingSince = g.now; sol = away(12) }
         if (sol == null) {
             if (r != null) sol = go(Riddle(g, r).done(b), 4_000_000)
             else {
@@ -205,10 +216,7 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
             }
         }
         // a sheep in a corner: he keeps away until it has walked home
-        if (sol == null && b.sheep.isNotEmpty()) {
-            fun far(q: IntArray, k: Int) = b.sheep.indices.minOf { abs(b.x(q[b.POS]) - b.x(b.sheepCell(it, q))) + abs(b.y(q[b.POS]) - b.y(b.sheepCell(it, q))) } >= k
-            sol = search(b, s, 100_000, bad, null) { q -> far(q, 12) || far(q, 7) && q[b.POS] != s[b.POS] && far(s, 7) }?.takeIf { it.full }
-        }
+        if (sol == null && b.sheep.isNotEmpty()) sol = away(12)
         cells.clear(); moves.clear(); i = 0
         if (sol == null) {
             lost = "no way on from ${where(g.map, x, y)}" + (if (r != null) " in ${r.name}" else "")

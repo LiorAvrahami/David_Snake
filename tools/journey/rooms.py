@@ -288,7 +288,11 @@ class Room:
                     if way:
                         for c in way:
                             used.setdefault(c, set()).add(name)
-                        out.append((name, self._corners(way)))
+                        pts = self._corners(way)
+                        if t.kind == "sea":                 # up to the water's edge
+                            x, y = way[-1]
+                            pts += [(x + dx / 2, y + dy / 2) for dx, dy in DIRS.values() if (x + dx, y + dy) in t.cells][:1]
+                        out.append((name, pts))
         return out
 
     def _ends(self, t):
@@ -299,10 +303,14 @@ class Room:
         if t.kind == "bridge":
             dx, dy = DIRS[t.args[1].upper()]
             return {(x - dx, y - dy) for x, y in t.cells if (x - dx, y - dy) not in t.cells}
+        # the sea: to the shore, on the side where it begins to part if that is told
+        shore = {(x + dx, y + dy): (x, y) for x, y in t.cells for dx, dy in DIRS.values()
+                 if (x + dx, y + dy) not in t.cells and 0 <= x + dx < W and 0 <= y + dy < H and self.g[y + dy][x + dx] == FLOOR}
         if "first" in t.opts:
             x, y = map(int, t.opts["first"].split(","))
-            return {(x, y)}
-        return set(t.cells[:1])
+            near = {c for c, s in shore.items() if s[0] == x or s[1] == y}
+            return near or set(shore) or {(x, y)}
+        return set(shore) or set(t.cells[:1])
 
     def _route(self, a, ends, full, used, name):
         def cost(x, y):
