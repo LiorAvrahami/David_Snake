@@ -405,7 +405,7 @@ class Scene(private val g: JourneyGame) {
     private var titlePlace: Pair<Double, Double>? = null
 
     /** Where a room's title hides least of it: its middle and its upper edge, as parts of the picture. Above in the middle if that is
-     *  as good as any other place; never under the count or the pause button. */
+     *  as good as any other place; never under the count or the buttons in the corner. */
     private fun placeFor(a: Caption): Pair<Double, Double> {
         val x0 = g.camera.goalX + 0.5; val y0 = g.camera.goalY + 0.5
         val half = max((if (hebrew) a.he else a.en).length * 0.27, (if (hebrew) a.fromHe else a.from).length * 0.15) + 0.4
@@ -426,7 +426,7 @@ class Scene(private val g: JourneyGame) {
             // (below, only when it doesn't say there what to do)
             if (low == 1 && looks <= 2) continue
             var mx = half + (if (low == 0) 8.4 else 0.3)
-            while (mx <= w - half - (if (low == 0) 2.6 else 0.3)) {
+            while (mx <= w - half - (if (low == 0) 4.4 else 0.3)) {
                 val n = hidden(mx, if (low == 0) 0.0 else g.viewH - 2.1) + abs(mx - w / 2) * 0.12 + low * 2.0
                 if (n < least - 1e-6) { least = n; best = Pair(mx / w, if (low == 0) 0.0 else 1 - 2.1 / g.viewH) }
                 mx += 0.5
