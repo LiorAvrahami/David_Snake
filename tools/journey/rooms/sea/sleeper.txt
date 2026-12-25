@@ -5,23 +5,23 @@ he: מה לך נרדם
 he-from: יונה א' 6
 spears: 0
 grid:
-########################OO#######
-########################OO#######
-########################OO#######
-~~~~~~~#################EE~~~~~~~
+#######III##############OO#######
+#######III##############OO#######
+#######III##############OO#######
+~~~~~~~III##############EE~~~~~~~
 ~~~w~~~..........b######NN~~~~~~~
 ~~~~~~~..........######....~~~~~~
 ~~~~~~~.....S....######....~~~~~~
-II...............######....~~~~~~
-II...............######....~~~~~~
-II.....A.........s.........~~~w~~
+##...............######....~~~~~~
+##...............######....~~~~~~
+##.....A.........s.........~~~w~~
 #################~~~~~~h...~~~~~~
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #################################
 #################################
 #################################
 legend:
-I in R
+I in D
 O out U
 A button blue hold=7.5
 s sling
@@ -37,7 +37,7 @@ about:
 - *Why it fails:* the stone needs 1.2 s to the bell, he needs 2.1 s to the gate; the bell shuts it for 8 s, the button holds the other one for 7.5 s, and 1.8 s of those are gone when he comes to the sling.
 - *Aha:* follow the stone with your eyes: it comes back along the upper edge of the quay. Something soft has to stand there. The sheep!
 
-**Solution.** Button 7,9 going right; under the sheep and up: two pushes and it stands at 12,4 against the upper wall, in the stone's row (9 cells after the button); right to column 16, down to row 9, into the gangway (17,9): the stone flies its round and gets stuck in the wool: "baa". On to 24,9, up through both gates at 24,4 and 24,3. From button to gate 31 cells = 5.6 s of 7.5 s (1.34 times). It works as well with the sheep first and the button after it, and with the sheep pushed before him through the gangway (a shield): the same thought, all welcome.
+**Solution.** In from above, down along column 8, over the button 7,9; under the sheep and up: two pushes and it stands at 12,4 against the upper wall, in the stone's row (9 cells after the button); right to column 16, down to row 9, into the gangway (17,9): the stone flies its round and gets stuck in the wool: "baa". On to 24,9, up through both gates at 24,4 and 24,3. From button to gate 31 cells = 5.6 s of 7.5 s (1.34 times). It works as well with the sheep first and the button after it, and with the sheep pushed before him through the gangway (a shield): the same thought, all welcome.
 
 **Why nothing else works.** Search (6 million states): if the sheep never stands in row 4 nor in the gangway there is no solution, neither with waiting nor with the trick of unloading the sling by crossing it to the left (a new stone lies there after 3 s; to the button and back takes 20 cells = 3.6 s; don't move the button nearer to the gangway). The red gate must come before the blue one: the blue one would stay open.
 
@@ -47,4 +47,5 @@ about:
 
 **Difficulty** 7. **Before it:** sling, gong, `gate not`, wool stops stones, stones fly through portals (a room before should show it once, without a riddle).
 **Spears:** none at all: he sleeps. A quiet room between two loud ones is a treat in itself.
-**Worry.** The stone's round must be seen: slow it down a little, or let it draw a bright trail. The gangway is one cell wide; it lies at the quay's lower wall, along which he comes, and he is in its row from the button on.
+**Worry.** The stone's round must be seen: slow it down a little, or let it draw a bright trail. The gangway is one cell wide; it lies at the quay's lower wall, and he is in its row from the button on.
+**Changed for the world (25 Dec).** The way in is above (columns 7 to 9, it was on the left in rows 7 to 9): so Jonah's town stands door to door over the harbour by night. Proved again: 42 cells, 2.2 s to spare as before.

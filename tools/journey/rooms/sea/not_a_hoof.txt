@@ -10,13 +10,13 @@ grid:
 ##..........~~~~~~~~~.........GOO
 ##......S...~~~~~~~~~.........GOO
 ##..........~~~~~~~~~.......p.GOO
-##..p.......~~~~~~~~~.........###
+##...p......~~~~~~~~~.........###
 II..........sssssssss.........###
 II.M........sssssssss..#......###
 II......#...sssssssss.........###
 ##..........~~~~~~~~~.........###
 ##..h.......~~~~~~~~~.........###
-##..........~~~~~~~~~..h......###
+##..........~~~~~~~~~.........###
 ############~~~~~~~~~#Y##########
 #################################
 #################################
@@ -40,7 +40,7 @@ about:
 
 **Why nothing else works.** Search: without the sheep on the other shore no solution, not even with 14 notes lying on the plate (the way from the plate to the gate is 16 cells and more). And with 3.4 s the shortest solution of all is the one above: line up first, then the staff. (From 3.7 s on somebody perfect could do it all in one go from the first step on the staff; so don't raise the time.)
 
-**Harps.** One in the bay below (4,10), one on the other shore (23,11) beside the plate.
+**Harps.** One in the bay below (4,10), away from everything he has to do. (Until 25 Dec there was a second one on the other shore, right beside the plate: too many harps.)
 
 **Scene.** The Red Sea (Exodus 10:26, "there shall not an hoof be left behind"). The staff leans in the sand at the entrance. Left the Egyptian shore: Pharaoh's chariots with their wheels stuck in the sand, a soldier writing a parking ticket. When the sea is parted, fish look out of the walls of water as in an aquarium, one with a snorkel the wrong way round. On the other shore Miriam and the women with timbrels (Exodus 15:20): they strike up when the sheep has arrived, not when David has.
 
@@ -48,3 +48,5 @@ about:
 **Spears:** none in the sea while he pushes; from the chariots on the left shore now and then.
 **Needs.** A sheep left behind on the far shore or in the water must find its way home: let it swim, with a rubber ring. (The search assumes it.) If the engine can't: a sheep that has been alone for 10 s and can't get home is simply back in its meadow.
 **Worry.** Being swept away must only cost notes here. The line of row 7 (staff, boulder, sea, boulder) should be visible: a trail of hoofprints.
+**Changed for the world (25 Dec).** The portal of the left shore stands at 5,5 (it was 4,5): the view changes to this room at its door, and six cells of the way on have to be seen from there. Proved again; the solution is the same.
+**Tried and taken back (25 Dec), twice.** The portal of the right shore at 25,5 instead of 28,4, so that who comes out of it to the right has more than one cell before the shut gate. Same solution, but over 48 runs, and again over 32, the test player ran into walls twice as often: whoever goes in to the left has only four cells to the water there, and that is the way most go in.

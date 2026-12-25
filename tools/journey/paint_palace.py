@@ -1,9 +1,8 @@
-"""The palace: the king's music room (the classic game's board), and the rooms
-David runs through and past, like a doll's house without its roof: every wall
-shows its top and, towards the player, a little of its front."""
-import glob
+"""The palace, like a doll's house without its roof: every wall shows its top
+and, towards the player, its front. The music room (the classic game's board)
+comes first, then every riddle as a stage of its own, one screen big, and what
+goes on around the ways between them."""
 import math
-import os
 import sys
 
 import numpy as np
@@ -11,20 +10,18 @@ from PIL import Image, ImageDraw
 
 import art_palace as art
 import zone_palace
-from art_palace import (BLACK, BRASS, DARKWOOD, GOLD, RED, SKIN,
-                        STRAW, TAN, TEAL, WHITE, WINE, Pic, curve, rope, shade, turned)
-from paint import C, SLICE, Scenery, dilate, shift, up
+from art_palace import (BLACK, BLUE, BRASS, GOLD, GREEN, IRON, PURPLE, Pic, RED, SKIN, STEEL, STRAW, TAN, TEAL, WHITE, WINE, curve, flipped, rope,
+                        shade, turned)
+from paint import C, GRASS, Scenery, blur, dilate, shift, up
 from sprites import star_points
-from worldlib import ASSETS, spline
+from worldlib import FLOOR, spline
 
 FLOORBLUE = (166, 202, 240)              # the original's floor
 MARBLE, MARBLE2 = (247, 238, 219), (238, 226, 202)
 CAP, CAPLIGHT = (146, 118, 112), (176, 148, 138)      # the walls' tops
-FACE = 50                                # how much of a wall's front shows above the way (pixels)
+FACE = 50                                # how much of a wall's front shows above a way (pixels)
 THICK = 13                               # a wall's top
-OUT = 114                                # from here on the lawn
-
-
+W, H = 33 * C, 15 * C                    # a stage
 K = (0, 0, 0)
 
 
@@ -37,16 +34,33 @@ def picture(p):
     return p.im if isinstance(p, Pic) else p
 
 
-def stand(p, im, x, y):
-    """In a room's picture: a thing standing at (x, y), the middle of its lower side."""
-    im = picture(im)
-    p.im.alpha_composite(im.crop((max(0, -int(x - im.width / 2)), max(0, -int(y - im.height)), im.width, im.height)),
-                         (max(0, int(x - im.width / 2)), max(0, int(y - im.height)))) if x - im.width / 2 < p.w and y - im.height < p.h and x + im.width / 2 > 0 and y > 0 else None
+def risen(m, h):
+    """The mask and the [h] pixels above it."""
+    out = m.copy()
+    n = 1
+    while n <= h:
+        k = min(n, h + 1 - n)
+        out |= shift(out, 0, -k)
+        n += k
+    return out
 
+
+def stand(p, im, x, y):
+    """In a picture: a thing standing at (x, y), the middle of its lower side."""
+    return art.put(p, im, x, y)
+
+
+# ---------------------------------------------------------------- the canvas
 
 class Palace(Scenery):
+    """The whole world. Places are given in cells, from edge to edge."""
+    way = None                              # what he walks on: no line is drawn across it
+
+    def ring(self, m, width, color=(0, 0, 0)):
+        line = dilate(m, width) & ~m
+        self.a[line & ~self.way if self.way is not None else line] = color
+
     def rect(self, x0, y0, x1, y1):
-        """A mask, from edge to edge (cells)."""
         m = np.zeros((self.h, self.w), bool)
         m[max(0, e(y0)):max(0, e(y1)), max(0, e(x0)):max(0, e(x1))] = True
         return m
@@ -65,64 +79,108 @@ class Palace(Scenery):
         """A picture (upper left corner on an edge point), only where the mask is."""
         im = picture(im).convert("RGBA")
         x0, y0 = e(x), e(y)
-        sx, sy = max(0, -x0), max(0, -y0)
         x1, y1 = min(self.w, x0 + im.width), min(self.h, y0 + im.height)
-        s = np.asarray(im, np.float32)[sy:y1 - y0, sx:x1 - x0]
-        d = self.a[y0 + sy:y1, x0 + sx:x1]
-        k = s[..., 3:4] / 255 * m[y0 + sy:y1, x0 + sx:x1, None]
+        s = np.asarray(im, np.float32)[:y1 - y0, :x1 - x0]
+        d = self.a[y0:y1, x0:x1]
+        k = s[..., 3:4] / 255 * m[y0:y1, x0:x1, None]
         d[:] = d * (1 - k) + s[..., :3] * k
 
 
-def risen(m, h):
-    """The mask and the [h] pixels above it."""
-    out = m.copy()
-    n = 1
-    while n <= h:
-        k = min(n, h + 1 - n)
-        out |= shift(out, 0, -k)
-        n += k
-    return out
+class Stage(Pic):
+    """A part of the world as a picture of its own, [w] x [h] cells, its upper left corner at cell (x0, y0). Its [way] is
+    what he walks on there. Places in cells of the stage, from edge to edge."""
 
+    def __init__(self, z, x0, y0, w=33, h=15, back=CAP):
+        super().__init__(w * C, h * C)
+        self.x0, self.y0, self.cw, self.ch = x0, y0, w, h
+        self.im.paste(tuple(back) + (255,), (0, 0, self.w, self.h))
+        self.d = ImageDraw.Draw(self.im)
+        self.g = z.g[y0:y0 + h, x0:x0 + w] == FLOOR
+        self.way = up(self.g)
 
-# ------------------------------------------------------------------ the bends
-
-class Bend:
-    """A band along a curve: how far along it, and how far beside it, each pixel lies."""
-
-    def __init__(self, s, pts, x0, y0, x1, y1):
-        c = (spline(pts, 0.1) + 0.5) * C
-        self.box = e(x0), e(y0), e(x1), e(y1)
-        bx0, by0, bx1, by1 = self.box
-        yy, xx = np.mgrid[by0:by1, bx0:bx1].astype(np.float32)
-        t = np.gradient(c, axis=0)
-        t /= np.linalg.norm(t, axis=1, keepdims=True)
-        l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
-        best = np.full(xx.shape, 1e12, np.float32)
-        near = np.zeros(xx.shape, np.int32)
-        for i, (px, py) in enumerate(c):
-            d = (xx - px) ** 2 + (yy - py) ** 2
-            m = d < best
-            best[m] = d[m]
-            near[m] = i
-        dx, dy = xx - c[near, 0], yy - c[near, 1]
-        self.along = l[near] + dx * t[near, 0] + dy * t[near, 1]
-        self.beside = dx * -t[near, 1] + dy * t[near, 0]
-        self.far = np.sqrt(best)
-        self.length = l[-1]
-        self.s = s
-
-    def mask(self, width):
-        m = np.zeros((self.s.h, self.s.w), bool)
-        x0, y0, x1, y1 = self.box
-        m[y0:y1, x0:x1] = self.far <= width / 2
+    def rect(self, x0, y0, x1, y1):
+        m = np.zeros((self.h, self.w), bool)
+        m[max(0, e(y0)):max(0, e(y1)), max(0, e(x0)):max(0, e(x1))] = True
         return m
 
-    def paint(self, m, colour):
-        """[m]: a mask of the box; [colour]: one, or a picture of the box."""
-        x0, y0, x1, y1 = self.box
-        a = self.s.a[y0:y1, x0:x1]
-        colour = np.asarray(colour, np.float32)
-        a[m] = colour[m] if colour.ndim == 3 else colour
+    def _set(self, a):
+        self.im = Image.fromarray(a)
+        self.d = ImageDraw.Draw(self.im)
+
+    def fill(self, m, c, at=(0, 0)):
+        """Paints a mask: with a colour, or with a picture whose upper left corner lies at [at] (cells)."""
+        a = np.array(self.im)
+        if isinstance(c, (Pic, Image.Image)):
+            q = Image.new("RGBA", self.im.size, (0, 0, 0, 0))
+            q.paste(picture(c), (e(at[0]), e(at[1])))
+            q = np.asarray(q)
+            m = m & (q[..., 3] > 0)
+            a[m] = q[m]
+        else:
+            a[m] = tuple(c[:3]) + (255,)
+        self._set(a)
+        return self
+
+    def dim(self, m, k):
+        a = np.array(self.im).astype(np.float32)
+        a[m, :3] *= k
+        self._set(a.astype(np.uint8))
+        return self
+
+    def tint(self, m, c, k):
+        a = np.array(self.im).astype(np.float32)
+        a[m, :3] = a[m, :3] * (1 - k) + np.array(c[:3], np.float32) * k
+        self._set(a.astype(np.uint8))
+        return self
+
+    def ring(self, m, k, c=K):
+        a = np.array(self.im)
+        a[dilate(m, k) & ~m] = tuple(c[:3]) + (255,)
+        self._set(a)
+        return self
+
+    def at(self, im, x, y):
+        im = picture(im)
+        stand(self, im, e(x) + im.width / 2, e(y) + im.height)
+        return self
+
+    def feet(self, im, x, y):
+        stand(self, im, x * C, y * C)
+        return self
+
+
+def striped(w, h, c, stripe=None, skirt=None, step=24, top=None):
+    """A wall's front: stripes, a skirting board, and a moulding along its [top]."""
+    p = Pic(w, h)
+    p.d.rectangle([0, 0, w, h], fill=c)
+    if stripe:
+        for x in range(0, w, step):
+            p.d.rectangle([x, 0, x + step // 2 - 1, h], fill=stripe)
+    p.d.rectangle([0, h - 9, w, h], fill=skirt or shade(c, 0.72))
+    p.d.line([(0, h - 10), (w, h - 10)], fill=shade(c, 0.45))
+    if top:
+        p.d.rectangle([0, 0, w, 9], fill=top)
+        p.d.line([(0, 10), (w, 10)], fill=BLACK)
+    return p
+
+
+def shell(z, name, floor, far, wall, stripe=None, skirt=None, inner=34, tall=2):
+    """An empty riddle: its floor, the front of the far wall ([far]: a picture, [tall] cells high), and the fronts and tops
+    of the walls inside it."""
+    x, y, _ = zone_palace.PLACES[name]
+    s = Stage(z, x, y)
+    way = s.way
+    front = striped(W, H, wall, stripe) if not isinstance(wall, Pic) else wall
+    low = risen(way, inner) & ~way
+    s.fill(low, front)
+    s.fill(low & shift(way, 0, -8), skirt or shade(wall if not isinstance(wall, Pic) else CAP, 0.72))
+    s.fill(s.rect(0, 0, 33, tall) & ~way, far)
+    whole = way | low | s.rect(0, 0, 33, tall)
+    s.fill(way, floor)
+    s.dim(way & shift(whole & ~way, 0, 8), 0.86)
+    s.ring(whole, 2)
+    s.ring(way, 3)
+    return s
 
 
 # ----------------------------------------------------------------- the floors
@@ -170,7 +228,7 @@ def boards(w, h, c, bw=16, var=0.05, seed=5):
     return p
 
 
-def flags(w, h, c, seed=8, var=0.05, bh=48):
+def flags(w, h, c, seed=8, var=0.05, bh=48, line=0.84):
     """Slabs of different lengths, row by row."""
     p = Pic(w, h)
     rng = np.random.default_rng(seed)
@@ -179,10 +237,51 @@ def flags(w, h, c, seed=8, var=0.05, bh=48):
         while x < w:
             n = int(rng.integers(44, 100))
             p.d.rectangle([x, r * bh, x + n, r * bh + bh], fill=shade(c, 1 + var * (2 * rng.random() - 1)))
-            p.d.line([(x, r * bh), (x, r * bh + bh)], fill=shade(c, 0.84))
+            p.d.line([(x, r * bh), (x, r * bh + bh)], fill=shade(c, line))
             x += n
-        p.d.line([(0, r * bh), (w, r * bh)], fill=shade(c, 0.84))
+        p.d.line([(0, r * bh), (w, r * bh)], fill=shade(c, line))
     return p
+
+
+# ------------------------------------------------------------------ the bends
+
+class Bend:
+    """A band along a curve: how far along it, and how far beside it, each pixel lies."""
+
+    def __init__(self, s, pts, x0, y0, x1, y1):
+        c = (spline(pts, 0.1) + 0.5) * C
+        self.box = e(x0), e(y0), e(x1), e(y1)
+        bx0, by0, bx1, by1 = self.box
+        yy, xx = np.mgrid[by0:by1, bx0:bx1].astype(np.float32)
+        t = np.gradient(c, axis=0)
+        t /= np.linalg.norm(t, axis=1, keepdims=True)
+        l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
+        best = np.full(xx.shape, 1e12, np.float32)
+        near = np.zeros(xx.shape, np.int32)
+        for i, (px, py) in enumerate(c):
+            d = (xx - px) ** 2 + (yy - py) ** 2
+            m = d < best
+            best[m] = d[m]
+            near[m] = i
+        dx, dy = xx - c[near, 0], yy - c[near, 1]
+        self.along = l[near] + dx * t[near, 0] + dy * t[near, 1]
+        self.beside = dx * -t[near, 1] + dy * t[near, 0]
+        self.far = np.sqrt(best)
+        self.length = l[-1]
+        self.s = s
+
+    def mask(self, width):
+        m = np.zeros((self.s.h, self.s.w), bool)
+        x0, y0, x1, y1 = self.box
+        m[y0:y1, x0:x1] = self.far <= width / 2
+        return m
+
+    def paint(self, m, colour):
+        """[m]: a mask of the box; [colour]: one, or a picture of the box."""
+        x0, y0, x1, y1 = self.box
+        a = self.s.a[y0:y1, x0:x1]
+        colour = np.asarray(colour, np.float32)
+        a[m] = colour[m] if colour.ndim == 3 else colour
 
 
 # ------------------------------------------------------------- the music room
@@ -243,8 +342,8 @@ def music_room(s):
     im.paste(Image.new("RGB", (W, H), (236, 244, 255)), (0, 0), light)
     s.at(im.convert("RGBA"), 6, 12)
 
-    # ---- the wall at the far end; the notes are counted over its left corner,
-    #      which is therefore a dark panel with nothing on it
+    # ---- the wall at the far end: only its lowest cell is ever seen, so all that hangs or stands there is low. The notes
+    #      are counted over its left corner, which is therefore a dark panel with nothing on it
     w = Pic(W + 2 * C, 3 * C)
     w.d.rectangle([0, 0, w.w, w.h], fill=WINE)
     for x in range(12, w.w, 24):
@@ -259,9 +358,9 @@ def music_room(s):
     w.d.line([(C + 149, w.h - 13), (w.w, w.h - 13)], fill=BRASS, width=2)
     w = art.dimmed(w, 0.80, art.STALLS)
     for x in WINDOWS:                                       # the light comes from here: only they are bright
-        stand(w, art.window(64, 126, (176, 220, 250), False, (226, 208, 186)), C + x, w.h - 12)
+        stand(w, art.low_window(), C + x, w.h - 9)
         for k in (-1, 1):
-            stand(w, art.dimmed(art.curtain(30, 140, (62, 90, 176), k, (44, 62, 130)), 0.86, art.STALLS), C + x + k * 41, w.h - 6)
+            stand(w, art.dimmed(art.low_curtain(k, tie=(44, 62, 130)), 0.86, art.STALLS), C + x + k * 47, w.h - 3)
     return w
 
 
@@ -279,11 +378,11 @@ def music_props(s, w):
     def put(p, x, y=base):
         im = picture(p)
         s.paste(im, 6 * C + x, y - im.height / 2)
-    put(dark(art.throne(), 0.74), W / 2)
+    put(dark(art.low_throne(), 0.74), W / 2)
     for x in zone_palace.CANDLES:
-        put(dark(art.candelabrum(3)), x)
+        put(dark(art.candelabrum(3, 24, 6)), x)
     put(dark(art.drum(RED, 58), 0.6), 884)
-    put(dark(turned(art.lute(0.74), 58)), 962, base + 1)
+    put(dark(turned(art.lute(0.66), 78)), 958, base + 1)
 
     # ---- left: a cabinet of instruments
     p = Pic(50, 13 * C + 8)
@@ -369,26 +468,417 @@ def box_of_courtiers(s, y0, y1, seen, last, rows):
     s.a[e(y0):e(y1), e(x1) + THICK - 1:e(x1) + THICK + 1] = 0
 
 
-# ---------------------------------------------------------------- the rooms
-
-def rooms(s):
-    """Everything around the way, each room in its rectangle, walls between them."""
-    s.fill(s.rect(0, 0, OUT, 36), CAP)
-    roofs(s)
-    crowd = [None if who.startswith("*") else (who, n) for who, n in zone_palace.WAITING]
-    make = {
-        "range": art.range_room, "bedroom": art.bedroom, "dungeon": art.dungeon, "bath": art.bath, "posters": art.poster_room,
-        "smithy": art.smithy, "treasury": art.treasury, "chess": art.chess_room, "waiting": lambda w, h: art.waiting_room(w, h, crowd),
-        "maps": art.map_room, "tailor": art.tailor_room, "privy": art.privy, "cards": art.card_room, "porter": art.porter_room,
-        "court": court, "mice": mice, "desk": desk, "kitchen": lambda w, h: art.kitchen_wall(w, h),
-    }
-    for n, (x0, y0, x1, y1) in zone_palace.ROOMS.items():
-        s.at(make[n](e(x1) - e(x0), e(y1) - e(y0)), x0, y0)
-        s.ring(s.rect(x0, y0, x1, y1), 2)
 
 
-def roofs(s):
-    """What is hardly ever on the screen: tiles."""
+# -------------------------------------------------------------- the riddles
+
+def honey_cake(z):
+    """The kitchen: what boils over, who sleeps, and whose finger was in the honey."""
+    far = Pic(W, 96)
+    far.im.paste(tiles(W, 96, (238, 243, 246), (224, 233, 239), 16, (208, 219, 227)).im, (0, 0))
+    far.d = ImageDraw.Draw(far.im)
+    far.d.rectangle([0, 0, W, 7], fill=(92, 140, 160))
+    far.d.line([(0, 8), (W, 8)], fill=BLACK)
+    far.d.rectangle([0, 84, W, 96], fill=(150, 178, 188))
+    far.d.line([(0, 84), (W, 84)], fill=shade((150, 178, 188), 0.6))
+    s = shell(z, "honey_cake", tiles(W, H, (253, 253, 249), (226, 241, 235)), far, (150, 190, 196), None, (112, 150, 158))
+    # on the far wall: what the king has to say, a window, pans
+    s.at(art.board(["NOBODY EATS", "BEFORE EVENING!", "SAUL"], (160, 36, 44)), 7.35, 0.24)
+    s.feet(art.window(64, 66, (176, 220, 250), True, (226, 208, 186)), 12.7, 1.72)
+    s.d.line([(19.6 * C, 18), (28.6 * C, 18)], fill=BLACK, width=4)
+    s.d.line([(19.6 * C, 18), (28.6 * C, 18)], fill=BRASS, width=2)
+    x = 962
+    for k, c in enumerate((IRON, (200, 120, 80), IRON)):
+        s.im.alpha_composite(art.pan(k * 2 - 1, c).im, (x, 16))
+        x += 36
+    s.im.alpha_composite(art.sausages(5).im, (x - 2, 14))
+    x += 114
+    for k, c in enumerate(((200, 120, 80), IRON)):
+        s.im.alpha_composite(art.pan(1 - k * 2, c).im, (x, 16))
+        x += 36
+    s.im.alpha_composite(turned(art.food("ham"), -70), (x + 4, 12))
+    # the pantry's shelves: the honey is the lowest she can reach
+    jars = [[art.jar(c) for c in q] for q in (((214, 90, 80), (120, 170, 90), (230, 180, 90)), ((140, 110, 180), (230, 180, 90), (90, 160, 170)))]
+    f = art.food
+    s.at(art.rack(90, 507, [(jars[0], 1.05), ([art.honey_pot()], 1.95), ([f("loaf")], 1.0), (jars[1], 1.05), ([f("cheese")], 1.0), ([f("jug")], 1.05), ([art.sack()], 1.4)]), 0, 2.04)
+    s.dim(s.way & s.rect(2, 2, 2.14, 12), 0.88)
+    # drops lead away: out of the pantry, through the kitchen, and out at the door
+    way = curve((104, 268), (118, 420), (200, 500), 9)[1:] + curve((200, 500), (560, 560), (1010, 520), 13)[1:] + curve((1010, 520), (1240, 500), (1310, 660), 9)[1:]
+    s.im.alpha_composite(art.honey([(x + (k * 7) % 5 - 2, y - 6) for k, (x, y) in enumerate(way)], W, H).im)
+    s.d = ImageDraw.Draw(s.im)
+    # what stands in the middle
+    for p, x, y in ((art.stove(7 * C, 6 * C), 10, 3), (art.cheese_tower(2 * C, 3 * C), 5, 5), (art.work_bench(5 * C, 3 * C), 21, 6)):
+        m = s.rect(x, y, x + p.w / C, y + p.h / C)
+        s.dim(s.way & shift(m, 7, 7), 0.84)
+        s.at(p, x, y)
+    for x in (11.6, 15.42):
+        s.feet(art.cake_in_tin(), x, 7.36)
+    # behind the back door: the washing up
+    m = s.rect(30.27, 5.27, 33, 11.73)
+    s.fill(m, tiles(W, H, (166, 190, 194), (154, 178, 184), 24, (138, 162, 168)))
+    s.ring(m, 2)
+    s.feet(art.dishes(9), 32.1, 11.4)
+    s.feet(art.dishes(5), 31.2, 11.66)
+    return s
+
+
+def not_a_mirror(z):
+    """Jonathan's chamber. The left half is painted, the right half is its mirror image to the pixel; and then seven things
+    are changed there: the king's face, the clock, the vase, the sign at the door, the cat (that one moves: zone_palace.py),
+    and two buttons."""
+    s = shell(z, "not_a_mirror", boards(W, H, (246, 228, 194), 24, 0.03), striped(W, 96, (92, 118, 184), (100, 127, 194), (222, 168, 62)), (92, 118, 184), None, (222, 168, 62))
+    half = W // 2
+    s.fill(s.rect(3.5, 2.8, 12.5, 7.2), art.carpet(9 * C, int(4.4 * C)), (3.5, 2.8))
+    # his things stand on a step around the room
+    for r in ((0, 2, 2, 6), (0, 9, 2, 13), (0, 13, 10, 15), (13, 13, 16.5, 15)):
+        m = s.rect(*r)
+        s.fill(m, art.ledge(W, H))
+        s.ring(m | s.way, 2)
+    s.ring(s.way, 3)
+    s.feet(art.armour_tree(), 0.98, 5.86)
+    s.feet(art.small_target(), 1.0, 12.5)
+    s.feet(art.gift_chest(), 2.2, 14.92)
+    s.at(art.over_door("EXIT", 1), 6.9, 13.8)
+    s.feet(art.potplant((96, 146, 216), (104, 176, 96), 84), 15.0, 14.86)
+    s.at(art.bed(4 * C, 2 * C), 5, 9)
+    s.dim(s.way & shift(s.rect(5, 9, 9, 11), 7, 7), 0.88)
+    s.at(art.great_mirror(5 * C, 11 * C), 14, 2)
+    s.dim(s.way & shift(s.rect(14, 2, 19, 13), -7, 5), 0.88)
+    s.feet(art.mirror_crest(), 16.5, 2.12)
+    # and now the glass
+    left = s.im.crop((0, 0, half, H))
+    s.im.paste(left.transpose(Image.FLIP_LEFT_RIGHT), (half, 0))
+    s.d = ImageDraw.Draw(s.im)
+    for x, here, there in ((8.05, art.saul_portrait(), art.saul_portrait(True)), (10.2, art.wall_clock(10, 8), art.wall_clock(4, 45))):
+        y = 0.12 + (x > 9) * 0.1
+        s.at(here, x, y)
+        s.at(there, 33 - x - there.w / C, y)
+    s.feet(art.vase(), 5.3, 14.92)
+    s.feet(art.vase(False), 33 - 5.3, 14.92)
+    # (in the mirror's own writing)
+    s.at(flipped(art.over_door("NO EXIT")), 24.29, 13.8)
+    # the door over there is painted, too: the game only knows the one on this side
+    s.at(art.shut_gate(3), 19, 13)
+    return s
+
+
+def ice_cream_last(z):
+    """The feast of the new moon: the king at the long table, and David's empty chair (1 Samuel 20:25)."""
+    far = striped(W, 144, (74, 96, 160), (82, 105, 170), (222, 168, 62), top=(222, 168, 62))
+    s = shell(z, "ice_cream_last", inlaid(W, H, (238, 242, 250), (140, 166, 214), (214, 222, 236)), far, (74, 96, 160), None, (222, 168, 62), tall=3)
+    for r in ((0, 3, 2, 13), (31, 3, 33, 13), (0, 13, 33, 15)):
+        m = s.rect(*r)
+        s.fill(m, art.ledge(W, H, (118, 84, 104)))
+        s.ring(m, 2)
+    s.ring(s.way, 3)
+    for x in (8.0, 10.3):
+        s.feet(art.night_window(64, 104), x, 2.76)
+        for k in (-1, 1):
+            s.feet(art.curtain(24, 116, (176, 44, 74), k, GOLD), x + k * 0.72, 2.84)
+    s.at(art.tapestry(486, 100), 18.9, 0.42)
+    s.feet(art.candelabrum(3, 60), 29.95, 2.8)
+    # the table
+    p = art.feast(19 * C, 4 * C, (8 * C, 11 * C, 2 * C))
+    a = np.asarray(p.im)[..., 3] > 0
+    m = np.zeros((H, W), bool)
+    m[6 * C:10 * C, 7 * C:26 * C] = a
+    s.dim(s.way & shift(m, 7, 7), 0.86)
+    s.at(p, 7, 6)
+    # beside the hall: where the dishes come from
+    s.at(art.board(["SNOW", "FROM", "LEBANON"], (40, 90, 150), (226, 240, 250), (120, 160, 200), 2, 3, 4, 0, 3), 0.02, 7.1)
+    s.feet(art.palm(118), 1.0, 11.6)
+    f = art.food
+    s.at(art.rack(88, 446, [([f("cake")], 1.0), ([f("pie")], 0.9), ([f("jug")], 1.0), ([f("loaf")], 0.9), ([f("veg")], 1.0), ([f("cheese")], 0.95), ([f("fish")], 0.9)]), 31.12, 3.3)
+    s.at(art.board(["1 BIRTHRIGHT"], (150, 40, 40), k=2, pad=5), 6.9, 13.65)
+    s.at(art.board(["KEPT FOR YOU"], (90, 110, 50), k=2, pad=5), 21.9, 13.65)
+    mice(s, 10.6, 18.6)
+    return s
+
+
+def mice(s, x0, x1):
+    """The other banquet: at the same time, one floor down. Their table is a ruler."""
+    x0, x1 = e(x0), e(x1)
+    p = art.mouse_hall(x1 - x0, 84)
+    w = p.w
+    cols = ((176, 174, 186), (196, 150, 110), (226, 222, 214), (150, 148, 160))
+    n = int((w - 100) / 44)
+    for k in range(n):
+        x = 72 + k * 44
+        if k == n // 2:
+            stand(p, art.mouse_guest(cols[1], True), x, 52)
+        elif (k * 5) % 7 != 3:
+            stand(p, art.mouse_guest(cols[(k * 3) % 4]), x, 52 + k % 2)
+    p.box(48, 50, w - 49, 60, (232, 196, 120))
+    for x in range(54, w - 50, 8):
+        p.d.line([(x, 51), (x, 54 + 3 * ((x - 54) // 8 % 5 == 0))], fill=(120, 84, 50))
+    for x in range(64, w - 90, 104):
+        p.box(x, 60, x + 34, 73, (206, 90, 84)).box(x + 4, 63, x + 30, 70, (240, 220, 170))
+    for k, x in enumerate(range(94, w - 60, 88)):
+        if k % 3 == 0:
+            p.poly([(x - 14, 52), (x + 14, 52), (x + 10, 36)], (250, 210, 90)).disc(x + 3, 47, 2, (226, 178, 60))
+        elif k % 3 == 1:
+            p.disc(x, 45, 7, (206, 60, 70)).line([(x, 38), (x + 3, 34)], (70, 120, 60), 2)
+        else:
+            p.box(x - 3, 42, x + 3, 52, WHITE)
+    for x in (22, w - 22):                                  # their front doors
+        p.d.pieslice([x - 18, 34, x + 18, 110], 180, 360, fill=(48, 34, 40), outline=BLACK)
+    m = np.zeros((s.h, s.w), bool)
+    m[s.h - 86:s.h - 2, x0:x1] = True
+    s.at(p, x0 / C, (s.h - 86) / C)
+    s.ring(m, 2)
+
+
+def doormats(z):
+    """Merab's room and Michal's, one behind the other, and the servants' quarters around the back."""
+    s = shell(z, "doormats", boards(W, H, (240, 216, 178), 24, 0.04), striped(W, 96, (226, 160, 130), (232, 170, 140), (222, 168, 62)), (212, 146, 118), None, (150, 98, 58))
+    way = s.way
+    # every room has a floor and a wall of its own
+    s.fill(way & s.rect(2, 2, 33, 6), inlaid(W, H, MARBLE, (226, 200, 160), MARBLE2))
+    s.fill(way & s.rect(9, 2, 14, 6), tiles(W, H, (255, 246, 247), (251, 230, 236)))
+    s.fill(way & s.rect(15, 2, 20, 6), tiles(W, H, (248, 243, 255), (234, 225, 249)))
+    s.fill(s.rect(8.5, 0, 14.5, 2) & ~way, striped(W, 96, (244, 190, 206), (248, 200, 214), (222, 168, 62)))
+    s.fill(s.rect(14.5, 0, 20.5, 2) & ~way, striped(W, 96, (196, 170, 226), (204, 180, 232), (222, 168, 62)))
+    s.fill(s.rect(20.5, 0, 33, 2) & ~way, striped(W, 96, (122, 172, 196), (132, 182, 206), (222, 168, 62)))
+    for x in (8.5, 14.5, 20.5):
+        s.fill(s.rect(x - 0.13, 0, x + 0.13, 2), CAP)
+        s.ring(s.rect(x - 0.13, 0, x + 0.13, 2), 2)
+    s.dim(way & s.rect(2, 2, 30, 2.17), 0.86)
+    s.ring(way, 3)
+    for r in ((0, 2, 2, 15), (2, 13, 4, 15), (7, 13, 33, 15), (30, 4, 33, 13)):
+        s.fill(s.rect(*r) & ~way, art.ledge(W, H, (150, 104, 84)))
+    s.ring(way, 3)
+    s.ring(s.rect(0, 0, 33, 2) | way, 2)
+    # ---- Merab's: a dress, and a change of plan
+    s.at(art.invitation(134, 70), 8.75, 0.5)
+    s.feet(art.wedding_dress(0.54), 12.75, 1.98)
+    # ---- Michal's: a different kind of wallpaper
+    s.at(art.love_notes(), 15.1, 0.2)
+    # ---- the hall beyond: the whole family, painted while they were still talking to each other
+    s.at(art.family_portrait(), 21.6, 0.16)
+    for x in (27.6,):
+        s.feet(art.window(66, 76, (176, 220, 250), True, (226, 208, 186)), x, 1.86)
+    # (the middle one hangs in Merab's room, where it is needed: over the door the room's title would hide it)
+    for x, text, arrow in ((8.5, "COME IN", 0), (12.75, "OTHER SIDE", 1), (20.5, "OTHER SIDE", 1)):
+        q = art.over_door(text, arrow)
+        s.at(q, x - q.w / 2 / C, 0.02)
+    # the mats: only on one side of every door
+    for x in (6, 15, 21):
+        s.at(art.doormat(), x + 0.02, 2.04)
+    # ---- the servants' quarters
+    for p, x, y in ((art.cupboard(2 * C, 4 * C, "linen"), 10, 7), (art.ironing(2 * C, 4 * C), 16, 9), (art.cupboard(2 * C, 4 * C, "plates"), 22, 7)):
+        m = s.rect(x, y, x + 2, y + 4)
+        s.dim(way & shift(m, 7, 7), 0.86)
+        s.at(p, x, y)
+    s.at(art.servants_bells(), 12.5, 6.3)
+    s.at(art.rack(86, 500, [([art.shoes("boots")], 1), ([art.shoes("gold")], 1), ([art.shoes("bunny")], 1), ([art.shoes("sandals")], 1), ([art.shoes("boots", (70, 60, 70))], 1),
+                            ([art.shoes("gath", (150, 110, 70))], 1.1), ([art.shoes("sandals")], 1)]), 0.06, 2.2)
+    s.feet(art.broom(), 2.7, 14.94)
+    s.feet(art.basket(), 8.2, 14.9)
+    s.feet(art.basket((176, 126, 84)), 10.1, 14.9)
+    s.at(art.washing_line(330), 11.9, 13.12)
+    s.feet(art.basket(), 20.2, 14.9)
+    s.feet(art.broom(), 21.8, 14.94)
+    # (the yard's view begins with column 32: nothing is to be cut in half there)
+    s.feet(art.sack(), 30.72, 6.9)
+    s.feet(art.sack((206, 180, 140)), 31.45, 7.1)
+    s.feet(art.basket((206, 160, 104), False), 31.05, 8.7)
+    return s
+
+
+def stonework(w, h, c, bw=64, bh=32, var=0.05, line=0.8, seed=11):
+    """A wall of cut stones."""
+    p = Pic(w, h)
+    rng = np.random.default_rng(seed)
+    for r in range(h // bh + 1):
+        for q in range(-1, w // bw + 1):
+            x = q * bw + (bw // 2 if r % 2 else 0)
+            p.d.rectangle([x, r * bh, x + bw - 1, r * bh + bh - 1], fill=shade(c, 1 + var * (2 * rng.random() - 1)), outline=shade(c, line))
+    return p
+
+
+def after_you(z):
+    """The armoury: whose armour is too big for whom, and who does whatever David does."""
+    stones = stonework(W, H, (140, 148, 170))
+    s = shell(z, "after_you", flags(W, H, (228, 233, 243), line=0.91), stones, stones, None, (96, 102, 122), tall=0)
+    way = s.way
+    m = s.rect(0, 0, 33, 7) & ~way                          # all this is the far wall of the hall
+    s.fill(m, stones)
+    s.fill(m & shift(way, 0, -9), (96, 102, 122))
+    for r in ((0, 7, 2, 15), (31, 7, 33, 15), (0, 13, 33, 15)):
+        s.fill(s.rect(*r), art.ledge(W, H, (124, 98, 92)))
+    q = art.emblem(90)                      # (well away from the shaft: nobody is to think that he has to stand on it)
+    s.at(q, 6.9 - q.w / 2 / C, 10.95 - q.h / 2 / C)
+    s.dim(way & shift(m, 0, 8), 0.88)
+    s.ring(way | m, 2)
+    s.ring(way, 3)
+    # the king's own, and where somebody tried it on
+    s.feet(art.giant_armour(), 4.6, 6.86)
+    s.feet(art.board(["DAVID:", "TOO BIG"], (150, 40, 40), k=2, post=34), 1.75, 6.84)
+    art.footprints(s, [(404, 356), (372, 366), (340, 370), (308, 368), (276, 360), (250, 346)])
+    art.footprints(s, [(226, 372), (244, 398), (276, 412), (310, 416), (344, 414), (378, 408), (410, 396), (436, 380)])
+    # between the two lanes, and on
+    s.feet(art.shield((190, 50, 60), "crown"), 11, 5.9)
+    s.feet(art.suit((206, 158, 66), BLUE), 16.1, 6.86)
+    for x, c, q, v in ((18.0, STEEL, RED, "slit"), (19.9, (150, 160, 180), GREEN, "open"), (21.6, STEEL, PURPLE, "slit")):
+        s.feet(art.suit(c, q, 1.0, v), x, 6.86)
+    s.at(art.board(["WHATEVER YOU SAY", "I WILL DO FOR YOU"], (40, 70, 150), k=2, pad=5), 17.75, 1.76)
+    # behind the wall: where all the spears come from
+    p = art.small_smithy(490, 296)
+    s.at(p, 22.75, 0.2)
+    m = s.rect(22.75, 0.2, 22.75 + 490 / C, 0.2 + 296 / C)
+    s.fill(dilate(m, THICK) & ~m & ~way, CAP)
+    s.ring(dilate(m, THICK) | way, 2)
+    s.ring(m, 2)
+    # the bench, and what leans along the walls
+    s.dim(way & shift(s.rect(19, 9, 25, 11), 7, 7), 0.86)
+    s.at(art.helmets(6 * C, 2 * C), 19, 9)
+    for n, x in zip(art.TRIBES, (2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 17.2, 19.2, 21.2, 23.2, 25.2, 27.2)):
+        s.feet(art.tribe(n), x, 14.86)
+    s.feet(art.helmet_upturned(), 14.6, 14.86)
+    s.feet(art.barrel_of_spears(6), 1.0, 9.6)
+    s.feet(art.barrel_of_spears(8), 1.0, 12.4)
+    s.feet(art.barrel_of_spears(7), 32.0, 9.6)
+    s.feet(art.barrel_of_spears(5), 32.0, 12.4)
+    return s
+
+
+def samsons_mill(z):
+    """The prison: the mill where Samson ground (Judges 16:21), and in the cells above it who else was forgotten."""
+    dark = stonework(W, H, (110, 118, 148), 48, 24, 0.05, 0.84)
+    s = shell(z, "samsons_mill", flags(W, H, (216, 218, 230), line=0.88), dark, dark, None, (78, 86, 112), tall=0)
+    way = s.way
+    m = s.rect(0, 0, 33, 6) & ~way
+    s.fill(m, dark)
+    s.fill(m & shift(way, 0, -8), (78, 86, 112))
+    s.fill(way & s.rect(12, 1, 31, 4), flags(W, H, (236, 230, 216), line=0.86, seed=4))
+    s.fill(way & s.rect(12, 5, 33, 13), boards(W, H, (228, 210, 180), 24, 0.04))
+    s.dim(way & shift(m, 0, 8), 0.86)
+    for r in ((0, 6, 2, 11), (0, 13, 33, 15), (31, 2, 33, 7), (31, 10, 33, 13), (30, 2, 31, 6)):
+        s.fill(s.rect(*r) & ~way, art.ledge(W, H, (104, 92, 104)))
+    s.ring(way | m, 2)
+    s.ring(way, 3)
+    # who was here
+    art.write(s, 122, 98, "SAMSON WAS HERE", (232, 234, 244), 4, rng=3, edge=(60, 64, 88))
+    art.tally(s, 126, 156, 20, (214, 220, 236), 5, 9, 1.0)
+    # the cells over the gallery: Pharaoh's baker, and his cupbearer; the king's old band; and who has to listen to them
+    y, h = art.CELL_TOP / C, art.CELL_H / C
+    for k, (x, w) in enumerate(art.CELLS):
+        c = s.rect(x / C, y, (x + w) / C, y + h)
+        s.fill(c, (54, 58, 84))
+        s.fill(c & s.rect(0, 1.5, 33, 2), (84, 88, 116))
+        s.ring(c, 2)
+        if k == 0:
+            s.at(art.baker().im.crop((0, 0, 120, art.CELL_H)), (x + w / 2 - 60) / C, y)
+        s.at(art.bars(w, art.CELL_H), x / C, y)
+    s.at(art.board(["WRONG PALACE"], (150, 40, 40), k=2, pad=4, edge=3), 16.0, 4.18)
+    # pillars on the gallery's edge
+    for x in (17, 22, 27):
+        s.at(art.pillar(62), x, 2.72)
+    # what hangs on the guards' wall: David, David, and David
+    kinds = ("good", "sheep", "tash", "top", "upside", "monster", "scribble")
+    for k, n in enumerate(kinds):
+        s.at(turned(art.poster(n), ((k * 37) % 7) - 3), 19.9 + k * 1.24, 4.34 + (k % 2) * 0.04)
+    # the mill, and what they took from him
+    s.dim(way & shift(s.rect(4, 8, 8, 11), 7, 7), 0.84)
+    s.at(art.mill_base(4 * C, 3 * C), 4, 8)
+    s.feet(art.hair_heap(), 1.0, 8.4)
+    s.feet(art.sack(), 0.6, 10.8)
+    s.feet(art.sack((206, 180, 140)), 1.45, 10.7)
+    # the guards
+    s.dim(way & shift(s.rect(17, 10, 22, 12), 7, 7), 0.84)
+    s.at(art.dice_players(5 * C, 2 * C), 17, 10)
+    # keys, a bucket, chains
+    for k in range(3):
+        x, y = 31.35 * C + k * 26, 3.2 * C
+        s.d.line([(x, y - 14), (x, y)], fill=BLACK, width=3)
+        s.d.ellipse([x - 9, y, x + 9, y + 18], outline=BLACK, width=6)
+        s.d.ellipse([x - 8, y + 1, x + 8, y + 17], outline=BRASS, width=4)
+        for j in range(3):
+            s.d.line([(x - 5 + 5 * j, y + 16), (x - 9 + 9 * j, y + 40)], fill=BLACK, width=5)
+            s.d.line([(x - 5 + 5 * j, y + 16), (x - 9 + 9 * j, y + 39)], fill=BRASS, width=3)
+    s.feet(art.crate(80, 54), 3.4, 14.86)
+    s.feet(art.barrel_table(), 6.6, 14.9)
+    s.feet(art.crate(64, 46, (176, 126, 74)), 9.4, 14.86)
+    for k in range(9):                      # crumbs (zone_palace.py puts somebody there who picks them up)
+        x, y = 14.6 * C + 11 * k, 14.55 * C + (k * 7) % 13
+        s.d.ellipse([x, y, x + 5, y + 4], fill=(236, 206, 130))
+    return s
+
+
+def he_is_sick(z):
+    """Michal's bedroom at night (1 Samuel 19:11-17): the bed, the curtain on its cord, an eye in the keyhole, the window."""
+    paper = art.starry(W, H)
+    s = shell(z, "he_is_sick", tiles(W, H, (224, 218, 246), (212, 205, 240)), paper, paper, None, (60, 54, 106), tall=0)
+    way = s.way
+    m = s.rect(0, 0, 33, 6) & ~way
+    s.fill(m, paper)
+    s.fill(m & shift(way, 0, -8), (60, 54, 106))
+    s.fill(m & shift(way, 0, -8) & s.rect(5, 0, 33, 6), (222, 168, 62))
+    s.fill(way & s.rect(8, 3, 27, 4), boards(W, H, (232, 214, 188), 16, 0.04))
+    # moonlight falls through the windows, a long way
+    q = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(q)
+    for x in (430, 1040):
+        for k in (0, 1):
+            d.polygon([(x + k * 62, 300), (x + 50 + k * 62, 300), (x + 150 + k * 62, 560), (x + 100 + k * 62, 560)], fill=255)
+    s.tint(way & (np.asarray(q) > 0) & s.rect(2, 6, 31, 12), (250, 248, 255), 0.45)
+    s.dim(way & shift(m, 0, 8), 0.86)
+    for r in ((0, 6, 2, 12.27), (31, 6, 33, 12.27)):
+        s.fill(s.rect(*r), art.ledge(W, H, (110, 84, 132)))
+    s.ring(way | m, 2)
+    # ---- the night outside, and his picture over her bed
+    for x in (7.3, 13.0, 19.4, 24.4):
+        s.feet(art.night_window(62, 100), x, 2.72)
+        for k in (-1, 1):
+            s.feet(art.curtain(24, 110, (150, 110, 200), k, GOLD), x + k * 0.72, 2.8)
+    s.at(art.dear_david(), 9.45, 0.72)
+    # ---- the bed
+    s.at(art.bed_from_above(258, 116), 6.95, 2.3)
+    s.fill(way & s.rect(8, 3, 12, 4), (252, 250, 244))
+    s.fill(way & s.rect(9.2, 3, 12, 4), art.quilt(150, 48), (9.2, 3))
+    s.d.line([(9.2 * C, 3 * C), (9.2 * C, 4 * C)], fill=BLACK)
+    for y in (2, 4):                        # its curtain hangs between a gate's two posts; it comes from the game
+        q = art.curtain_post()
+        s.at(q, 12.5 - q.width / 2 / C, y + 0.5 - q.height / 2 / C)
+    # ---- who is offended; who is sent to look
+    s.feet(art.teraphim(), 6.2, 5.86)
+    s.feet(art.guarded_door(), 16.5, 6)
+    s.feet(art.where_is_he(), 19.0, 5.1)
+    m = s.rect(20.7, 4.2, 26, 6)
+    s.fill(m, stonework(W, H, (122, 118, 150), 48, 24))
+    s.fill(m & s.rect(0, 5.5, 33, 6), (96, 92, 124))
+    s.ring(m, 2)
+    # ---- the table with the medicines; her things along the walls
+    s.dim(way & shift(s.rect(20, 8, 25, 10), 7, 7), 0.86)
+    s.at(art.medicines(5 * C, 2 * C), 20, 8)
+    s.at(art.rack(88, 288, [([art.teddy()], 1.5), ([art.shoes("bunny")], 1.0), ([art.jar((240, 150, 180)), art.jar((150, 190, 240)), art.jar((190, 230, 170))], 0.9)]), 0.06, 6.1)
+    s.feet(art.palm(130), 32.0, 9.2)
+    s.feet(art.basket((176, 140, 190)), 32.0, 11.7)
+    s.ring(way, 3)
+    # ---- below: the palace from outside, and the way down
+    m = s.rect(0, 12.27, 33, 15)
+    out = way & m
+    s.fill(m, art.facade(W, H))
+    s.fill(s.rect(0, 12, 33, 12.27) & ~way, CAP)
+    s.ring(s.rect(0, 12, 33, 12.27), 2)
+    s.dim(s.rect(0, 12.27, 33, 12.44) & ~way, 0.8)
+    for x, on, who in ((2.0, True, None), (4.6, False, None), (7.2, True, "crown"), (9.8, False, None), (18.4, True, None), (21.0, True, "man"), (23.6, False, None), (26.2, True, None), (28.8, False, None), (31.2, True, None)):
+        s.feet(art.lit_window(54, 74, on, who), x, 14.3)
+    for x, k in ((3.3, 1), (11.3, 2), (17.2, 3), (24.9, 4), (30.0, 5)):
+        s.at(art.ivy(58, 88, k, 34), x - 0.6, 12.32)
+    s.fill(out | way & s.rect(13, 12, 16, 15), art.sheets(3 * C, 4 * C, 4), (13, 11.9))
+    s.ring(way, 3)
+    return s
+
+
+STAGES = dict(honey_cake=honey_cake, not_a_mirror=not_a_mirror, ice_cream_last=ice_cream_last, doormats=doormats, after_you=after_you,
+              samsons_mill=samsons_mill, he_is_sick=he_is_sick)
+
+
+# ------------------------------------------------------- the ways between them
+
+def roofs(s, *areas):
+    """What is not to be seen from anywhere: tiles."""
     a = (196, 104, 80)
     t = Pic(48, 48)
     t.d.rectangle([0, 0, 48, 48], fill=a)
@@ -396,109 +886,50 @@ def roofs(s):
         for x in range(-24 + (y // 24) * 12, 48, 24):
             t.d.chord([x, y - 14, x + 24, y + 22], 0, 180, fill=a, outline=shade(a, 0.72))
     im = np.asarray(t.im.convert("RGB"), np.float32)
-    big = np.tile(im, (36, OUT, 1))
-    for r in ((0, 0, 30.7, 9), (0, 9, 5, 36), (5, 26.6, 64.7, 36), (97.6, 0, 112.2, 9.05)):
-        m = s.rect(*r)
-        s.a[:, :OUT * C][m[:, :OUT * C]] = big[m[:, :OUT * C]]
-        s.ring(m, 2)
-
-
-def court(w, h):
-    """Under the open sky, inside the walls."""
-    f = Pic(w, h)
-    f.d.rectangle([0, 0, w, h], fill=(112, 166, 104))
-    rng = np.random.default_rng(5)
-    for _ in range(26):                      # darker patches, tufts, daisies
-        x, y, r = int(rng.integers(0, w)), int(rng.integers(0, h)), int(rng.integers(26, 60))
-        f.d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=(102, 154, 96))
-    for _ in range(170):
-        x, y = int(rng.integers(6, w - 6)), int(rng.integers(8, h))
-        for d in (-3, 0, 3):
-            f.d.line([(x + d, y), (x + d * 1.6, y - 6 + abs(d) // 2)], fill=(74, 124, 74), width=1)
-    for _ in range(46):
-        x, y = int(rng.integers(6, w - 6)), int(rng.integers(8, h - 6))
-        f.disc(x, y, 3, WHITE, None).disc(x, y, 1, GOLD, None)
-    for x, y in ((880, 420), (930, 404), (984, 410), (1036, 398)):       # stepping stones to the well
-        f.oval(x - 20, y - 11, x + 20, y + 11, (196, 190, 178))
-    stand(f, art.stable(212, 128), 118, 418)
-    for x, y in ((44, 470), (72, 482), (58, 456)):          # hay
-        f.poly([(x - 26, y), (x - 18, y - 22), (x + 4, y - 28), (x + 22, y - 18), (x + 26, y)], STRAW)
-        for k in (-12, 0, 11):
-            f.line([(x + k, y - 3), (x + k + 4, y - 17)], (190, 156, 76), 2)
-    stand(f, art.fig_tree(), 990, 196)
-    stand(f, art.well(), 1080, 372)
-    for x, y in ((890, 60), (1120, 90), (846, 512), (1112, 500)):
-        stand(f, art.potplant((196, 104, 76), (110, 164, 84), 60), x, y)
-    return f
-
-
-def mice(w, h):
-    """The other banquet: at the same time, one floor down."""
-    p = art.mouse_hall(w, h)
-    x0, x1 = 150, w - 170
-    for x in range(int(x0) + 30, int(x1), 150):             # candle ends
-        p.d.ellipse([x + 62, 4, x + 88, 30], fill=(140, 100, 90))
-    cols = ((176, 174, 186), (196, 150, 110), (226, 222, 214), (150, 148, 160))
-    n = int((x1 - x0) / 46)
-    for k in range(n):
-        x = x0 + 26 + k * 46
-        if abs(k - n // 2) == 0:
-            stand(p, art.mouse_guest(cols[1], True), x, 50)
-        elif (k * 5) % 7 != 3:
-            stand(p, art.mouse_guest(cols[(k * 3) % 4]), x, 50 + k % 2)
-    p.box(x0, 48, x1, 58, (232, 196, 120))                  # a ruler
-    for x in range(int(x0) + 6, int(x1), 8):
-        p.d.line([(x, 49), (x, 52 + 3 * ((x - x0) // 8 % 5 == 0))], fill=(120, 84, 50))
-    for x in range(int(x0) + 14, int(x1), 118):
-        p.box(x, 58, x + 34, 71, (206, 90, 84)).box(x + 4, 61, x + 30, 68, (240, 220, 170))      # match boxes
-    for k, x in enumerate(range(int(x0) + 60, int(x1) - 20, 92)):
-        if k % 3 == 0:
-            p.poly([(x - 14, 50), (x + 14, 50), (x + 10, 34)], (250, 210, 90)).disc(x + 3, 45, 2, (226, 178, 60))
-        elif k % 3 == 1:
-            p.disc(x, 43, 7, (206, 60, 70)).line([(x, 36), (x + 3, 32)], (70, 120, 60), 2)
-        else:
-            p.box(x - 3, 40, x + 3, 50, WHITE)
-    for x in (60, w - 80):                                  # their front doors
-        p.d.pieslice([x - 24, 26, x + 24, 116], 180, 360, fill=(48, 34, 40), outline=BLACK)
-    return p
-
-
-def desk(w, h):
-    """Where the librarian sits, between two doors."""
-    p = art.shelf_wall(w, h)
-    p.box(0, h - 14, w, h, (176, 118, 68))
-    return p
-
-
-# ------------------------------------------------------------------ the way
-
-def the_way(s, z):
-    """The floors, as exact shapes: the way with the furniture on it filled in."""
-    m = s.rect(6, 12, 27, 25) | s.rect(27, 17, 38, 20)
-    s.stairs = Bend(s, zone_palace.STAIRS, 33, 3, 50, 22)
-    s.terrace = Bend(s, zone_palace.TERRACE, 88, 22, 107, 35)
-    wide = zone_palace.WIDE * C
-    m |= s.stairs.mask(wide) & s.rect(34, 0, 47.2, 36)
-    m |= s.rect(47, 5, 58, 8) | s.rect(58, 3, 76, 13) | s.rect(76, 5, 77, 8) | s.rect(77, 4, 81, 9)
-    m |= s.rect(72, 13, 75, 25) | s.rect(75, 16, 78, 19) | s.rect(78, 13, 89, 22)
-    m |= s.rect(66, 25, 88, 34) | s.rect(88, 25, 91.4, 28)
-    m |= s.terrace.mask(wide) & (s.rect(88.9, 25, 96, 36) | s.rect(96, 19, 120, 36)) & ~s.rect(88, 28, 89.2, 36)
-    cx, cy, r = zone_palace.HALL
-    xx, yy = s.grid()
-    m |= (xx - (cx + 0.5) * C) ** 2 + (yy - (cy + 0.5) * C) ** 2 <= (r * C) ** 2
-    m |= s.rect(102, 16, OUT, 19)
-    return m
+    for x0, y0, x1, y1 in areas or [(0, 0, s.z.w, s.z.h)]:
+        s.a[e(y0):e(y1), e(x0):e(x1)] = np.tile(im, (int(y1 - y0), int(x1 - x0), 1))
 
 
 def check_way(s, z, way):
     """Every cell of the way must be painted as way, and no other."""
-    c = way[C // 2::C, C // 2::C].copy()
-    for x0, y0, x1, y1 in zone_palace.ISLES:
-        c[y0:y1 + 1, x0:x1 + 1] = False
-    g = z.g == 1
-    c[:, OUT:] = g[:, OUT:]
+    c = way[C // 2::C, C // 2::C]
+    g = z.g == FLOOR
+    n = 0
     for y, x in zip(*np.nonzero(c != g)):
-        print("painted" if c[y, x] else "NOT PAINTED", x, y)
+        n += 1
+        if n < 20:
+            print("painted" if c[y, x] else "NOT PAINTED", x, y)
+
+
+def the_way(s, z):
+    """What he walks on, as exact shapes."""
+    m = up(z.g == FLOOR)
+    s.stairs = Bend(s, zone_palace.STAIRS, 28, 15, 66, 26)
+    s.garden = Bend(s, zone_palace.OUT, 214, 14, 240, 28)
+    s.loop = Bend(s, zone_palace.LOOP, 214, 18, 240, 31)
+    wide = zone_palace.WIDE * C
+    # the two bends have edges of their own instead of the cells'
+    a = s.rect(33.6, 16, 64, 25)
+    b = s.stairs.mask(wide) & ~s.rect(35, 0, 100, 19) & ~s.rect(28, 20, 33, 30)
+    m = (m & ~a) | (a & (b | s.rect(33, 17, 34.6, 20) | s.rect(61, 16, 64, 20.4)))
+    a = s.rect(217, 20, 240, 30)
+    b = s.garden.mask(zone_palace.WIDE_OUT * C) | s.loop.mask(zone_palace.WIDE_LOOP * C)
+    # its lower edge runs out into the next world's, which lies at row 20
+    x, y = (spline([(236, 23.2), (237, 22.3), (238, 21.3), (238.5, 20.8), (239, 20.4), (239.5, 20.13), (240, 20), (242, 20)], 0.05) * C).T
+    xx, yy = s.grid()
+    b &= yy < np.interp(xx[0], x, y, left=1e9)[None, :]
+    q = (slice(e(20), e(30)), slice(e(214), e(240)))        # no sharp corner where the loop leaves it
+    b[q] = blur(b[q], 16) > 0.5
+    # and the upper one lies along the foot of the house
+    return (m & ~a) | (a & (b | s.rect(217, 19, 220, 21.4) | s.rect(217, 19, 236, 21)))
+
+
+def neighbour(s, name, make):
+    """A room beside the way, with a line around it."""
+    x, y, w, h = zone_palace.BESIDE[name]
+    p = make(e(w), e(h))
+    s.at(p, x, y)
+    s.ring(s.rect(x, y, x + p.w / C, y + p.h / C), 2)
 
 
 def carpet(b, lo, hi, half=46):
@@ -511,259 +942,315 @@ def carpet(b, lo, hi, half=46):
     b.paint(m & (k < half - 4), (206, 52, 60))
 
 
-def floors(s, way):
-    s.fill(way, MARBLE)
-    s.through(way & s.rect(27, 16, 58, 20), inlaid(31 * C, 4 * C, MARBLE, (226, 200, 160), MARBLE2), 27, 16)
-
-    # the gallery's runner goes on up the stairs
+def great_stairs(s, way):
+    """From the music room down to the kitchen: the gallery, the stairs with their red runner, the lower passage."""
+    s.fill(s.rect(32.9, 19, 68, 31), CAP)
+    neighbour(s, "range", art.range_room)
+    neighbour(s, "posters", art.poster_room)
+    neighbour(s, "bath", art.bath)
+    m = way & s.rect(28, 16, 65, 25)
+    # the front of the wall between the kitchen above and the passage below, three cells high
+    front = s.rect(35, 16.27, 61, 23) & ~m
+    k = m.argmax(0)
+    yy = s.grid()[1]
+    front &= yy < np.where(m.any(0), k, 0)[None, :]
+    low = m.copy()
+    low |= front
+    whole = low | risen(m & s.rect(28, 0, 35, 25), FACE)
+    s.fill(dilate(whole, THICK) & ~whole & s.rect(28, 15, 66, 25) & ~s.rect(28, 0, 32.9, 16.2) & ~s.rect(28, 20.3, 32.9, 36) & ~s.rect(61, 0, 66, 19) & ~way, CAP)
+    s.ring(dilate(whole, THICK) & s.rect(33, 19, 66, 25) & ~s.rect(61, 0, 66, 19), 2)
+    face = whole & ~m
+    s.fill(face, (92, 118, 184))
+    xx = s.grid()[0]
+    s.fill(face & (xx % 24 < 12), (100, 127, 194))
+    s.fill(face & shift(m, 0, -9), (222, 168, 62))
+    s.fill(face & shift(m, 0, -10) & ~shift(m, 0, -9), shade((92, 118, 184), 0.45))
+    # ---- the floor: marble, and the stairs between the gallery and the passage
+    s.a[m] = np.asarray(MARBLE, np.float32)
+    im = np.asarray(inlaid(e(38), e(11), MARBLE, (226, 200, 160), MARBLE2).im.convert("RGB"), np.float32)
+    w = (slice(e(15), e(15) + im.shape[0]), slice(e(28), e(28) + im.shape[1]))
+    s.a[w][m[w]] = im[m[w]]
     b = s.stairs
     x0, y0, x1, y1 = b.box
-    on = way[y0:y1, x0:x1]
-    lo, hi, n = 40, b.length - 96, 27
+    on = m[y0:y1, x0:x1]
+    lo, hi, n = 300, 700, 25
     st = ((b.along - lo) // n).astype(int)
     f = (b.along - lo) % n
     steps = on & (b.along > lo) & (b.along < hi)
-    col = np.where((st % 2 == 0)[..., None], np.array(MARBLE, np.float32), np.array((236, 224, 200), np.float32))
-    b.paint(steps, col)
-    y = 18.5 * C
-    for h, c in ((52, K), (50, GOLD), (44, (150, 30, 48)), (42, (206, 52, 60))):
-        s.a[int(y - h):int(y + h), 28 * C + 4:e(34.5) + 2] = c
-    carpet(b, -6, b.length - 14)
-    b.paint(steps & (f > n - 7), b.s.a[y0:y1, x0:x1] * 0.86)
+    b.paint(steps, np.where((st % 2 == 0)[..., None], np.array(MARBLE, np.float32), np.array((236, 224, 200), np.float32)))
+    carpet(b, 96, hi + 92)
+    b.paint(on & (b.along < 97) & (b.along > 93) & (np.abs(b.beside) < 50), K)
+    b.paint(steps & (f > n - 7), s.a[y0:y1, x0:x1] * 0.86)
     b.paint(steps & (f < 2.2), (70, 40, 44))
-    # its end, with a fringe
-    ex = e(49.5) - 14
-    for yy in range(int(6.5 * C) - 48, int(6.5 * C) + 48, 8):
-        s.a[yy:yy + 3, ex:ex + 12] = GOLD
-
-    s.through(way & s.rect(48.6, 5, 58, 8), inlaid(10 * C, 3 * C, MARBLE, (226, 200, 160), MARBLE2), 48, 5)
-    s.through(way & (s.rect(58, 3, 76, 13) | s.rect(76, 4, 81, 9)), tiles(23 * C, 10 * C, (252, 252, 248), (210, 234, 226)), 58, 3)
-    s.through(way & s.rect(72, 13, 75, 25), inlaid(3 * C, 12 * C, MARBLE, (150, 180, 214), MARBLE2), 72, 13)
-    s.through(way & (s.rect(75, 16, 78, 19) | s.rect(78, 13, 89, 22)), boards(14 * C, 9 * C, (238, 208, 156)), 75, 13)
-    s.through(way & s.rect(66, 25, 89, 34), inlaid(23 * C, 9 * C, (238, 242, 250), (140, 166, 214), (214, 222, 236)), 66, 25)
-    s.through(way & s.rect(89, 24, 106, 34), flags(17 * C, 10 * C, (246, 228, 190)), 89, 24)
-
-    # the round hall: a sun
-    cx, cy, r = zone_palace.HALL
-    R = int((r + 0.2) * C)
-    p = Pic(2 * R + 1, 2 * R + 1)
-    p.d.ellipse([0, 0, 2 * R, 2 * R], fill=(250, 240, 220))
-    for q, c in ((R - 14, (226, 170, 110)), (R - 24, (250, 240, 220)), (R - 30, (150, 186, 214)), (R - 36, (250, 240, 220))):
-        p.d.ellipse([R - q, R - q, R + q, R + q], fill=c)
-    for k, (rr, ri, c) in enumerate(((R - 44, 150, (240, 214, 160)), (R - 86, 140, (246, 226, 180)))):
-        p.d.polygon([(R + (rr if i % 2 == 0 else ri) * math.sin(math.pi * (i + k) / 12), R - (rr if i % 2 == 0 else ri) * math.cos(math.pi * (i + k) / 12)) for i in range(24)], fill=c)
-    s.through(way & s.rect(94, 9, 109.6, 23.4), p, cx + 0.5 - R / C, cy + 0.5 - R / C)
-    s.through(way & s.rect(109.2, 16, OUT, 19), flags(5 * C, 3 * C, (238, 224, 196), 3), 109, 16)
-
-
-def isles(s, way):
-    """Furniture on the way: solid things with a shadow, no floor around their feet."""
-    def lay(p, k, dy=7):
-        x0, y0, x1, y1 = zone_palace.ISLES[k]
-        if dy:
-            s.a[e(y0) + dy:e(y1 + 1) + dy, e(x0) + 4:e(x1 + 1) + 6] *= 0.80
-        s.at(p, x0, y0)
-        return x0, y0
-    # two plinths the guards sleep on
-    for k in (0, 1):
-        q = Pic(3 * C, C)
-        q.box(0, 0, 3 * C - 1, C - 1, (186, 150, 140)).box(0, 0, 3 * C - 1, C - 10, (214, 180, 166))
-        q.d.rectangle([5, 5, 3 * C - 6, C - 15], outline=(186, 150, 140))
-        lay(q, k)
-    lay(art.work_table(5 * C, 4 * C), 2)
-    lay(art.bread_oven(3 * C, 3 * C), 3, 0)
-    lay(art.reading_table(4 * C, C, "worm"), 4)
-    lay(art.reading_table(4 * C, C, "sleep"), 5)
-    lay(art.king_table(11 * C, 3 * C, zone_palace.GUESTS), 6)
-    lay(art.carousel_floor(4 * C, 3 * C), 7)
-    for x, y in ((108.52, 15.9), (108.34, 20.72)):          # two palms beside the great door
-        s.shadow(x - 0.5, y - 0.56, 0.42, 0.15, 0.22)
-        s.feet(art.palm(), x, y)
-
-
-def faces(s, way, face):
-    """The walls' fronts above the way, and what hangs on them."""
-    def fill(r, wall, stripe=None, skirting=None):
-        m = face & s.rect(*r)
-        s.fill(m, wall)
-        if stripe:
-            xx = s.grid()[0]
-            s.fill(m & (xx % 24 < 12), stripe)
-        low = m & shift(way, 0, -7)
-        s.fill(low, skirting or shade(wall, 0.72))
-    top = np.where(way.any(0), way.argmax(0), 0)
-
-    # the gallery and the stairs: royal blue, and him, him, him
-    fill((27, 0, 57.8, 20), (92, 118, 184), (100, 127, 194), (222, 168, 62))
+    end = on & (b.along > hi + 92) & (b.along < hi + 104) & (np.abs(b.beside) < 46)       # its end, with a fringe
+    b.paint(end & ((b.beside % 8) < 4), GOLD)
+    s.drop(face, m, 0, 8, 0.16)
+    s.ring(m, 3)
+    # honey: somebody has gone this way with sticky fingers
+    x0, y0 = 54, 15
+    s.paste(art.honey([((x - x0) * C, (y - y0) * C) for x, y in ((62.05, 17.3), (62.2, 18.2), (61.9, 19.2), (61.1, 20.0), (60.1, 20.55), (59.0, 20.85), (57.9, 21.4), (56.4, 21.75), (55.2, 21.6))], 10 * C, 9 * C, 5), e(x0 + 5), e(y0 + 4.5))
+    # ---- what hangs there
     for k, n in enumerate(("baby", "boy", "king", "spear", "horse", "back")):
         s.paste(art.portrait(n), e(28.56) + k * 45, e(17) - 28)
-    for x in (35.3, 38.6, 43.9, 48.6, 54.6):
-        y = top[e(x)] if x < 47 else e(5)
-        s.paste(art.wall_torch(), e(x), y - 26)
-        s.torches = getattr(s, "torches", []) + [(x, round(y / C, 2))]
-    # the kitchen's far side is a room of its own; the pantry's shelves
-    fill((75.8, 3, 77, 6), (176, 118, 68), None, (120, 78, 46))              # a beam over the pantry's door
-    s.through(face & s.rect(76.9, 2.9, 81, 4), art.dimmed(art.pantry_wall(4 * C + 4, FACE), 0.8, (60, 50, 60)), 77 - 2 / C, 4 - FACE / C)
-    # books
-    s.through(face & s.rect(75, 14.9, 78, 16), art.dimmed(art.shelf_wall(3 * C, FACE), 0.76, (56, 40, 50)), 75, 16 - FACE / C)
-    s.through(face & s.rect(77.9, 11.9, 89, 13), art.dimmed(art.shelf_wall(11 * C + 4, FACE), 0.76, (56, 40, 50)), 78 - 2 / C, 13 - FACE / C)
-    # the hall
-    fill((66, 23, 72, 25), (74, 96, 160), (82, 105, 170), (222, 168, 62))
-    m = face & s.rect(88.9, 23, 101, 32)
-    s.fill(m, s.bricks((176, 178, 196), 32, 16, 0.84, 0.04))
-    s.fill(m & shift(way, 0, -5), (140, 142, 164))
-    rng = np.random.default_rng(6)
-    for x in (90.2, 92.6, 95.2, 97.4, 99.6):                # ivy
-        y = top_from(way, e(x), e(24))
-        q = Pic(56, 54)
-        for _ in range(30):
-            u = 28 + (rng.random() - 0.5) * 46
-            v = rng.random() * (46 - abs(u - 28) * 1.3)
-            q.disc(u, max(4, v), 4, ((84, 146, 84), (104, 168, 96), (70, 128, 76))[int(rng.integers(0, 3))], (50, 92, 58))
-        s.through(m, q, x - 28 / C, y / C - FACE / C - 2 / C)
-    # the round hall: pillars and banners
-    fill((94, 9, 114, 24), (226, 160, 130), (232, 170, 140), (222, 168, 62))
-    for k in range(7):
-        x = 97.6 + k * 1.8
-        y = top[e(x)]
-        s.a[y - FACE:y, e(x) - 8:e(x) + 8] = 0
-        s.a[y - FACE:y, e(x) - 7:e(x) + 7] = (250, 244, 232)
-        s.a[y - FACE:y, e(x) + 2:e(x) + 4] = (222, 212, 196)
-        if k < 6:
-            x += 0.9
-            y = top[e(x)]
-            q = Pic(26, 36)
-            c = ((206, 60, 74), (80, 120, 200))[k % 2]
-            q.poly([(2, 1), (23, 1), (23, 33), (12, 25), (2, 33)], c)
-            q.poly([(7, 18), (6, 8), (10, 12), (12, 6), (15, 12), (19, 8), (18, 18)], GOLD)
-            s.paste(q, e(x), y - FACE + 20)
+    y = 17.55
+    for p, x in ((art.big_portrait("hero"), 37.4), (art.lost_donkeys(), 40.6), (art.big_portrait("bath"), 43.8), (art.hit_song(), 48.6), (art.big_portrait("harp"), 53.4), (art.banner(), 55.9), (art.big_portrait("cat"), 58.4)):
+        s.paste(p, e(x), e(y) + 4)
+    for x in zone_palace.TORCHES:
+        s.paste(art.wall_torch(), e(x), e(17.9))
+    s.a[e(16):e(16) + 3, e(37) - 3:e(61) + 3] = 0            # (the kitchen's lower edge)
+    # the two boxes' wall ends here
+    s.fill(s.rect(32.62, 20.3, 32.9, 27), CAP)
+    s.a[e(20.3):e(27), e(32.62) - 1:e(32.62) + 1] = 0
+    s.a[e(20.3):e(27), e(32.9) - 1:e(32.9) + 1] = 0
 
 
-def top_from(way, x, y):
-    """Where, from [y] down, the way begins in a column of pixels."""
-    return y + int(way[y:, x].argmax())
+def lines_along(s, m, *lines):
+    """Inlaid lines that follow the edges of a floor: (how far inside, how wide, colour)."""
+    y0, y1 = np.nonzero(m.any(1))[0][[0, -1]]
+    x0, x1 = np.nonzero(m.any(0))[0][[0, -1]]
+    w = (slice(max(0, y0 - 2), y1 + 3), slice(max(0, x0 - 2), x1 + 3))
+    q = m[w]
+    for d, k, c in lines:
+        a = ~dilate(~q, d)
+        s.a[w][a & dilate(~a, k)] = c
 
 
-def hall_wall(s):
-    """Between the library and the hall: a wall high enough for Goliath."""
-    x0, y0, x1, y1 = 75.27, 22.27, 88.9, 25
-    w, h = e(x1) - e(x0), e(y1) - e(y0)
-    p = Pic(w, h)
-    p.d.rectangle([0, 0, w, h], fill=(74, 96, 160))
-    for x in range(0, w, 24):
-        p.d.rectangle([x, 0, x + 11, h], fill=(82, 105, 170))
-    p.d.rectangle([0, h - 9, w, h], fill=(222, 168, 62))
-    p.d.line([(0, h - 10), (w, h - 10)], fill=BLACK)
-    p.d.line([(0, 9), (w, 9)], fill=BLACK, width=5)
-    p.d.line([(0, 9), (w, 9)], fill=(222, 168, 62), width=3)
-    stand(p, art.dimmed(art.tapestry(592, 100), 0.82, (74, 70, 110)), w / 2, h - 16)      # wool, not paint: and Saul stands before it
-    s.at(p, x0, y0)
-    s.ring(s.rect(x0, y0, x1, y1), 2)
+def to_the_hall(s, way):
+    """From Jonathan's chamber to the dining hall: who waits, who plays, who reads."""
+    s.fill(s.rect(70, 15, 101, 21) | s.rect(70, 20, 90, 25), CAP)
+    crowd = [None if who.startswith("*") else (who, n) for who, n in zone_palace.WAITING]
+    neighbour(s, "waiting", lambda w, h: art.waiting_room(w, h, crowd))
+    neighbour(s, "cards", art.card_room)
+    neighbour(s, "privy", art.privy)
+    m = way & s.rect(78, 15, 96, 21)
+    face = s.rect(81, 15.27, 96, 17) & ~m
+    whole = m | face
+    s.fill(dilate(whole, THICK) & ~whole & ~s.rect(70, 0, 101, 15) & ~s.rect(90, 21, 101, 30) & ~way, CAP)
+    s.ring(dilate(whole, THICK) & s.rect(70, 15, 101, 21), 2)
+    s.fill(face, (226, 160, 130))
+    xx = s.grid()[0]
+    s.fill(face & (xx % 24 < 12), (232, 170, 140))
+    s.fill(face & shift(m, 0, -9), (222, 168, 62))
+    s.ring(whole, 2)
+    s.fill(m, (252, 243, 225))
+    lines_along(s, m, (14, 9, (236, 190, 136)), (29, 5, (160, 194, 220)))
+    s.drop(face, m, 0, 8, 0.16)
+    s.ring(m, 3)
+    y = e(17)
+    for k in range(6):                                      # pillars, and banners between them
+        x = e(81.7 + k * 2.75)
+        s.a[y - 81:y, x - 9:x + 9] = 0
+        s.a[y - 81:y, x - 8:x + 8] = (250, 244, 232)
+        s.a[y - 81:y, x + 2:x + 5] = (222, 212, 196)
+        s.a[y - 9:y, x - 11:x + 11] = 0
+        s.a[y - 8:y, x - 10:x + 10] = (236, 226, 208)
+        if k in (1, 3, 4):
+            s.paste(art.banner(((206, 60, 74), (80, 120, 200), (206, 60, 74))[k % 3], 68, 40), x + e(1.37), y - 42)
+    s.paste(art.board(["TAKE A", "NUMBER"], (150, 40, 60), k=2), e(83.1), y - 46)
+    s.paste(art.prophets(), e(88.6), y - 44)
 
 
-def great_wall(s):
-    """The palace ends here: a wall from top to bottom, two towers at the gate."""
-    x0, x1 = e(112.2), e(OUT)
-    way = e(16) - 3, e(19) + 3
+def corridor(s, way, area, wall, stripe, skirt, front, floor, out=()):
+    """A corridor between two riddles: [area]: the rectangles of its floor; [front]: the rectangles of its walls' fronts;
+    [out]: what its walls must not cover. Returns its floor and its fronts, for more."""
+    m = np.zeros((s.h, s.w), bool)
+    for r in area:
+        m |= way & s.rect(*r)
+    face = np.zeros_like(m)
+    for r in front:
+        face |= s.rect(*r)
+    face &= ~m
+    whole = m | face
+    keep = np.ones_like(m)
+    for r in out:
+        keep &= ~s.rect(*r)
+    s.fill(dilate(whole, THICK) & ~whole & keep & ~way, CAP)
+    s.ring(dilate(whole, THICK) & keep, 2)
+    xx = s.grid()[0]
+    s.fill(face, wall)
+    s.fill(face & (xx % 24 < 12), stripe)
+    s.fill(face & shift(m, 0, -9), skirt)
+    s.ring(whole, 2)
+    if isinstance(floor, tuple):
+        s.fill(m, floor)
+    else:
+        s.through(m, floor, area[0][0], area[0][1])
+    s.drop(face, m, 0, 8, 0.16)
+    return m, face
+
+
+def the_yard(s, way):
+    """Where the king's guards practise; those who are awake."""
+    x0, y0, x1, y1 = zone_palace.YARD
+    x1, y1 = x1 + 1, y1 + 1
+    m = way & s.rect(x0, y0, x1, y1 + 1)
+    # the front of the house, and who looks out of it
+    wall = s.rect(x0, y0 - 3, x1, y0)
+    s.at(art.facade(e(x1) - e(x0), e(3)), x0, y0 - 3)
+    s.fill(wall & s.rect(x0, y0 - 0.2, x1, y0), (168, 152, 136))
+    # (the first seven cells are the counter's; and on the way up to the prison it stands here once more, from the general on:
+    # there its figures fall between the windows)
+    for x, who in ((7.7, "tailor"), (14.6, "general"), (17.4, "money"), (20.2, "baby"), (23.0, "queen")):
+        s.feet(art.onlooker(who), x0 + x, y0 - 0.26)
+    for x, y, a in ((9.0, 1.05, 20), (13.45, 0.8, -24), (18.72, 0.75, 14), (21.6, 1.0, -16)):         # yesterday: aiming
+        s.feet(art.stuck(180 + a, 50), x0 + x, y0 - y)
+    s.at(art.pennants(e(x1 - x0) - 8), x0 + 0.1, y0 - 2.02)
+    s.at(art.board(["TODAY: AIMING", "TOMORROW: AIMING"], (250, 246, 236), (52, 74, 66), k=2, pad=6), x0 + 9.3, y0 - 1.7)
+    # sand, with chalk lines like on any sports ground
+    full = m.copy()
+    for i in zone_palace.ISLES:
+        full |= s.rect(i[0], i[1], i[2] + 1, i[3] + 1)
+    s.through(full, flags(e(x1 - x0), e(y1 - y0 + 1), (246, 230, 192), seed=5, var=0.035, line=0.93), x0, y0)
+    lines_along(s, full & s.rect(x0, y0, x1, y1), (26, 4, (255, 251, 238)))
+    xx, yy = s.grid()
+    r = np.hypot((xx - e(145)) / 1.18, yy - e(13.5))
+    s.fill(m & (r > 166) & (r < 170), (255, 251, 238))
+    s.drop(wall, m, 0, 8, 0.16)
+    for i in zone_palace.ISLES:
+        s.drop(s.rect(i[0], i[1], i[2] + 1, i[3] + 1), m, 7, 7, 0.16)
+    s.ring(full, 3)
+    s.at(art.fountain_bed(), 143, 12)
+    for (x, y, _, _), k in zip(zone_palace.ISLES[1:], (0, 2, 1, 3)):
+        s.feet(art.straw_david(k), x + 1, y + 2)
+    # the wall between the yard and the stairs to the prison: from above
     c, d = (204, 190, 172), (160, 144, 130)
-    for y0, y1 in ((0, way[0]), (way[1], s.h)):
-        s.a[y0:y1, x0:x1] = c
-        for y in range(y0 - y0 % 24, y1, 24):
-            a, b = max(y, y0), min(y + 1, y1)
-            s.a[a:b, x0:x1] = d
-            m = x0 + 24 + (y // 24 % 2) * 22
-            s.a[max(y, y0):min(y + 24, y1), m:m + 1] = d
-        for x, sgn in ((x0, 1), (x1 - 16, -1)):             # battlements on either side
-            for y in range(y0 - y0 % 48, y1, 48):
-                a, b = max(y + 4, y0), min(y + 32, y1)
-                if b > a:
-                    s.a[a:b, x:x + 16] = 0
-                    s.a[a + 1:b - 1, x + 1:x + 15] = (232, 220, 202)
-        s.a[y0:y1, x0 - 2:x0] = 0
-        s.a[y0:y1, x1 - 1:x1 + 1] = 0
-    for y in (14.75, 20.25):                                # the towers, from above
-        q = Pic(132, 132)
-        q.disc(66, 66, 62, (204, 190, 172))
-        for k in range(12):
-            t = math.radians(30 * k + 15)
-            u = turned(Pic(20, 14).box(0, 0, 19, 13, (232, 220, 202)), 30 * k + 105)
-            q.im.alpha_composite(u, (int(66 + 54 * math.cos(t) - u.width / 2), int(66 + 54 * math.sin(t) - u.height / 2)))
-        q.disc(66, 66, 42, (176, 160, 146)).disc(66, 66, 36, (190, 174, 158))
-        q.poly(star_points(66, 66, 24, 12, 6), (214, 200, 182), (150, 134, 122))
-        s.paste(q, e(113.1), e(y))
+    r = s.rect(x1, y0 - 3, x1 + 1.72, 20)
+    s.fill(r, c)
+    s.fill(r & (yy % 24 == 0), d)
+    s.ring(r | full, 2)
+    for y in range(e(y0 - 3), e(20), 48):
+        q = Pic(22, 30).box(0, 0, 21, 29, (232, 220, 202))
+        s.at(q, x1 + 0.04, (y + 6) / C)
+        s.at(q, x1 + 1.72 - 26 / C, (y + 6) / C)
+    # in front: the squad stands on a step (those that nod are put there by the game)
+    for r in ((x0, y1, 149, y1 + 2), (149, y1, 156, y1 + 1)):
+        q = s.rect(*r)
+        s.at(art.ledge(e(r[2] - r[0]), e(r[3] - r[1]), (158, 122, 84)), r[0], r[1])
+        s.ring(q | full, 2)
+    s.at(art.over_door("ARMOURY", 2), 152.3, y1 + 0.25)
+    for k in range(zone_palace.SQUAD[0]):
+        if k not in zone_palace.SQUAD[1]:
+            s.feet(art.recruit() if k == 5 else art.guard(1), 134 + (158 + 74 * k) / C, y1 + 2)
+    s.ring(full, 3)
 
 
-def lawn(s):
-    """The first grass: beds, a cypress or two, the sentry's box."""
-    def tree(x, y):
-        s.shadow(x - 0.4, y - 0.4, 0.62, 0.3)
-        q = Pic(44, 92)
-        q.box(19, 76, 25, 90, DARKWOOD)
-        q.poly([(22, 1), (34, 24), (40, 58), (33, 78), (11, 78), (4, 58), (10, 24)], (78, 140, 78))
-        for a, b in ((16, 30), (26, 44), (14, 56), (28, 66), (22, 18)):
-            q.line([(a, b), (a + 5, b + 7)], (58, 114, 62), 2)
-        s.feet(q, x, y)
-    for x, y in ((115.2, 4), (115, 8.4), (115.2, 27), (115.6, 32.6), (117.2, 6.4), (117.4, 30)):
-        tree(x, y)
-    s.paste(art.flower_bed(132, ((230, 80, 90), WHITE, (250, 200, 80)), 1), e(116.3), e(12.3))
-    s.paste(art.flower_bed(132, ((250, 200, 80), (170, 110, 210), WHITE), 2), e(116.3), e(24.2))
-    s.feet(art.crown_bush(), 116.3, 22.3)
-    s.feet(art.crown_bush(), 117, 10.9)
+def to_the_prison(s, way):
+    """Up from the armoury: the savings of the state, a game of chess, and a guard who lies down for it."""
+    s.fill(s.rect(160.72, 5, 168, 20) | s.rect(164, 15, 184, 20), CAP)
+    neighbour(s, "treasury", art.small_treasury)
+    neighbour(s, "chess", art.chess_room)
+    neighbour(s, "nap", lambda w, h: art.room(w, h, (110, 104, 130), art.tiled((400, 200), (176, 170, 190), (164, 158, 180), 24, (146, 140, 162)), 34))
+    neighbour(s, "library", art.library_nook)
+    p = Pic(e(8), e(9))
+    p.d.rectangle([0, 0, p.w, p.h], fill=(228, 224, 216))
+    for k, y in enumerate(range(e(2.2), p.h, 24)):
+        p.d.rectangle([0, y, p.w, y + 23], fill=((228, 224, 216), (218, 213, 204))[k % 2])
+        p.d.rectangle([0, y + 17, p.w, y + 23], fill=(194, 188, 180))
+        p.d.line([(0, y), (p.w, y)], fill=(120, 112, 108), width=2)
+    for x in range(0, p.w, 48):
+        p.d.line([(x, 0), (x, e(2.2))], fill=(204, 198, 190))
+    p.d.line([(0, 48), (p.w, 48)], fill=(204, 198, 190))
+    m, _ = corridor(s, way, [(161, 11, 168, 20)], (124, 130, 150), (132, 138, 158), (92, 98, 116), [(161, 10.06, 168, 11)], p,
+                       [(0, 0, 160.72, 36), (168, 0, 240, 15), (0, 20, 240, 36)])
+    s.ring(m, 3)
+    for x, n in ((161.7, "spear"), (163.2, "back"), (164.7, "horse"), (166.2, "king")):
+        s.paste(art.portrait(n).im.resize((36, 36), Image.NEAREST), e(x), e(10.5))
+
+
+def to_michal(s, way):
+    """Up, over and down to Michal's rooms: past the generals' map of the way ahead."""
+    s.fill(s.rect(200.9, 0, 224, 5) | s.rect(200.9, 0, 204, 16), CAP)
+    neighbour(s, "maps", art.map_room)
+    neighbour(s, "tailor", art.small_tailor)
+    neighbour(s, "closet", art.baggage)
+    m, _ = corridor(s, way, [(201, 1, 209, 5), (201, 1, 204, 10)], (150, 122, 186), (160, 132, 196), (222, 168, 62), [(201, 0.06, 209, 1)], (244, 236, 250),
+                       [(0, 0, 201, 36), (204, 5, 240, 36)])
+    s.fill(s.rect(204.06, 4.06, 205.94, 5), CAP)
+    lines_along(s, m, (16, 7, (222, 168, 62)), (24, 200, (214, 190, 232)), (33, 3, (232, 214, 244)))
+    s.ring(m, 3)
+    for k, n in enumerate(("baby", "horse", "king", "spear", "back")):
+        s.paste(art.portrait(n).im.resize((38, 38), Image.NEAREST), e(201.9 + k * 1.5), e(0.46))
+
+
+def the_garden(s, way):
+    """Below Michal's window: the walk goes round the well, and on into the next world's grass."""
+    m = way & (s.rect(214, 20, 240, 30) | s.rect(236.99, 16, 240, 26))
+    lawn = (s.rect(200, 20, 240, 36) | s.rect(237, 0, 240, 36)) & ~m
+    s.grass(lawn, 0.12)
+    # (its darker patches end, in a curve, before the next world's grass begins)
+    xx, yy = s.grid()
+    plain = lawn & (xx > e(238.6) + 16 * np.sin(yy / 41)) & (np.abs(s.a - (np.array(GRASS) * 0.45 + np.array((110, 170, 80)) * 0.55)).max(-1) < 1.5)
+    s.fill(plain, GRASS)
+    s.fill(s.rect(204, 20, 237, 20.2) & lawn, (96, 150, 74))                  # the house's shadow
+    s.a[e(5):e(20), e(237) - 1:e(237) + 1] = 0
+    # the walk: the same stones as in the gardens
+    s.fill(m, s.bricks((214, 200, 170), 48, 24, 0.80, 0.05))
+    s.ring(m, 3)
+    # the last sheets: down to the grass
+    s.through(m, art.sheets(3 * C, 60, 1), 217, 19.9)
+    s.at(art.sheet_end(), 216.86, 20.85)
+    def bush(x, y, k=1.0):
+        s.feet(art.crown_bush(k), x, y)
+    def flowers(x, y, w, cols, n):
+        s.paste(art.flower_bed(w, cols, n), e(x), e(y))
+    # ---- the island: the well between two flower beds
+    s.feet(art.well(), 227.6, 25.9)
+    flowers(225.2, 24.45, 118, ((230, 80, 90), WHITE, (250, 200, 80)), 1)
+    flowers(230.0, 24.45, 118, ((250, 200, 80), (170, 110, 210), WHITE), 2)
+    # ---- left: whoever has lost three donkeys may collect them here (1 Samuel 10:2)
+    x, y = zone_palace.STABLE
+    s.feet(art.stable(312, 134, 3), x, y)
+    s.at(art.board(["FOUND!"], (40, 110, 60), k=3, pad=6), x - 1.5, y - 3.62)
+    for u, v in ((214.9, 25.2), (215.75, 25.5), (215.2, 24.85)):               # hay
+        q = Pic(56, 32)
+        q.poly([(2, 31), (10, 9), (32, 2), (50, 12), (54, 31)], STRAW)
+        for k in (16, 28, 40):
+            q.line([(k, 28), (k + 4, 13)], (190, 156, 76), 2)
+        s.feet(q, u, v)
+    s.shadow(211.75, 27.1, 1.62, 1.55, 0.22)
+    s.paste(Pic(150, 150).disc(74, 74, 72, (206, 150, 196)).disc(74, 74, 66, (150, 108, 146)), e(212.1), e(27.5))      # what the merry-go-round stands on
+    bush(208.7, 28.9, 1.0)
+    # ---- right
+    s.feet(art.board(["GARDENS >"], (40, 100, 50), k=2, post=30), 238.1, 24.7)
+    flowers(219.4, 29.35, 132, ((230, 80, 90), (170, 110, 210), (250, 200, 80)), 3)
 
 
 def paint(z):
     s = Palace(z, CAP)
-    out = s.rect(OUT, 0, z.w, 36)
-    s.grass(out, 0.10)
+    roofs(s)
     far = music_room(s)
     board = s.a[12 * C:25 * C, 6 * C:27 * C].copy()
-    rooms(s)
     way = the_way(s, z)
     check_way(s, z, way)
-
-    whole = risen(way & ~s.rect(6, 0, 27, 36), FACE) | s.rect(6, 12, 27, 25)
-    whole &= ~out & ~s.rect(27, 0, 28, 17)
-    whole &= way | ~s.rect(104.5, 23.2, 112, 36)            # an edge that leans to the left shows no front
-    kitchen = s.rect(58, 1, 76, 3)                          # its far side is painted as a room
-    wall = dilate(whole, THICK) & ~whole & ~out & ~kitchen
-    # no slivers of floor between two walls
-    wall |= (s.rect(76, 1.6, 77, 4) | s.rect(76, 8, 77, 9.3) | s.rect(32.9, 15.1, 34, 16.4)) & ~whole & ~kitchen
-    face = whole & ~way
-    s.fill(wall, CAP)
-    faces(s, way, face & ~kitchen)
-    floors(s, way)
-    s.a[12 * C:25 * C, 6 * C:27 * C] = board
-    s.drop(face, way, 0, 8, 0.16)
-    s.ring(whole | wall | kitchen, 2)
-    s.ring(whole | kitchen, 2)
-    kitchen_side(s)
-    hall_wall(s)
-    s.ring(way & ~out, 3)
-    isles(s, way)
+    s.way = way
+    s.fill(s.rect(27, 15.5, 33, 21), CAP)
+    s.ring(s.rect(6, 12, 27, 25), 3)
+    for n, make in STAGES.items():
+        x, y, _ = zone_palace.PLACES[n]
+        s.at(make(z), x, y)
+    great_stairs(s, way)
+    to_the_hall(s, way)
+    the_yard(s, way)
+    to_the_prison(s, way)
+    to_michal(s, way)
+    the_garden(s, way)
     music_props(s, far)
     box_of_courtiers(s, 9, 15.68, 10.85, 15.6, UPPER)
     box_of_courtiers(s, 20.38, 27, 20.5, 25.72, LOWER)
-    great_wall(s)
-    lawn(s)
-    walk = up(z.g == 1) & out
-    s.ring(walk, 3)
-    s.fill(walk, s.bricks((214, 200, 170), 48, 24, 0.80, 0.05))
+    for x, y in ((35.02, 18.02), (32.06, 20.06)):           # the two corners around which the stairs turn
+        s.at(art.newel(), x, y)
+    s.a[12 * C:25 * C, 6 * C:27 * C] = board
+    # on the roof beside the music room, where one hears it as well
+    s.feet(art.chimney(), 2.05, 17.4)
+    s.feet(art.pigeon(), 3.7, 14.96)
+    s.feet(art.pigeon((190, 176, 170), True), 1.0, 20.96)
+    s.feet(art.pigeon((226, 226, 232)), 3.2, 22.96)
     return s
-
-
-def kitchen_side(s):
-    """The counter between the cooks and the way."""
-    items = [(34, "veg"), (180, "fish"), (246, "pie"), (400, "loaf"), (462, "loaf"), (524, "loaf"), (590, "cheese"), (716, "cake"), (778, "jug"), (832, "ham")]
-    c = art.counter(18 * C, items)
-    s.at(c, 58, 3 - (c.h + 2) / C)
 
 
 if __name__ == "__main__":
     s = paint(zone_palace.build())
-    if "raw" in sys.argv:                # only a look: not saved
-        im = s.image()
-    else:
-        im = s.save()
-        print("torches", [(x, float(y)) for x, y in s.torches])
-    if len(sys.argv) > 1:
-        im.save(sys.argv[1])
+    im = s.image() if "raw" in sys.argv else s.save()        # raw: only a look, not saved
+    for f in sys.argv[1:]:
+        if f.endswith(".png"):
+            im.save(f)

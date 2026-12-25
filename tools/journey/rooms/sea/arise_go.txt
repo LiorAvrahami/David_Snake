@@ -10,8 +10,8 @@ grid:
 #################################
 #####......................J#####
 #################################
-###..........................h###
-###......2....................###
+###...........................###
+###......2..................h.###
 ###...........................###
 ###1.........................1###
 ###...............2...........###
@@ -37,7 +37,7 @@ about:
 
 **Why nothing else works.** Jonathan's lane is 22 cells long, so what David has walked to the right he would have to walk back to the left before the gate, and right of it there are only 5 columns. Solver: without the yellow portal no solution, with the teal one there or not, Jonathan prompt or a beat late.
 
-**Harps.** (29,5), the upper right corner: reached on foot at any time, but whoever fetches it on the way through the yellow portal sees that a detour upwards does no harm, only steps to the right do.
+**Harps.** (28,6), near the upper right corner (until 25 Dec in it, straight before two walls): reached on foot at any time, but whoever fetches it on the way through the yellow portal sees that a detour upwards does no harm, only steps to the right do.
 
 **Scene.** The tower of Babel in the background, half finished; Jonathan on its scaffolding above. "Let us go down, and there confound their language" (Genesis 11:7): David's speech bubble shows a hand (stay!), Jonathan's an open door (come!). Whenever David goes right he comes running with open arms. Two builders: one asks for a brick and gets a duck.
 

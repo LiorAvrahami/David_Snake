@@ -11,18 +11,18 @@ grid:
 ##T..........................G###
 ###..........................####
 ########################....#####
-###......n...................####
-###......n...............SS..####
-###......n...............SS..####
+OOg......n...................####
+OOg......n...............SS..####
+OOg......n...............SS..####
 ###......#...................####
-####ggg########...###############
-####...########...###############
-####...########...###############
-####OOO########III###############
-####OOO########III###############
+###############...###############
+###############...###############
+###############...###############
+###############III###############
+###############III###############
 legend:
 I in U
-O out D
+O out L
 T tower R area=3,2,28,4
 G gong teal hold=4
 S sun hold=5
@@ -30,6 +30,11 @@ n gate teal not
 g gate teal
 
 about:
+**Changed after a test.** The sun is 2 x 2 cells big, (25..26,7..8): a big sun shines five seconds, a small one (the_hop) three.
+
+**Changed for the world (sky).** The inner door is in the lock's side wall, (2,6..8), instead of its floor, (4..6,10): so one goes straight through the lock, as through a real one,
+and it stands door to door with the throne's forecourt (left and right swapped, and then neither door is under the thumb). Nothing else is touched. (Below, the old places.)
+
 **Idea.** An airlock: outer door and inner door are never open together. When the gong rings (teal, 4 s) the outer one shuts and the inner one opens. And the
 gong hangs at the end of Saul's shooting gallery, far away from the lock. First try: into the lock (the outer door is open): the inner one is shut. So out, into the
 gallery, lure a spear, gong! The inner door is open now, but the outer one is shut, and David is outside. Second try: the sun, quickly, after the gong: now

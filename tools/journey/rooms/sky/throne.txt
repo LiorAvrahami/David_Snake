@@ -10,7 +10,7 @@ grid:
 ###.###################1#########
 ###.#......#..................tOO
 ###.#.......s.................tOO
-###.#.P......................htOO
+###.#.P.......................tOO
 ###.#....~~~~~~~...####G#########
 ###J#....~~~~~~~...##############
 #####....~~~~~~~...##############
@@ -23,7 +23,7 @@ II.........#......h##############
 legend:
 I in R
 O out R
-J twin same U + plate red2
+J twin same U skin=sky_jonathan + plate red2
 S sheep
 P plate red1
 s sling
@@ -32,6 +32,8 @@ G gong red3 hold=6
 t gate red1+red2+red3
 
 about:
+**Changed for the world (sky).** One harp less, at (29,5): harps are rare.
+
 **Idea.** The gate to the throne has three gems, for all who have helped him: the **sheep**, the **stone** and **Jonathan**. It stands at the top right, and a broad way leads up to it. Jonathan stands on his plate at the foot of a ladder. **First try:** sheep on its plate (one gem), gong rung with the sling (second gem, 6 s), and up to the gate: there is time enough (18 steps = 3.2 s), but with every step up Jonathan climbs up with him, off his plate. The nearer David gets to the throne, the further the friend is from his place. **Aha:** I must not walk up there at all. The stone has shown it: it flew DOWN into the pit and came out ABOVE, before the gate. Whoever wants to get up to the throne must go down. So one run: the stone ahead, down round the abyss, Jonathan goes down with me and stands, I throw myself into the pit after my stone and fall out of the sky before the open gate.
 
 **Solution.** In at row 9. (1) The sheep is grazing at the pit, in the stone's way: round it to the right side (13,10), left 6 to (6,10), from below up 5 onto the plate (6,5): 4.7 s. (2) Up to the top row, left along it to the rock (11,3), which turns him down at column 12, over the sling (12,4) at 7.2 s. The stone flies over the abyss, into the pit (12,12), out at (23,2), gong (23,6): 6 s. (3) At the edge right 4, down 6 (now Jonathan stands: all three gems burn, 8.8 s), left 4 along row 11 to the rock (11,11), which turns him down into the pit (10.1 s), out above at (23,2), down 2, right 7: through the gate (30,4) at 11.7 s. From the sling to the gate 25 steps = 4.5 s of 6 s (1.33 times).

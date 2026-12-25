@@ -24,8 +24,8 @@ legend:
 I in R
 O out R
 s sling
-b bridge white L
-c bridge white L
+b bridge white L bare
+c bridge white L bare
 W wall white
 B twin same L skin=bearer shield=1
 tower 26,2,26,12 L area=2,2,13,12 skin=goliath hits=3 felled=white
@@ -35,15 +35,16 @@ about:
 door. That man does everything David does: up when he goes up, down when he goes down; so the shield is always exactly
 between them. David runs in over the first sling: clang. Any other row: clang. He may hurry as he likes. The aha: a stone
 takes its time, and the man with the shield copies him also AFTER the shot. So: shoot, and leap aside at once, two
-steps up or down. The man leaps aside, too, and there stands Goliath, with nothing before his forehead.
+steps up or down. The man leaps aside, too, and there stands Goliath, with nothing before his forehead. Three times.
 
 **Solution.** In at (2,7), right over the sling (4,7), at (5,7) or (6,7) up or down, and at least two steps on. The stone
 needs 0.8 s to the shield; the shield covers one cell to either side. Goliath falls forward over the valley: his body is
 the bridge (rows 7 and 8), and the way out lies open behind the place where he stood. The bearer runs for his life.
 
 **Why nothing else works.** The bearer's lane is just as long as David's hall, so he can't be left behind at an end. Who
-runs straight on after the shot has him in the line when the stone comes. The solver's stroller, who only tries things,
-gets out by chance in one of ten walks of two minutes. All five slings (five smooth stones, 1 Samuel 17:40) work the same.
+runs straight on after the shot has him in the line when the stone comes. It takes three stones: the solver's stroller, who
+only tries things, never got out in walks of two minutes, and of the 60 states it left behind none was hopeless. All five
+slings (five smooth stones, 1 Samuel 17:40) work the same.
 
 **Goliath throws** at David's row all the time, over the bearer's head: his spear is "like a weaver's beam". That is what
 makes one leap aside, sooner or later, and so finds it out who does not think of it.
@@ -60,3 +61,7 @@ lies on the ground and its doorbell rings once more. The five slings lie on five
 
 **Difficulty** 5, with a heart that beats. **Must have met:** Jonathan (who copies David), the sling, the king on his wall.
 The straw giant in the gardens was the rehearsal: he fell over the brook in the same way.
+
+**In the world.** Both bridges are `bare`: no planks are drawn. What David walks over is the fallen giant himself (decor
+goliath_down, columns 14 to 23) and, over the ditch behind the bearer's lane (column 25), the shield that the bearer has
+dropped (decor door_down). The lane between them (column 24) is path all the time.

@@ -8,9 +8,9 @@ grid:
 #################################
 #################################
 ##.....##############......######
-##.....##############......gOOOOO
+##.h...##############......gOOOOO
 ##...........p.............gOOOOO
-##h....##############......gOOOOO
+##.....##############......gOOOOO
 #################################
 ##.......................########
 ##...................R...########
@@ -38,10 +38,11 @@ The mole (row 4) is one cell wide, and the lighthouse stands in its middle: its 
 
 **Why nothing else works.** Checked by search over everything (all positions, clocks): with the arch closed on its left side there is no solution at all, with any clock. The pad has rock above it, so it can't be entered from above; the mole has no place to turn round; from the left platform the way back leads into the lighthouse again and out of the arch to the right.
 
-**Harps.** One (2,5) on the wrong platform: a consolation prize, everybody who makes the mistake finds it, and who was clever at once has to be curious.
+**Harps.** One (3,3) on the wrong platform (until 25 Dec in its corner, 2,5: straight before two walls): a consolation prize, everybody who makes the mistake finds it, and who was clever at once has to be curious.
 
 **Scene.** An atoll at dusk. The red and white lighthouse stands astride its mole, the portal is its door (a spiral stair is painted in the ring). On the left platform the lighthouse keeper sits in a deck chair, fishing, with a sign "Nothing here" and a harp in his bucket. The arch on the beach is the jawbone of a whale; somebody has scratched "Jonah was here" into it (the owner knows her from version two). Water on both sides of the mole, dolphins looking from the left half to the right half.
 
 **Difficulty** 5. **Before it:** one portal where nothing can go wrong (straight in, straight out). Buttons with clocks.
-**Spears:** on the beach as usual; none on the mole (he can't step aside there).
+**Spears:** none (25 Dec, 0.4 before): a spear out of nowhere has no place in the room that teaches the portal.
 **Worry.** The mole is one cell wide, but he always comes out of the portal exactly in line, so there is nothing to steer; its right end must open into the platform without a corner. Two answers only (left, right), so a player can also find it by trying; I think he still sees why.
+

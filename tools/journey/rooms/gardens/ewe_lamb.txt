@@ -7,7 +7,7 @@ spears: 0.4
 grid:
 #################################
 #################################
-##.#........~~~~~~~~~~~~~......##
+####........~~~~~~~~~~~~~......##
 ##.P.......Q~~~~.....~~~~......##
 ##..........~~~~.h...cccc......##
 ##..........~~~~.....cccc......##
@@ -35,14 +35,14 @@ about:
 **Solution.**
 1. From (3,10) up: the lamb goes from (3,8) to (3,3), where the bush stops it: blue on, bridge 1 (rows 10-11).
 2. Over it to the island, harp, look at the second gap, back.
-3. Up column 2 to (2,3), right: the lamb goes along row 3 to the water's edge (11,3), where it stops: red on, bridge 2 (rows 4-5).
+3. Up column 2 to (2,3), right: the lamb goes along row 3 to the water's edge (11,3), where it stops: red on, bridge 2 (rows 4-5). (The bush stops him in the corner, too: whoever turns late has a quarter of a second for it. There was a cell free beside the bush, a trap one cell wide.)
 4. Down, over bridge 1 (still there), island, bridge 2, out at the right (31,7). 86 cells = 15.5 s.
 
 **Why nothing else works.** If a trodden bridge did not stay there would be no way (solver). His own tail cannot do the lamb's work: from blue (3,3) to the bridge (12,10) are 16 cells, a tail of 14 holds the plate for 14. The other order (red first) only costs a walk.
 
 **Harp.** One on the island (17,4): it draws him onto bridge 1 before he has a plan, and that very step makes the bridge stay.
 
-**Scene.** The poor man's hut with one lamb (it has its own cup and its own little bed, as in the parable). Beyond the fence in the north the rich man's fold: thirty painted sheep, fat and bored, and a sign "Exceeding many. NOT FOR LOAN." A small prophet Nathan leans on the fence and lifts a finger.
+**Scene.** Left the poor man's yard of trodden earth: a hut with a patched roof, one cabbage, one sock on the line, and one lamb, which has its own cup and its own little bed, as in the parable. Right everything is the rich man's: a canal over white tiles, lawns like carpets, clipped trees (sheep, too), a golden sheep that spits water, and KEEP OFF THE GRASS mown into the last lawn, over which one has to run. Beyond the fence in the north his flocks, fat and bored, and a sign "EXCEEDING MANY, NOT FOR LOAN". The prophet Nathan leans on the fence and lifts a finger; the traveller of verse 4 sits at a laid table, knife and fork in his fists.
 
 **Must have met before.** bridges, sheep on plates, the bridge that stays after its clock. A few spears on the island.
 

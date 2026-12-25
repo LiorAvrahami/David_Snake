@@ -1,14 +1,14 @@
 room: ice_cream_last
-title: Ice cream last
-from: 1 Samuel 20:25
-he: הגלידה בסוף
-he-from: שמואל א כ' 25
+title: Snow of Lebanon
+from: Jeremiah 18:14
+he: שלג לבנון
+he-from: ירמיהו י"ח 14
 spears: 0.4
 grid:
 #################################
 #################################
 ##...B..............C..........##
-##............................h##
+##.............................##
 ##.............................##
 ##.....########...########.....##
 ##.....########.h.########.....##
@@ -37,7 +37,7 @@ about:
 
 **Why nothing else works** (searched, all ways): the ice cream lasts 22 cells, so nothing but the gate can come after it; soup, roast, ice cream breaks because the soup is cold. So the order is forced. From the roast to the soup the other way round the table (right, bottom, left) needs clocks 1.25 times as long as they are.
 
-**Harps.** Two. One on the right wall (30,3), on the good way. One in the bay of the table (16,6), where the king's cake stands: three cells wide, two deep, he has to turn round in it; taken between the roast and the soup it costs 8 cells and the roast has 13 to spare (courage); the careful fetch it before.
+**Harps.** One, in the bay of the table (16,6), where the king's cake stands: three cells wide, two deep, he has to turn round in it; taken between the roast and the soup it costs 8 cells and the roast has 13 to spare (courage); the careful fetch it before.
 
 **Scene.** The great dining hall at the feast of the new moon: the table in the middle, Saul at its head by the wall, Abner beside him, Jonathan opposite, and one empty chair with the name "David" on it (1 Samuel 20:25). At each of the three places a cook's boy holds out a dish. Ice cream: "snow from the Lebanon" (Proverbs 25:13), it drips and shrinks as its clock runs. Soup: the red lentil soup, price tag "1 birthright" (Genesis 25:34). Roast: under a silver cover, with a note "kept for you until the time appointed" (the very words of 1 Samuel 9:24). At the gate a butler looks down his nose at three empty plates on a tray: the three gems.
 

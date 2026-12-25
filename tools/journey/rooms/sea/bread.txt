@@ -7,8 +7,8 @@ spears: 0
 grid:
 #################################
 #################################
-##~~h...#############.........eOO
 ##~~....#############.........eOO
+##~~.h..#############.........eOO
 ##~~....#############.........eOO
 ##~~....#############.....~~~~###
 ##P~.S.G.....s............~~P~###
@@ -39,7 +39,7 @@ comes out of the other whirlpool behind the gong and ... "baa": a sheep stands t
 **Why nothing else works.** Shot to the left: 31 steps = 5.6 s to the gate, it shuts after 4.25 s; only with 5.5 s on the clock would it do (solver). Shot to the right with the sheep at home: wool. Stones not through portals: no way. Sheep not pushed: no way. The whirlpools lie in the water, he can neither fall into them by mistake nor take the short cut himself. The sheep needs 4.5 s and more to come back; from the sheep to the shot and the stone's arrival it is about 3 s.
 The passage is one cell wide so that he cannot turn round in it; the walls lead him into it from both sides (row 6 is the topmost row in front of both mouths).
 
-**Harps.** One at (4,2), in the upper corner of the left cave: time enough for it while the gong rings itself out.
+**Harps.** One at (5,3), at the upper end of the left cave (until 25 Dec in its corner, 4,2, straight before two walls): time enough for it while the gong rings itself out.
 
 **Scene.** "Cast thy bread upon the waters: for thou shalt find it after many days" (Ecclesiastes 11:1, by his son). Two rocks in the sea joined by a natural tunnel; two violet whirlpools. A baker's boat lies at the right rock, loaves float in the water, one of them goes round and round through the whirlpools for ever, always from right to left and out again: that is the only hint, and it is always there.
 The gong is a ship's bell on a mast stump.

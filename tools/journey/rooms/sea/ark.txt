@@ -23,7 +23,7 @@ II.......#############........###
 legend:
 I in R
 O out R
-J twin same R + plate green
+J twin same R skin=jonathan_lit + plate green
 b button orange hold=6
 n gate orange not
 g gate green
@@ -44,4 +44,4 @@ about:
 **Must have met.** Jonathan and his plate, `gate not`, Babel (same beginning, other answer: that is the joke).
 
 **Worries.** Going clockwise round the mountain he comes over the button from the right by chance: my guess: one in four locks him in without wanting to. But then he sees an open gate and a locked-in friend, which is the idea shown, not skipped. Jonathan in the doorway when the door is to shut: see the rule above.
-
+**Changed for the world (25 Dec, the stranger's list).** Only his picture: `skin=jonathan_lit` is the same Jonathan, a little larger and with a light edge, because he was small and dark on the dark plate, and nobody saw that he stands on one. Cells and rules are as before; proved again.

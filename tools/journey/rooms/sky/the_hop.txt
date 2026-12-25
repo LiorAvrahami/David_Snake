@@ -15,20 +15,22 @@ grid:
 ################J###########..h##
 ############################...##
 ############################...##
-OO...g.........................##
-OO...g.........................##
-OO...g.........................##
-#################################
-#################################
+##...g.........................##
+##...g.........................##
+##...g.........................##
+##OOO############################
+##OOO############################
 legend:
 I in D
-O out L
-J twin same U
+O out D
+J twin same U skin=sky_jonathan
 A button red hold=4
 S sun hold=3
 g gate red
 
 about:
+**Changed for the world (sky).** Behind the gate the way out turns down, (2..4,13..14), instead of going on to the left: there the moon lies. The riddle ends at the gate, as before.
+
 **Idea.** The red button burns 4 s, the door is 58 cells = 10 s away, down at the other end of a long bend. In the middle, in the bed of the sleeping sun, stands Jonathan: two cells, foot of the
 bed and pillow, and on the pillow the sun. First try: button, and run as fast as he can, straight. Something odd happens: with the step up onto the button Jonathan hops
 onto the sun, everything stands still for 3 s; and still David is 3 s too late. Aha: not straight! One step down and one step up again on the way,

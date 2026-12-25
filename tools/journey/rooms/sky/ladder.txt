@@ -5,10 +5,10 @@ he: מלאכים עולים ויורדים
 he-from: בראשית כ"ח 12
 spears: 0
 grid:
-#################################
-#################################
-##..##.....................g...OO
-##..##.###.................g...OO
+##################OOO############
+##################OOO############
+##..##...........g...############
+##..##.###.......g...############
 ##.J##.##########################
 ##.###.##########################
 ##.p##....................#######
@@ -22,12 +22,14 @@ grid:
 ################III##############
 legend:
 I in U
-O out R
-J twin same D
+O out U
+J twin same D skin=sky_jonathan
 p plate red
 g gate red
 
 about:
+**Changed for the world (sky).** The gate stands at (17,2..3), not at the corridor's far end, (27,2..3): once the riddle is understood the way is no longer than it must be. Behind it the way out goes up, (18..20,0..1): at the top of Jacob's ladder stands the gate of heaven (the airlock), door to door. (Below, the old places.)
+
 **Idea.** Jonathan stands on the top rung of a ladder with three rungs; the middle one is the red plate for the door at the top right. First try: a lap
 round the cloud (he knows the crank from the desert), Jonathan stands on the middle rung, the door opens, David runs there. Why it fails:
 the way to the door leads left and up through the chimney, and that lifts Jonathan one rung further: the door shuts before David's nose.

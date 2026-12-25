@@ -8,10 +8,10 @@ grid:
 #################################
 #################################
 OOg...............A............##
-OOg.............#######......h.##
+OOg.............#######........##
 OOg.............#######........##
 ###.............#######...##...##
-###....#####....#######...##...##
+###....#####.h..#######...##...##
 ###....#####....#######...##...##
 ###....#####....#######........##
 ###............................##
@@ -35,7 +35,7 @@ about:
 
 **Why nothing else works** (searched): pressed on the way right and back by the wide way it is 39 cells, 7.0 s for a clock of 4.5 s (1.56 times too long). In the passage he cannot turn. Whoever turns round in the pantry and comes back through the passage steps on the button again, and that is the solution.
 
-**Harps.** One, the honey pot in the far corner of the pantry (29,3): asks only that he does not turn back at once.
+**Harps.** One, on the way from the door to the button (13,6). (Until a tester played it, it lay in the pantry: whoever fetched it there came to the button from the right side, and never met the riddle.)
 
 **Scene.** The kitchen: ovens left and right of the passage, the cook asleep with his ladle, a pot boiling over. Over the pantry door hangs a royal notice, "Nobody eats before the evening! Saul", and below it a honey pot with a finger mark in it and drops leading away: that was Jonathan (1 Samuel 14:24-29). The gate is the back door; a kitchen boy holds it open with his foot, for as long as he can stand on one leg.
 

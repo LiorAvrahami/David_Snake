@@ -10,26 +10,33 @@ grid:
 ####........................p####
 ####.############################
 ####.##################........##
-####.####......2......g........OO
-####.####.............g........OO
-####.####.............#........##
-####.####1...........1#.......h##
-####.####.............###########
-####.####.............###########
-####.####h.....2......###########
-####J############...#############
-#################III#############
-#################III#############
+####.####......2......g........##
+####.####.............g........##
+####.####.............g........##
+####.####1...........1#........##
+####.####.............#####...###
+####.####.............#####...###
+####.####h.....2......#####...###
+####J############...#######...###
+#################III#######OOO###
+#################III#######OOO###
 legend:
 I in U
-O out R
-J twin same U
+O out D
+J twin same U skin=sky_jonathan
 p plate green
 g gate green
 1 portal red
 2 portal blue
 
 about:
+**The gate is three cells high,** (22,5..7), not two: whoever turned one cell too early ran into the wall beside the open gate and lost all his notes, after the riddle was solved (the test player in
+one run of five). The riddle is the same: 57 steps (59 before), nothing can be done without; 24 of 24 runs got through.
+
+**Changed for the world (sky).** One harp less, at (30,8): harps are rare.
+
+**Changed for the world (sky).** The hall behind the gate is left downwards, (27..29,9..14), not to the right, (31,5..6): the way to the next room begins below. The riddle ends at the gate, as before.
+
 **Idea.** Jonathan walks outside on the hull of the space station: 10 rungs up, then 24 cells along the gangway to a plate at the far end. David is inside, in a chamber of 13 x 7. **First try:** he runs up: Jonathan climbs, but the chamber is too low, two rungs are missing at the least, and when David turns back Jonathan comes down again. Whatever David walks, he has to walk back. **Aha:** not through the portals: the one in the ceiling leads to the floor, the one on the right to the left. I can go up, or right, for ever, and never have to come back. The chamber is a running wheel, and Jonathan walks on and on. (And once he stands at the end I need only leave the wheel without a step to the left.)
 
 **Solution.** In from below at column 18. Up 7 (Jonathan 7 rungs), left 3 (he is on the ladder: sideways nothing happens), up into the blue portal (15,5), out at (15,11) going up (2.0 s), up 3: he is on top. Right along row 8 through the red portal (21,8) to (9,8) at 3.6 s, a whole round (5.8 s), and 6 more: Jonathan stands on his plate, the gate is open (7 s). Up 2, right 9 through the gate (22,6) at 8.5 s: no step to the left, so he stays.

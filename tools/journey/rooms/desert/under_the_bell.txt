@@ -7,7 +7,7 @@ spears: 0
 grid:
 #################################
 #################################
-##............................h##
+II............................h##
 II.............................##
 II.............................##
 ##.............................##
@@ -46,3 +46,5 @@ spears like a pincushion, all in a trail over David's head. The king leans over 
 **Difficulty** 5 to 6. **Must have met:** the gong rung by a spear, countdowns. New: the tower. **My rating:** 8/10.
 
 **Worry.** Stands and falls with one rule: in a `tower` room Saul keeps above David and throws even though there is rock in between. By pure chance a spear can ring while he walks past below (about one time in seven); the gate lies on the other side so that this does not get him out unnoticed. Two gongs side by side of one colour must be allowed.
+
+**In the world.** The way in is three cells wide (row 2 as well): it stands door to door with the few sheep, whose way out is three wide. The terrace is four rows high anyway.

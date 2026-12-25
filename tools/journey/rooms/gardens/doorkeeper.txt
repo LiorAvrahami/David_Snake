@@ -1,6 +1,6 @@
 room: doorkeeper
 title: The doorkeeper
-from: Psalm 84:11
+from: Psalm 84:10
 he: הסתופף
 he-from: תהילים פ"ד 11
 spears: 0
@@ -8,9 +8,9 @@ grid:
 #########################OOO#####
 #########################eee#####
 ##...........~~~~~#####......h###
-##..........S~~~~~....#.......###
+##.........S.~~~~~....#.......###
 ##...........~~~~~....#.......###
-##.s........p~~~~~....w.......G##
+##.s.......p.~~~~~....w.......G##
 #####........~~~~~....w.......###
 ##...........~~~~~....#.......###
 II...........~~~~~#####.......###
@@ -35,17 +35,17 @@ about:
 door falls shut. It can't be both: there and away. Until he remembers what gates have done since the palace: *once I have walked through, it stays open for good.* So he goes all the way round and walks through the door himself, although there is nothing behind it but a
 landing stage and the pond. The gate rests on its hook. Now the sheep may go, and the line is free.
 
-**Solution.** 1. Above the sheep (12,2), down: sheep (12,3) onto the plate (12,5) at 3.4 s. 2. Through the passage at the bottom (rows 10 to 12) into the yard on the right, up, left through the red gate (22,5) at 7.9 s onto the landing stage (18..21, 3..7), a U-turn, back through row 6.
-3. Back to the meadow (11.9 s), from below or above over the plate: the sheep is pushed off it, out of row 5. 4. Along row 4 to the left edge, down into the corner (2,5) (the low hedge at row 6 stops him), right over the sling (3,5) at 14.2 s. 5. The stone: over plate, pond, landing stage, through the gate, gong (30,5), 1.2 s.
-6. Blue gate (25..27,1), out at the top: 20.9 s.
+**Solution.** 1. Above the sheep (11,2), down: sheep (11,3) onto the plate (11,5) at 3.2 s. 2. Through the passage at the bottom (rows 10 to 12) into the yard on the right, up, left through the red gate (22,5) at 7.6 s onto the landing stage (18..21, 3..7), a U-turn, back through row 6.
+3. Back to the meadow (11.7 s), from below or above over the plate: the sheep is pushed off it, out of row 5. 4. Along row 4 to the left edge, down into the corner (2,5) (the low hedge at row 6 stops him), right over the sling (3,5) at 13.9 s. 5. The stone: over plate, pond, landing stage, through the gate, gong (30,5), 1.2 s.
+6. Blue gate (25..27,1), out at the top: 20.5 s.
+(Sheep and plate stand one column away from the water: who turns down a moment too late over the sheep passes it on the other side. When they stood in column 12, the pond took all his notes every other time.)
 
-**Why nothing else works.** Gate forbidden for him: no way, not even with 14 notes on the plate (plate to sling 13 steps, the stone needs 4.75 more to the gate: 17.75). From the meadow the gate can't be reached, only the stone crosses the pond. The gate is shut until the sheep stands on the plate, so he can't walk
-through it by chance at the beginning. Away from the plate the sheep goes home to (12,3), which is not in the line: no hurry at the end.
+**Why nothing else works.** Gate forbidden for him: no way, not even with 14 notes on the plate (plate to sling 12 steps, the stone needs 4.75 more to the gate: 16.75). From the meadow the gate can't be reached, only the stone crosses the pond. The gate is shut until the sheep stands on the plate, so he can't walk
+through it by chance at the beginning. Away from the plate the sheep goes home to (11,3), which is not in the line: no hurry at the end.
 
 **Harps.** One at (29,2), in the yard, in the corner beside the way out. **None on the landing stage**: it would give the idea away.
 
-**Scene.** "I had rather be a doorkeeper in the house of my God" (Psalm 84:11). A palace yard with a red garden gate that opens onto a jetty in a duck pond; the gatekeeper is asleep in his chair, his keys have gone to the sheep. The plate is the doormat with the ribbon; when he has walked through, the gate is held by a hook
-(a small click and a spark at the gem: he must see that it is held now).
+**Scene.** "I had rather be a doorkeeper in the house of my God, than to dwell in the tents of wickedness" (Psalm 84:10; in Hebrew it is verse 11, and so on). A palace yard with a red gate that opens onto a jetty in a duck pond; the gatekeeper is asleep in his chair, all the keys on one finger. The plate is the doormat. On the wall, under a ledge, the swallow has her nest of mud, three open beaks in it (84:3), and at the foot of the yard stand two boards: "1 DAY HERE > 1000 ELSEWHERE" (84:10) and "SONS OF KORAH, DOORS AND KEYS", who kept the gates and wrote the psalm. In the floor of the yard on the right an old, faded mosaic: the tree of life with seven branches, and two harts that drink at its foot (Psalm 42:1 is theirs as well). (The tents of wickedness stand beside the way on: "VACANCIES".)
 
 **Difficulty.** 6. The finale of the gardens.
 

@@ -1,36 +1,45 @@
-"""The sea: a ship at the pier, sandbanks, the sea that parts, Saul's own
-galley, a sheep on a raft, an atoll with Noah's ark in it, the whale, and the
-edge of the world with the rainbow.
+"""The sea: the pier, the lighthouse on its atoll, Moses and the first parted
+sea, the shore of the exodus, Jaffa by day and its harbour by night, the ark
+on its mountain, the harbour of Ezion-Geber, the ship of Tarshish, the bread
+upon the waters, the Red Sea once more, and the great fish, from whose back
+the rainbow rises at the end of the world.
 
-What it teaches: the sea parts (a short way with all the time in the world,
-then a long one with harps to be greedy for, then one that asks for two
-things at once: a sheep on the plate and David at the button; at last, on the
-atoll, it is the short cut to a gate that nobody reaches on foot before its
-clock has run down), and portals (in at the whale's mouth, out at her
-blowhole). The gong between them is an old acquaintance: here the king rings
-it from the deck of his ship.
+Two rows of rooms, and between them the ways. Above, from left to right:
+arise_go, ark, the field (the harbour), bread; below: which_way_in,
+not_a_hoof, sleeper, ape_of_tarshish, nachshon. Straight from one screen into
+the next one goes from Jonah's town down into the sleepers' harbour, from the
+ark into the field, and from there down to the ape.
 
-Every riddle has one frame: the view stands still over all of it, from the
-moment he has to understand it until he is through. Between them it slides
-where he runs straight on: a frame begins as soon as he is a cell and a bit
-inside its picture, some cells before the next turn.
+Colours of the ways' own things begin at 90."""
+import math
 
-Channels are numbered from 41 on: their names hold for the whole world."""
 import numpy as np
 
-from worldlib import Zone, FLOOR, SOLID, GAP, spline
+from art_sea import LEAP
+from worldlib import Zone, FLOOR, SOLID, GAP
 
-W = 100
-ARK = 66.75, 4.6                # the left upper corner of its picture
+W = 240
+# the lines from their buttons and plates to their gates, where the ones that rooms.py leads would mislead (in the cells of the room as it
+# stands here): the button's ran across the gangway by which David comes in, like a tripwire. Now it goes along the walls to the one post,
+# and the plate's round outside of the cabin to the other one.
+LINES = {
+    "ape_of_tarshish": (("yellow1", (2, 12), (16, 12), (16, 8.1), (24.25, 8.1), (24.25, 2), (24, 2)), ("yellow2", (11, 4), (13, 4), (13, 7), (20, 7), (20, 2)),
+                        ("purple", (30, 12), (18, 12), (18, 11), (12.25, 11), (12.25, 8), (12, 8))),
+}
+
+
+# what stands on the quay of Ezion-Geber (cells, both corners included): crates from Ophir, the gold; and the customs' hut
+GOODS = (151, 9, 153, 10), (155, 12, 156, 13)
+CUSTOMS = (162, 12, 165, 13)
 
 
 class Sea(Zone):
-    """A zone that remembers what its path is made of, for the painter."""
+    """A zone that remembers what its ways are made of, for the painter."""
 
     def __init__(self):
-        super().__init__("sea", "The sea", "הים", W, saul="rug boat")
+        super().__init__("sea", "The sea", "הים", W, saul="plain boat")
         self.g[:] = GAP
-        self.kind = np.full(self.g.shape, "", dtype="U8")
+        self.kind = np.full(self.g.shape, "", dtype="U16")
         self.yy, self.xx = np.mgrid[0:self.h, 0:self.w]
 
     def lay(self, kind, m):
@@ -40,355 +49,333 @@ class Sea(Zone):
     def box(self, x0, y0, x1, y1):
         return (self.xx >= x0) & (self.xx <= x1) & (self.yy >= y0) & (self.yy <= y1)
 
-    def oval(self, cx, cy, rx, ry):
-        return ((self.xx - cx) / rx) ** 2 + ((self.yy - cy) / ry) ** 2 <= 1
-
-    def trail(self, pts, width):
-        m = np.zeros(self.g.shape, bool)
-        for x, y in spline(pts)[::2]:
-            m |= (self.xx - x) ** 2 + (self.yy - y) ** 2 <= (width / 2) ** 2 + 1e-6
-        return m
-
-    def tidy(self, m):
-        """Without nooks: only cells that lie in a 3 x 3 block of the shape."""
-        p = np.pad(m, 2)
-        core = np.ones(p.shape, bool)
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                core &= np.roll(p, (dy, dx), (0, 1))
-        out = np.zeros(p.shape, bool)
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                out |= np.roll(core, (dy, dx), (0, 1))
-        return out[2:-2, 2:-2]
-
     def land(self, *shapes):
-        """Beaches and bushes beside the way: scenery, where Saul stands on
-        his own feet and the spears stick."""
+        """Beaches, rocks and quays beside the way: Saul stands there on his own feet, and the spears stick."""
         for m in shapes:
-            m = m & (self.g == GAP)
-            self.g[m] = SOLID
-            self.kind[m] = "land"
+            self.g[m & (self.g == GAP)] = SOLID
 
-    def rock(self, *cells):
-        for x, y in cells:
-            self.g[y, x] = SOLID
-            self.kind[y, x] = "rock"
+    def riddle(self, name, x, y, flip=""):
+        """A room, with something solid all around in its own screen (it may look like anything)."""
+        self.g[y:y + 15, x:x + 33] = SOLID
+        r = self.room(name, x, y, flip)
+        for colour, *pts in LINES.get(name, ()):
+            c = colour.rstrip("0123456789")
+            c += str(len(self.rooms)) + (colour[len(c):] or "0")            # (as it is called in the world: yellow1 is yellow61 in the sixth room)
+            assert any(t.startswith(f"wire {c} ") for t in self.things), c
+            self.things = [t for t in self.things if not t.startswith(f"wire {c} ")]
+            self.wire(c, *[(x + a, y + b) for a, b in pts])
+        here = self.box(x, y, x + 32, y + 14)
+        self.kind[here & (self.g == FLOOR)] = name
+        for t in r.things:
+            if t.kind == "sea":
+                for a, b in t.cells:
+                    self.kind[y + b, x + a] = "bed"
+            if t.kind == "portal":              # out in the water, for stones only: no way
+                a, b = x + t.at[0], y + t.at[1]
+                if all(self.g[b + d, a + c] != FLOOR for c, d in ((0, 1), (1, 0), (0, -1), (-1, 0))):
+                    self.kind[b, a] = "pad"
+        return r
+
+    def part(self, kind, x0, y0, x1, y1):
+        """This piece of a room's floor is of another kind."""
+        self.kind[self.box(x0, y0, x1, y1) & (self.g == FLOOR)] = kind
 
 
 def build():
     z = Sea()
-    box, oval, trail, tidy = z.box, z.oval, z.trail, z.tidy
+    box = z.box
 
-    # All lamps lie where nobody can pass them by.
-    # ---------------------------------------- the pier and the ship moored at it
-    z.lay("pier", box(0, 14, 9, 17))
-    z.lay("deck", box(10, 11, 16, 19) | box(11, 20, 15, 20) | box(12, 21, 14, 21))
-    z.rock((5, 17), (13, 13))                            # a crate of fish; the mast
-    z.put("lamp", 5, 15, "R")
-    z.put("button", "red41", 13, 12, hold=5)             # (not in the bow's last row: he looks at the bridge, not at the wall)
-    z.put("bridge", "red41", 12, 22, 14, 25, "D")
-    z.wire("red41", (13, 12), (11, 12), (11, 20), (13, 20), (13, 21.4))
-    z.way((13, 12))
-    z.harps((15, 12), (11, 18))
-    z.put("frame", 0, 11, 16, 21, 6.2, 17.3)           # the button and the planks it lets out, on one screen, so far left that it is slid to from the desert's last cells already (and the world's title hangs over the pier, not over the button)
-    z.put("attack", 0, 0, 18, 21, every=1.3, max=2, lead="1-5", along=0.3, first=2.2)
+    # ------------------------------------------------- the pier, and the atoll
+    z.lay("pier", box(0, 17, 7, 19) | box(5, 20, 7, 25) | box(8, 24, 8, 25))
+    z.land(box(3, 20, 4, 21), box(6, 16, 7, 16))
+    z.put("gaps", "-", 3, 22, 4, 24)                        # (where somebody fishes)
+    z.put("lamp", 2, 18, "R")
+    z.view(0, 14, (0, 14, 8, 28))
+    z.attack(0, 0, 8, 35, 1.2)
+    z.riddle("which_way_in", 9, 14)
+    z.part("mole", 9, 14, 41, 20)
 
-    # the island with the palms: a button at its far end, behind a grove
-    z.lay("sand", tidy(oval(13.8, 30, 4.4, 4.4) | box(10, 28, 19, 31) | box(7, 31, 10, 33) | oval(4.5, 30, 2.9, 3.5)))
-    z.rock((14, 30), (15, 30), (4, 30), (5, 30))
-    z.put("button", "blue42", 3, 30, hold=6)
-    z.put("bridge", "blue42", 20, 29, 22, 31, "R")
-    z.wire("blue42", (3, 30), (3, 31), (7, 31), (7, 32), (17, 32), (17, 30), (19.4, 30))
-    z.way((3, 30))
-    z.put("frame", 0, 22, 20, 34, 11.6, 27.8)            # (from the planks that lead to it, on: one slide, not two)
-    z.harps((5, 28), (10, 33), (18, 30))
-    z.put("attack", 0, 22, 22, 35, every=1.5, max=2, burst=2, lead="1-5", along=0.3, first=1)
+    # ------------------------------------------------- the first parted sea
+    z.lay("landing", box(42, 17, 46, 19))
+    z.lay("shore", box(43, 27, 47, 29))
+    z.lay("bed", box(43, 20, 46, 26))
+    z.land(box(47, 15, 50, 19), box(42, 27, 42, 31), box(43, 30, 47, 31), box(47, 24, 47, 26))
+    z.put("button", "teal90", 43, 19, to="46,19")
+    z.put("sea", "teal90", 43, 20, 46, 26, 44, 20, hold=6)
+    z.view(28, 16, (42, 16, 47, 30))
+    z.attack(42, 0, 47, 35, 0)
+    z.harps((43, 24))                                       # on the bottom of the sea: it can be seen before anybody knows how to get there
+    z.riddle("not_a_hoof", 48, 21)
 
-    # up the sandbank; a plate lets a bridge out as long as his tail holds it
-    # down. It lies a little before the bridge: a bridge stays once he has set
-    # foot on it, so on its threshold the plate would do without any tail.
-    z.lay("sand", tidy(box(23, 28, 27, 32) | trail([(25, 28.4), (25.6, 25), (23.5, 21.6)], 5.2) & (z.yy >= 20) & (z.xx <= 27)))
-    z.put("post", 24, 30, "R")
-    z.lay("sand", box(22, 18, 24, 19) | box(22, 20, 25, 20))
-    z.put("plate", "purple43", 23, 20)
-    z.put("bridge", "purple43", 22, 16, 24, 17, "U")
-    z.lay("sand", tidy(box(22, 10, 24, 15) | box(19, 8, 21, 11) | (oval(23, 6, 5.6, 3.2) & (z.xx <= 27) & (z.yy <= 8))))
-    z.way((23, 20))
-    z.rock((25, 26), (26, 26), (27, 26), (22, 23), (23, 23), (24, 23))      # a boat on the sand, a boulder: around them, or behind them
-    z.harps((26, 28), (20, 5))
-    z.harps((23, 21), (25, 21), regrow=True)             # who has no tail finds one next to the plate
-    z.put("attack", 19, 3, 27, 33, every=1.1, max=3, lead="1-5", along=0.25, first=0.8)
-    z.put("attack", 21, 16, 27, 21, every=2.6, max=1, lead="1-4")
-    # Two frames, for it is too high for one: the view slides while he runs
-    # straight on (over the planks, up from the boat), not at the turns.
-    z.put("frame", 21, 25, 27, 33, 20.5, 25.7)           # the sandbank, and at its end the plate
-    z.put("frame", 22, 14, 27, 24, 22.5, 17.8)           # the plate, the harps to hold it down with, the way on
+    # ------------------------------------------------- up to Jaffa: by day, and by night
+    z.lay("sand", box(81, 23, 85, 25) | box(82, 19, 85, 22) | box(83, 15, 85, 18))
+    z.land(box(80, 15, 82, 22), box(81, 26, 85, 28))
+    z.view(66, 13, (81, 15, 85, 26))
+    z.attack(81, 15, 85, 26, 1.2)
+    z.riddle("arise_go", 71, 0)
+    z.riddle("sleeper", 86, 15)
 
-    # ------------------------------------------------------- the sea parts
-    z.rock((28, 5), (28, 6), (28, 8), (28, 9))
-    z.lay("sand", box(28, 7, 28, 7) | box(29, 5, 32, 9))
-    z.put("post", 26, 7, "R")
-    z.put("button", "yellow44", 28, 7)
-    z.wire("yellow44", (28, 7), (32.5, 7))
-    z.lay("bed", box(33, 6, 42, 8))
-    z.put("sea", "yellow44", 33, 6, 42, 8, 33, 7, hold=4.5, close=0.3)
-    z.way((28, 7))
-    z.harps((30, 7), regrow=True)
-    z.put("frame", 18, 3, 32, 9, 27.2, 7)
-    z.put("frame", 18, 10, 24, 13, 27.2, 7.2)            # (the neck that leads up to it: or he would run against the screen's upper edge)
-    z.put("attack", 25, 4, 43, 9, every=0)
+    # ------------------------------------------------- it dawns; the mountain
+    z.lay("ridge", box(110, 9, 112, 14) | box(110, 6, 114, 8))
+    z.land(box(109, 5, 109, 14), box(110, 5, 114, 5), box(113, 9, 114, 9))
+    z.put("gaps", "-", 113, 10, 114, 14)                    # (there are only clouds)
+    z.view(105, 3, (110, 5, 114, 14))
+    z.attack(110, 5, 114, 14, 1.1)
+    z.riddle("ark", 115, 0)
 
-    # around the lighthouse
-    ring = tidy(oval(48.6, 6, 6.2, 5.4) | box(43, 6, 45, 8) | box(46, 10, 50, 11))
-    z.lay("sand", ring & ~box(47, 4, 50, 7) & ~box(43, 9, 47, 9) & ~box(47, 8, 47, 8) & ~box(40, 10, 45, 11))
-    for x, y in [(x, y) for x in range(47, 51) for y in range(4, 8)] + [(x, 9) for x in range(43, 48)] + [(47, 8)]:
-        z.rock((x, y))
-    z.harps((45, 4), (50, 2), (53, 8))
-    z.put("attack", 43, 0, 55, 11, every=1.2, max=2, burst=2, lead="1-5", along=0.3, first=0.8)
-    z.put("attack", 43, 8, 52, 12, every=0)              # calm at the lamp and at the button
-    z.put("frame", 36, 0, 55, 11, 45, 7)                 # all of it, down to the button, and from the sea's bed on: nothing moves while he is under fire
+    # ------------------------------------------------- the harbour: the field
+    # (a dock in it, with a ship, and beside her the place where she is unloaded: the crane, and what there is to be seen)
+    z.lay("quay", box(148, 5, 159, 16) | box(160, 12, 168, 16) | box(167, 17, 168, 17))
+    for x0, y0, x1, y1 in GOODS + (CUSTOMS,):
+        z.g[y0:y1 + 1, x0:x1 + 1] = SOLID
+        z.kind[y0:y1 + 1, x0:x1 + 1] = ""
+    z.land(box(160, 5, 168, 8), box(148, 17, 172, 17), box(169, 15, 172, 16))
+    z.put("gaps", "-", 158, 9, 169, 11)
+    z.put("gaps", "-", 161, 5, 169, 8)                      # (where the crane stands, and where two play chess)
+    z.put("gaps", "-", 169, 15, 172, 16)
+    z.view(147, 3, (148, 4, 168, 17))
+    z.attack(148, 0, 168, 17, 1.7)
+    z.harps((157, 8), (150, 13), (158, 15))                 # they draw a large S: over the rose, round what came from Ophir, round the gold
+    z.riddle("ape_of_tarshish", 152, 18, "v")
 
-    # ------------------------------------------- the long way, that winds
-    # (the wall at the beach's end stops him right above the gap with the
-    # button: whoever turns down there walks through it)
-    z.put("post", 49, 10, "L")
-    z.rock((45, 10), (45, 11), (44, 12), (45, 12), (47, 12), (48, 12))
-    z.lay("sand", box(46, 12, 46, 12) | box(44, 13, 48, 16))
-    z.put("button", "green45", 46, 12)
-    z.wire("green45", (46, 12), (46, 16.5))
-    z.lay("bed", box(45, 17, 56, 19) | box(53, 20, 56, 20) | box(53, 21, 55, 21))
-    z.lay("bed", box(39, 22, 55, 22) | box(39, 23, 54, 23) | box(40, 24, 53, 24) | box(39, 20, 41, 21))
-    z.lay("bed", box(34, 17, 43, 17) | box(33, 18, 43, 19) | box(33, 20, 35, 25))
-    z.put("sea", "green45", 33, 17, 56, 25, 46, 17, hold=4.2, close=0.2)
-    z.way((46, 12))
-    z.put("frame", 33, 12, 44, 25, 43.1, 18.7)           # all its windings, and the water that comes after him, on one screen
-    z.put("frame", 45, 12, 56, 25, 43.1, 18.7)           # (in two halves for narrow windows)
-    z.harps((46, 15), regrow=True)
-    z.harps((55, 17), (56, 18), (43, 17), (43, 19), (34, 21))
-    z.put("attack", 32, 12, 58, 25, every=1.7, max=2, lead="1-5", along=0.25, first=1.5)
-    z.put("attack", 32, 21, 36, 25, every=0)             # (or his rowing boat would lie on his own galley)
+    # ------------------------------------------------- from the ship to the baker
+    z.lay("jetty", box(173, 15, 191, 17))
+    z.view(169, 12, (173, 15, 191, 17))
+    z.attack(173, 15, 191, 17, 1.2)
+    z.harps((190, 17))                                      # at the jetty's end, past the way on
+    z.riddle("bread", 170, 0)
+    z.g[14, 173:188] = GAP                                  # (water, between the baker's rock and the jetty)
+    z.land(box(185, 18, 191, 19))
+    z.lay("sand", box(203, 2, 207, 4) | box(205, 5, 207, 7) | box(203, 8, 207, 10) | box(203, 11, 205, 14))
+    z.land(box(203, 0, 208, 1), box(203, 5, 204, 7), box(208, 2, 208, 11), box(206, 11, 207, 14))
+    z.view(190, 1, (203, 2, 207, 14))
+    z.attack(203, 0, 207, 14, 1.2)
+    z.harps((206, 9))                                       # off his line, and two throw at once here
+    z.riddle("nachshon", 196, 15)
 
-    # ---------------- Saul's galley, alongside the round island: he runs up
-    # and down its deck beside David, and his spear must ring the gong on the
-    # buoy, or no bridge comes to the raft. The deck ends one row below the
-    # bridge's, so the lamp and the way in are out of his reach.
-    z.lay("sand", box(33, 26, 36, 26) | box(33, 27, 37, 27) | box(33, 28, 39, 31) | box(33, 32, 38, 32) | box(34, 33, 38, 33) | box(34, 34, 37, 34))
-    z.put("post", 34, 27, "D")
-    z.g[box(29, 26, 30, 35)] = SOLID
-    z.kind[box(29, 26, 30, 35)] = "galley"
-    z.put("tower", 30, 30, 30, 34, "R", 33, 30, 39, 34)
-    z.put("gong", "orange46", 40, 32)
-    z.put("bridge", "orange46", 40, 29, 41, 29, "R")
-    z.wire("orange46", (40, 32), (40, 29.4))
-    z.put("stay", 37, 32, "orange46")
-    z.harps((35, 31))
-    z.harps((36, 29), regrow=True)
-    z.put("attack", 31, 26, 41, 35, every=0)
-    z.put("frame", 33, 26, 39, 34, 36.4, 28)
-    z.put("frame", 33, 22, 35, 25, 36.4, 28)             # (from the sea's last stretch on, so that he sees where he comes ashore)
-    z.put("gaps", "-", 28, 26, 32, 35)                 # no rowing boats between the galley and the beaches
-    # -------------------------------------------- the sheep on the raft
-    # The narrow bridge leads right up to the sheep, which hops along before
-    # him to the raft's edge; from above it goes down into the corner, onto
-    # the plate. Along the lower and the right edge it always ends up there.
-    # The sea wants the plate and the button on the shore together, 17 cells
-    # apart: too far for him to hold the one and run to the other before the
-    # way closes. With the sheep on the plate the button works as he knows it:
-    # up between the walls of water, past the whale's mouth, to the atoll.
-    z.lay("raft", box(42, 27, 50, 33))
-    z.put("sheep", 45, 29, plate="50,33")
-    z.put("plate", "purple47", 50, 33)
-    z.lay("plank", box(51, 30, 53, 32))
-    z.lay("sand", box(54, 29, 62, 32) | box(55, 28, 59, 28) | box(56, 27, 59, 27) | box(59, 26, 59, 26))
-    z.rock((58, 26), (60, 26), (60, 27), (60, 28))
-    z.way((42, 29))
-    z.put("push", "R", 8)
-    z.way((49, 27), (50, 27), (50, 28))
-    z.put("push", "D", 5)
-    z.put("post", 59, 29, "U")
-    z.put("button", "purple47", 59, 26)
-    z.lay("bed", box(58, 6, 60, 25))
-    z.put("sea", "purple47", 58, 6, 60, 25, 59, 25, hold=1.8, close=0.2)
-    z.wire("purple47", (50, 33), (50, 31), (57, 31), (57, 27), (59, 27), (59, 26))
-    z.wire("purple47", (59, 26), (59, 25.4))
-    z.put("frame", 58, 14, 60, 25, 62.1, 19)            # on the way up he passes the shut gate, the tongue, the mouth
-    z.way((59, 26))
-    z.harps((55, 31), (61, 30))
-    z.put("frame", 42, 27, 62, 33, 50, 26.6)             # sheep, plate, button and the sea they part, on one screen
-    z.put("attack", 35, 26, 53, 34, every=0)
-    z.put("attack", 54, 26, 62, 32, every=1.1, max=2, lead="0-4", along=0.3, first=0.8)
-    z.put("attack", 56, 26, 60, 30, every=0)              # calm at the lamp and at the button
-
-    # ------------------------------------ the atoll, the ark in its lagoon
-    # The blue button opens the gate to the whale's tongue, right below across
-    # the water. But its clock is short, and on foot it is all the way around
-    # the lagoon, where his way leads him the first time. When he comes back
-    # from there, the short way lies straight before him: the yellow button in
-    # the bay is what he knows from Moses, and parts the sea as far as the
-    # gate. First the blue one, then the yellow one: the sea does not wait for
-    # long either.
-    ring = (box(58, 1, 74, 12) & ~box(58, 1, 58, 1) | oval(74, 6.5, 6.9, 6.0)) & ~(box(61, 4, 74, 9) | oval(74, 6.5, 3.7, 2.7))
-    z.lay("sand", ring & ~box(58, 6, 61, 12) | box(62, 4, 64, 4) | box(62, 13, 63, 13))
-    z.rock((61, 4), (65, 4), (61, 13), (64, 13))
-    z.put("post", 60, 2, "R")
-    z.put("button", "blue48", 67, 2, hold=4.4)
-    z.put("gate", "blue48", 62, 13, 63, 13)
-    z.wire("blue48", (67, 2), (77, 2), (79, 4), (79, 9), (77, 11), (62.5, 11), (62.5, 12.6))
-    z.put("button", "yellow49", 63, 4)
-    z.lay("bed", box(62, 5, 64, 9))
-    z.put("sea", "yellow49", 62, 5, 64, 9, 63, 5, hold=2.4, close=0.2)
-    z.wire("yellow49", (63, 4), (63, 4.6))
-    z.way((67, 2), (63, 4), (63, 13))
-    z.harps((63, 7), (75, 2), (80, 6))
-    z.harps((59, 3), (66, 11), regrow=True)              # (the second one lies three steps beside the way to the gate: who is quick has time for it)
-    z.put("frame", 57, 0, 81, 12, 68, 7.2)               # (as far left as the notes' number allows: the lagoon's far end shall not lie under the thumb. The gate's own cells have the whale's frame: whoever stands in it is through)
-    z.g[box(67, 5, 75, 8)] = SOLID                       # the ark: a spear sticks in it
-    z.kind[box(67, 5, 75, 8)] = "ark"
-
-    # ---------------------------------------------------------- the whale
-    # Her tongue reaches up to the gate. Its last cells are in line with her
-    # throat: whoever walks down to the edge and turns walks straight in. The
-    # view shows her back already then: he comes up out of the blowhole.
-    z.g[box(65, 16, 77, 24)] = SOLID
-    z.lay("tongue", box(62, 14, 63, 20) | box(64, 19, 64, 20) | box(65, 19, 67, 21) | box(68, 20, 68, 20))
-    z.harps((66, 20))                                    # (in her mouth, on his way: beside it, on two cells' width, it was a trap)
-    z.put("frame", 61, 13, 68, 21, 74.6, 18.8)           # (from the gate on: the turn into her mouth comes soon)
-    z.put("frame", 77, 17, 86, 22, 74.6, 18.8)           # until he is past the barnacles
-    z.put("portal", "teal", 68, 20)
-    z.lay("whale", box(77, 20, 77, 20) | tidy(box(78, 18, 86, 22) | trail([(84, 20), (87.5, 20), (91, 18.6)], 5.2) & (z.yy <= 22) & (z.yy >= 17) & (z.xx < 92)) | box(90, 17, 91, 20))
-    z.put("portal", "teal", 77, 20)
-    z.way((68, 20))
-    z.put("post", 79, 20, "R")
-    z.rock((82, 18), (82, 19), (82, 20), (86, 20), (86, 21), (86, 22))       # barnacles, to wind between and to hide behind
-    z.harps((84, 21), (88, 21), (91, 18))
-    z.put("attack", 57, 0, 81, 25, every=0)              # peace while he has to understand;
-    z.put("attack", 74, 0, 81, 13, every=3.4, max=1, lead="2-5", along=0.2, first=0.6)       # only at the lagoon's far end the king looks in now and then
-    z.put("attack", 78, 14, 91, 26, every=1.0, max=2, burst=2, lead="1-5", along=0.25, first=1.4)
-
-    # its flanks
-    p = np.pad(z.kind == "whale", 1)
-    rim = np.zeros(p.shape, bool)
-    for dy in (-1, 0, 1):
-        for dx in (-1, 0, 1):
-            rim |= np.roll(p, (dy, dx), (0, 1))
-    z.land(rim[1:-1, 1:-1] & (z.xx < 92), box(92, 16, 93, 16), box(92, 21, 93, 21))
-    z.kind[(z.kind == "land") & (z.xx > 74) & (z.xx < 94)] = "flank"
-
-    # ------------------------------------- over the edge, onto the rainbow
-    z.lay("rainbow", box(92, 17, 99, 20))
-    z.way((98, 18))
-    z.harps((95, 19))
-    z.put("attack", 92, 10, 99, 26, every=1.1, max=3, lead="1-5", along=0.3, first=0.6)
-    z.put("gaps", "cloud", 93, 0, 99, 35)
-
-    # ------------------------------------------------- land beside the way
-    bridges = box(12, 22, 14, 25) | box(20, 29, 22, 31) | box(22, 16, 24, 17) | box(40, 28, 41, 33)
-    z.g[bridges] = SOLID                                 # (not there)
-    z.land(oval(8.6, 27.6, 2.6, 2.9), oval(7.6, 34.6, 3.4, 1.2), box(22, 9, 28, 9) | box(25, 10, 27, 11), oval(17.6, 26.4, 2.2, 1.7), oval(13.5, 35, 5.2, 1.4), oval(4.2, 26.4, 1.7, 1.2), oval(4.2, 34.2, 1.9, 1.2),
-           oval(23.4, 2.2, 4.8, 1.8), oval(18.3, 5.4, 1.7, 2.8), oval(27.6, 11.4, 2.4, 1.9), oval(31, 10.4, 2.4, 1.2), oval(30.6, 3.2, 2.9, 1.7),
-           oval(54.6, 3.2, 1.5, 2.6), oval(43, 2.9, 1.5, 1.9), oval(52.6, 12.2, 2.8, 1.5), oval(42.6, 13.6, 1.5, 2.2), box(43, 10, 44, 11), oval(49.6, 14.2, 1.5, 1.9),
-           oval(38.0, 34.4, 1.6, 1.0),
-           box(59, 0, 77, 0), oval(77.6, 6.6, 5.9, 6.3) & (z.xx > 76), box(65, 13, 76, 13), oval(64.8, 29.4, 2.3, 3.8), oval(61.6, 27.4, 1.6, 1.6), oval(58, 34, 5.6, 1.6), oval(55.0, 26.6, 2.2, 1.9))
-    z.g[bridges] = GAP
-    # The beaches the painter draws around the sand, and the ship's bow, stern
-    # and barrels: Saul stands there, too; a boat would lie on dry land.
-    for x, y in ((10, 8), (16, 8), (10, 9), (16, 9), (11, 7), (12, 7), (13, 7), (14, 7), (15, 7), *((x, y) for y in (8, 9) for x in range(11, 16)), *((x, 10) for x in range(10, 17)), (10, 20), (16, 20), (11, 21), (15, 21),
-                 (5, 13), (6, 13), (7, 13), (11, 26), (6, 26), (6, 27), (4, 33), (5, 33), (6, 33), (28, 4), (25, 12), (53, 2), (53, 10), (49, 12), (49, 16),
-                 (29, 32), (37, 34), (63, 26), (63, 27), (63, 32)):
-        if z.g[y, x] == GAP:
-            z.g[y, x] = SOLID
-    for x, y in ((89, 23), (93, 16), (93, 21)):          # open water beside the whale: there he needs his boat, or his cloud
-        z.g[y, x] = GAP
-
+    # ------------------------------------------------- the great fish, and the end of the world
+    z.lay("back", box(229, 24, 233, 26) | box(231, 17, 233, 23) | box(231, 17, 239, 19))
+    z.land(box(229, 15, 235, 16), box(229, 17, 230, 23), box(229, 27, 235, 28), box(234, 20, 235, 27))
+    z.put("gaps", "-", 236, 13, 239, 23)                    # (there the world falls over its edge)
+    z.view(207, 13, (229, 16, 239, 27))
+    z.attack(229, 15, 239, 27, 1.2)
+    z.harps((231, 18))                                      # right under her eye
     moving(z)
     return z
 
 
 def moving(z):
     """What stirs in the scenery (the pictures are in art_sea.py)."""
-    d = lambda name, x, y, *words, **opts: z.put("decor", "sea_" + name, x, y, *words, **opts)
-    # the pier and the ship
-    d("fisher", 3.5, 10.3, frames=3, ms=800, drift=0.12)
-    d("cat", 7.95, 12.35, frames=4, ms=420)
-    d("sit", 3.2, 12.75, frames=4, ms=1300)
-    d("noharps", 8.2, 20.7, sway=5)
-    d("shark", 4.6, 21.8, spin=38)
-    d("duck", 4.6, 21.8, sway=9)
-    d("flag", 16.5, 20.8, frames=4, ms=170)
-    d("lookout", 13, 13, sway=50)
-    d("turtle", 4.6, 4.2, frames=2, ms=900, drift=0.4, sway=2)
-    # the island with the palms
-    d("palm_b", 14.6, 29.75, sway=3)
-    d("palm_b", 4.6, 29.75, sway=3)
-    d("palm_c", 8.9, 26.4, sway=3)
-    d("palm_a", 17.9, 26.2, sway=3)
-    d("crab", 13.4, 35.0, frames=2, ms=240, drift=1.3)
-    # the isle before the sea parts
-    d("palm_a", 21.2, 1.6, sway=3)
-    d("palm_a", 25.7, 1.6, sway=3)
-    d("palm_a", 17.95, 5.2, sway=3)
-    d("palm_b", 28.0, 12.0, sway=3)
-    d("moses", 31.05, 2.5, frames=2, ms=900, off="yellow44")
-    d("parting", 31.05, 2.5, frames=2, ms=200, on="yellow44")
-    d("fire", 29.35, 3.05, frames=3, ms=130)
-    d("dolphin", 30.0, 20.6, frames=6, ms=270)
-    d("school", 37.4, 2.2, frames=2, ms=260, drift=0.5)
-    d("scope", 86.4, 3.0, frames=6, ms=700)
-    d("yellow", 37.2, 5.83, frames=6, ms=420)
-    d("bottle", 40.6, 13.2, sway=12, drift=0.2)
+    def d(name, x, y, *words, shade=None, **opts):
+        if shade:                                           # its shadow: which picture, and how far off it lies
+            opts["shade"] = ",".join(map(str, ("sea_" + shade[0],) + shade[1:]))
+        z.put("decor", "sea_" + name, round(x, 3), round(y, 3), *words, **opts)
+
+    def bird(what, x, y, ms, drift):
+        d(what, x, y, "top", "flip", frames=4, ms=ms, drift=drift, shade=("bird_shade", 0.5, 0.95))
+
+    def room(name):
+        x0, y0, _ = z.rooms[name]
+        return lambda what, x, y, *words, **opts: d(what, x + x0, y + y0, *words, **opts)
+
+    def waves(x0, y0, x1, y1, **when):
+        """The water stands on both sides of a parted way (its cells' edges), as long as it is open."""
+        if y1 - y0 > x1 - x0:
+            n = math.ceil((y1 - y0) / 2)
+            for i in range(n):
+                y = y0 + 0.5 + i * (y1 - y0 - 2) / (n - 1)
+                d("crest_l", x0 - 0.5 - 0.36, y, frames=3, ms=150, **when)
+                d("crest_r", x1 - 0.5 + 0.36, y, frames=3, ms=150, **when)
+        else:
+            n = math.ceil((x1 - x0) / 2)
+            for i in range(n):
+                x = x0 + 0.5 + i * (x1 - x0 - 2) / (n - 1)
+                d("crest_u", x, y0 - 0.5 - 0.36, frames=3, ms=150, **when)
+                d("crest_d", x, y1 - 0.5 + 0.36, frames=3, ms=150, **when)
+
+    # the pier
+    d("fisher", 1.95, 22.9, frames=3, ms=800, drift=0.12)
+    d("cat", 3.05, 20.55, frames=4, ms=420)
+    d("sit", 2.15, 16.0, frames=4, ms=1300)
+    d("noharps", 0.4, 26.1, sway=5)
+    d("shark", 2.95, 26.75, spin=38)
+    d("duck", 2.95, 26.75, sway=9)
+    bird("gull", 8.2, 15.2, 190, 1.6)
+
     # the lighthouse
-    d("beam", 48.5, 4.28, "top", spin=42)
-    d("seal", 55.0, 2.3, frames=4, ms=240)
-    for x, y in ((51.9, 12.1), (53.1, 12.55), (54.2, 11.9)):
-        d("sit", x, y, frames=4, ms=1300)
-    d("palm_b", 42.9, 13.6, sway=3)
-    d("octopus", 37.6, 12.6, frames=3, ms=260, drift=0.1)
-    d("buoy", 54.6, 15.4, sway=8)
-    # Noah's ark, and two who missed it
-    on = lambda px, py: (round(ARK[0] + px / 48 - 0.5, 3), round(ARK[1] + py / 48 - 0.5, 3))
-    d("giraffe_a", *on(366, 92), sway=4)
-    d("giraffe_b", *on(400, 86), sway=4)
-    for px in (148, 189, 271, 312):
-        d("peek", *on(px, 129), frames=6, ms=650)
-    d("noah", *on(230, 118), frames=2, ms=1700)
-    d("snail", 76.95, 5.55, frames=4, ms=620)
-    d("snail", 76.95, 6.75, frames=4, ms=830)
-    d("palm_b", 82.8, 8.5, sway=3)
-    d("palm_a", 81.6, 1.7, sway=3)
-    d("dove", 86.4, 5.6, "flip", frames=2, ms=210, drift=1.4)
-    d("unicorns", 85.6, 8.6, frames=2, ms=600, drift=0.15, sway=2)
-    # the long way
-    for x, y, c in ((49.4, 16.83, "orange"), (52.3, 16.83, "yellow"), (47.6, 21.83, "yellow"), (37.3, 16.83, "orange"), (34.6, 16.83, "yellow")):
-        d(c, x, y, frames=6, ms=420)
-    d("jump", 34.0, 14.2, frames=5, ms=240)
-    d("jump", 45.6, 25.75, frames=5, ms=260)
-    # Saul's galley
-    d("royal", 31.38, 35.1, frames=4, ms=170)
-    d("parrot", 28.8, 31.9, frames=4, ms=600)
-    d("palm_b", 55.0, 26.2, sway=3)
-    d("palm_a", 65.9, 26.6, sway=3)
-    d("serpent", 71.6, 31.0, frames=2, ms=700, drift=0.2)
-    # the whale
-    d("tip", 62.5, 13.775, frames=4, ms=420)
-    d("flipper_a", 74.6, 14.3, sway=2)
-    d("flipper_b", 75.2, 26.2, sway=3.5)
-    d("eye", 71.2, 16.2, frames=6, ms=700)
-    d("eye", 71.2, 23.8, frames=6, ms=700)
-    d("jonah", 73.4, 20.0, frames=4, ms=500)
-    d("spout", 77, 18.75, "top", frames=3, ms=110)
-    d("calf", 81.0, 13.4, frames=3, ms=330, drift=0.45)
-    d("bather", 82.0, 26.4, sway=7, drift=0.3)
-    d("rower", 88.2, 12.6, frames=4, ms=170)
-    d("brim", 88.6, 26.0, sway=5)
-    # the edge of the world
-    for y in (1.5, 5.5, 9.5, 27.3, 31.3, 34.5):
-        d("brink", 93.9, y, frames=3, ms=120)
-    for x, y in ((94.6, 17.4), (96.5, 20.1), (97.9, 17.9)):
+    r = room("which_way_in")
+    r("beam", 13, 1.34, "top", spin=30)
+    r("keeper", 9.2, 2.62, frames=4, ms=700)
+    r("dolphin", 29.6, 9.4, frames=6, ms=270)
+    r("snout_r", 11.0, 5.58, frames=4, ms=900)
+    r("snout_l", 15.95, 5.58, frames=4, ms=900)
+    r("palm_a", 0.55, 12.1, sway=3)
+    r("palm_b", 9.4, 12.9, sway=3)
+    r("palm_c", 25.2, 12.2, sway=3)
+    r("crab", 18.6, 12.9, frames=2, ms=240, drift=0.6)
+    r("bottle", 31.0, 12.4, sway=12, drift=0.2)
+
+    # the first parted sea
+    d("fire", 50.3, 16.35, frames=3, ms=130)
+    d("basket", 54.9, 18.0, frames=4, ms=1300, drift=0.25, sway=3)
+    d("moses", 48.9, 17.6, frames=2, ms=900, off="teal90")
+    d("parting", 48.9, 17.6, frames=2, ms=200, on="teal90")
+    waves(43, 20, 47, 27, on="teal90")
+    for i, (x, y) in enumerate(((42.3, 21.4), (46.75, 22.5), (42.3, 24.6), (46.75, 24.9))):
+        d(("orange", "yellow")[i % 2], x, y, frames=6, ms=420, on="teal90")
+    d("school", 37.0, 26.7, frames=2, ms=260, drift=0.5)
+
+    # the shore of the exodus
+    r = room("not_a_hoof")
+    waves(60, 27, 69, 30, on="blue20")
+    r("orange", 13.6, 5.35, frames=6, ms=420, on="blue20")
+    r("snorkel", 16.4, 5.3, frames=6, ms=500, on="blue20")
+    r("yellow", 19.2, 5.35, frames=6, ms=420, on="blue20")
+    r("yellow", 14.6, 9.55, frames=6, ms=470, on="blue20")
+    r("orange", 18.4, 9.55, frames=6, ms=380, on="blue20")
+    r("jump", 19.0, 5.0, frames=5, ms=240, off="blue20")
+    r("turtle", 15.9, 2.9, frames=2, ms=900, drift=0.4, sway=2)
+    r("octopus", 16.6, 12.2, frames=3, ms=260, drift=0.1)
+    r("warden", 7.35, 13.05, frames=4, ms=330)
+    r("frog", 0.75, 10.9, frames=4, ms=640)
+    r("frog", 0.95, 4.72, frames=4, ms=810)
+    for i, (x, y) in enumerate(((30.9, 6.35), (31.9, 8.4), (30.9, 10.5))):
+        r(f"bored{i}_", x, y, frames=2, ms=1300, off="yellow20")
+        r(f"timbrel{i}_", x, y, frames=2, ms=240, on="yellow20")
+    r("palm_a", 0.95, 2.5, sway=3)
+    r("palm_b", 11.3, 14.2, sway=3)
+    r("palm_c", 32.2, 0.9, sway=3)
+
+    # what comes from Lebanon
+    d("beaver", 73.2, 19.3, frames=4, ms=420, drift=0.2)
+
+    # Jaffa
+    r = room("arise_go")
+    r("captain", 3.55, 2.05, frames=4, ms=260)
+    r("lurk", 26.0, 1.35, frames=4, ms=900)
+    r("seller", 0.86, 6.55, frames=4, ms=1100)
+    r("sit", 9.0, 2.0, frames=4, ms=1300)
+    r("sit", 20.3, 2.0, frames=4, ms=1500)
+    r("cat", 2.35, 11.9, frames=4, ms=420)
+
+    # the sleepers
+    r = room("sleeper")
+    r("spear", 17.75, 5.55, off="red40")                        # at his bolster; but when he wakes they are gone (1 Samuel 26:12)
+    r("jug", 17.5, 7.15, off="red40")
+    r("spear_gone", 17.75, 5.55, on="red40")
+    r("jug_gone", 17.5, 7.15, on="red40")
+    r("king", 19.9, 5.75, frames=4, ms=520, off="red40")
+    r("woken", 19.9, 5.75, frames=16, ms=230, on="red40")
+    r("abner", 20.3, 7.55, frames=4, ms=560)
+    r("snore", 20.0, 5.15, "top", frames=4, ms=520, off="red40")
+    r("snore", 19.1, 6.7, "top", frames=4, ms=460)
+    r("jonah_sleeps", 20.2, 11.1, frames=4, ms=640)
+    r("snore", 20.0, 9.95, "top", frames=4, ms=640)
+    r("guard", 22.15, 3.15, frames=4, ms=700, off="red40")
+    r("alert", 22.15, 3.15, on="red40")
+    r("owl", 13.0, 1.5, frames=6, ms=700)
+    r("lurk_n", 12.6, 12.9, frames=4, ms=900)                  # she has come along, too
+
+    # between the night and the day
+    d("rooster", 107.1, 12.1, frames=6, ms=420)
+    bird("gull", 107.0, 5.2, 190, 1.4)
+
+    # the ark
+    r = room("ark")
+    r("giraffe_a", 9.15, 5.9, sway=4)
+    r("giraffe_b", 9.65, 5.75, sway=4)
+    for x, y in ((9.2, 7.25), (10.33, 5.0)):
+        r("peek", x, y, frames=6, ms=650)
+    bird("raven", 133.0, 13.3, 150, 3.4)
+    r("noah", 15.6, 4.6, frames=2, ms=1700)
+    r("snail", 17.6, 8.05, frames=4, ms=620)
+    r("snail", 18.7, 8.15, frames=4, ms=830)
+    r("unicorns", 6.3, 13.66, frames=2, ms=600, drift=0.15, sway=2)
+    r("coo", 30.15, 3.75, frames=4, ms=700, off="green50")
+    r("dove", 30.6, 2.7, "flip", frames=2, ms=210, drift=1.2, on="green50")
+    r("gates_open", 12.9, 6.0, off="orange50")
+    r("gates_shut", 12.0, 6.0, on="orange50")
+
+    # the harbour of Ezion-Geber
+    d("lookout", 162.93, 9.86, sway=50)
+    d("officer", 165.55, 12.2, frames=4, ms=520)
+    d("peek", 151.23, 8.88, frames=6, ms=650)                  # something is in one of the crates
+    d("glint", 155.4, 12.1, frames=4, ms=300)
+    d("glint", 165.3, 9.6, frames=4, ms=370)
+    d("sit", 162.6, 3.45, frames=4, ms=1300)
+    # a cat between two barrels, and the fish that leaps from one into the other over her head (their order counts: art_sea.sprites())
+    x, y = 161.75, 7.0
+    d("fishing", x, y, frames=14, ms=150)
+    for n, (dx, dy) in LEAP.items():
+        d(f"leap{n}_", x - 0.1 + dx / 48, y - 0.15 + dy / 48, frames=14, ms=150)
+    for i, side in enumerate((-1, 1)):
+        d(f"plop{i}_", x - 0.1 + side * 64 / 48, y - 0.35, frames=14, ms=150)
+    d("wheel", 167.65, 7.25, spin=50)
+    d("mouse", 167.65, 7.6, frames=4, ms=90)
+    d("load", 165.2, 4.65, sway=7, shade=("load_shade", 0.3, 4.2))
+    d("parrot", 167.32, 3.32, frames=12, ms=430)
+    d("chess", 170.5, 15.4, frames=12, ms=700)
+    bird("gull", 158.0, 4.0, 190, 3.0)
+    bird("gull", 156.0, 15.4, 170, 2.6)
+
+    # the ape of Tarshish
+    r = room("ape_of_tarshish")
+    r("peacock", 21.3, 9.6, frames=4, ms=900)
+    r("glint", 27.8, 0.2, frames=4, ms=330)
+    bird("gull", 155.6, 25.0, 190, 1.6)
+    r("jump", 2.4, 9.8, frames=5, ms=250)
+    d("bather", 193.9, 20.9, sway=7, drift=0.3)
+    for i, (x, y) in enumerate(((190.6, 21.0), (188.6, 21.9), (186.7, 21.1))):
+        d(f"navy{i}", x, y, sway=8, drift=0.3)
+    d("periscope", 183.3, 22.4, frames=6, ms=800)              # (her shadow under it: paint_sea.Stalker)
+
+    # bread upon the waters. The loaf goes from the baker into the one whirlpool and comes out of the other: each place on its
+    # way is a thing of its own, seen in one step out of fourteen (each thing's clock is seven steps ahead of the one's before,
+    # so their order counts: art_sea.sprites() reckons with it).
+    r = room("bread")
+    way = {2: (28.0, 8.2), 3: (27.6, 7.5), 4: (28.4, 6.8), 5: (28.5, 5.7), 6: (27.7, 5.7), 7: (28.0, 6.2), 8: (2.0, 6.1), 9: (1.5, 6.6), 10: (1.1, 7.4), 11: (1.0, 8.2)}
+    for step, (x, y) in way.items():
+        r(f"loaf{step}_", x, y, frames=14, ms=170)
+    r("baker", 28.75, 9.0, frames=14, ms=170)
+    r("eater", 0.45, 8.85, frames=14, ms=170)
+    r("mallard", 0.95, 10.15, frames=3, ms=900, drift=0.12)
+    r("mallard", 0.75, 3.7, frames=3, ms=1100, drift=0.15)
+    r("sit", 17.4, 2.9, frames=4, ms=1500)
+    r("gleaner", 10.6, 8.5, frames=4, ms=620)
+    bird("gull", 195.5, 8.6, 190, 2.2)
+
+    # Leviathan, whom he made to play therein (Psalm 104:26); and somebody has been here before
+    d("serpent", 214.4, 5.6, frames=2, ms=700, drift=0.2)
+    d("palm_a", 218.3, 11.7, sway=3)
+    d("palm_b", 211.6, 11.5, sway=3)
+    d("crab", 219.4, 12.9, frames=2, ms=240, drift=0.4)
+
+    # Nachshon jumps first
+    r = room("nachshon")
+    waves(218, 24, 225, 27, sea="blue80")
+    r("orange", 24.7, 8.35, frames=6, ms=420, sea="blue80")
+    r("snorkel", 26.3, 8.3, frames=6, ms=500, sea="blue80")
+    r("yellow", 27.9, 8.35, frames=6, ms=420, sea="blue80")
+    r("yellow", 23.3, 12.55, frames=6, ms=470, sea="blue80")
+    r("orange", 26.9, 12.55, frames=6, ms=380, sea="blue80")
+    r("nachshon", 23.2, 7.75, frames=4, ms=800)
+    for i, (x, y) in enumerate(((3.55, 3.7), (3.6, 5.95), (3.5, 7.95), (3.6, 10.3))):
+        r("ducker", x, y, frames=8, ms=520)
+    for i, (x, y) in enumerate(((0.8, 13.0), (3.9, 13.15), (9.0, 13.05), (10.2, 13.2), (11.4, 13.0), (13.9, 13.15), (15.0, 12.95))):
+        r(f"pilgrim{i % 6}_", x, y, frames=4, ms=1100)
+    r("guide", 21.05, 12.6, frames=4, ms=420)
+    for x, y in ((1.6, 11.9), (9.6, 11.7), (14.4, 11.9)):
+        r("hats", x, y, frames=4, ms=170, sea="blue80")
+    r("jump", 26.4, 4.4, frames=5, ms=260)
+
+    # the great fish at the end of the world
+    d("eye", 229.75, 15.55, frames=6, ms=700)
+    d("eye", 234.25, 15.55, frames=6, ms=700)
+    for y in (14.2, 22.6, 26.6):
+        d("brink", 237.5, y, frames=3, ms=120)
+    d("list", 235.0, 22.6, frames=4, ms=900)
+    for x, y in ((236.0, 17.3), (237.6, 18.7), (238.7, 17.1)):
         d("glint", x, y, frames=4, ms=160)
-    # gulls over everything
-    for x, y, k in ((17.6, 5.5, 2.5), (9.0, 24.0, 3.0), (34.0, 11.6, 3.0), (86.2, 11.4, 2.0), (49.5, 26.2, 3.0), (72.0, 29.4, 2.6), (85.6, 25.6, 2.0)):
-        d("gull", x, y, "top", "flip", frames=4, ms=190, drift=k)
 
 
 if __name__ == "__main__":

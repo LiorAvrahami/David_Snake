@@ -29,6 +29,8 @@ S sun hold=5
 g gate red1+red2
 
 about:
+**Changed after a test.** The sun fills three rows, 10 to 12, as big as it is painted (only its middle row worked before), and the candles burn 5.5 s instead of 4.5.
+
 **Idea.** He comes in over the sun, he can't miss it: everything stops, the stars, Saul, the hailstones in the air, for 5 s. Then the task: two candles, far left
 and far right, 4.5 s each, and the door in the middle above wants both. First try: one, then the other: 28 cells between them,
 the first is long out. Second try: quickly, while the sun of the way in still shines: he gets to the first candle and a little further, and time goes on. Why it fails: the

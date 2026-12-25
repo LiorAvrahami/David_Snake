@@ -7,24 +7,24 @@ spears: 0
 grid:
 #################################
 #################################
-##q............T..............Y##
+##Y..............T............q##
 #################################
-##################...############
-##################.h.############
-##################PPP############
-######...............############
-######A.............A############
-######...............############
-######............B..############
-######...............############
-######GGG####..##################
-######OOO####II##################
-######OOO####II##################
+#########...#####################
+#########.h.#####################
+#########PPP#####################
+#########...............#########
+#########A.............A#########
+#########...............#########
+#########..B............#########
+#########...............#########
+###############..####GGG#########
+###############II####OOO#########
+###############II####OOO#########
 legend:
 I in U
 O out D
 A portal white
-T twin same R skin=ape
+T twin same L skin=ape
 Y plate yellow1
 B button yellow2 hold=3
 G gate yellow1+yellow2
@@ -32,20 +32,22 @@ q plate purple
 P gate purple
 
 about:
-**Idea.** Two thoughts, one after the other, both from the portal and the twin together. *A step through the portal is no step for the ape. So David can run to the right for ever, and the ape goes on and on. And then: how do I get to the gate on the left without ever going left? By going right, round the world.*
-- *First try:* he goes right, the ape goes right; but the cabin is 15 cells wide and the yard 29: when David stands at the right wall the ape has done a third of its way, and every step back takes it back too.
-- *First aha:* the two portals in the walls: in at the right, out at the left, still going right: a treadmill. After one round the ape sits on the plate at the yard's end, held there by the end of the yard.
-- *Second try:* now the button (on the right) and off to the gate (on the left): with his first step to the left the ape leaves its plate, and the gate shuts.
-- *Second aha:* never go left again. From the button up and right through the wall: he comes out on the left, and there is the gate.
+**Idea.** Two thoughts, one after the other, both from the portal and the twin together. *A step through the portal is no step for the ape. So David can run to the left for ever, and the ape goes on and on. And then: how do I get to the gate on the right without ever going right? By going left, round the world.*
+- *First try:* he goes left, the ape goes left; but the cabin is 15 cells wide and the yard 29: when David stands at the left wall the ape has done a third of its way, and every step back takes it back too.
+- *First aha:* the two portals in the walls: in at the left, out at the right, still going left: a treadmill. After one round the ape sits on the plate at the yard's end, held there by the end of the yard.
+- *Second try:* now the button (on the left) and off to the gate (on the right): with his first step to the right the ape leaves its plate, and the gate shuts.
+- *Second aha:* never go right again. From the button up and left through the wall: he comes out on the right, and there is the gate.
 
-**Solution.** In at 14,12, up to row 8 (5), right through the portal at 20,8 (6), out at 6,8, right to 18,8 (12: on the way the ape reaches the plate at 30,2 and stays there), down to the button 18,10 (2); right 1, up 2, right 1 into the portal again, out at 6,8; right 1 and down to the gate in row 12 (5). 37 cells = 6.7 s; from the button to the gate 9 to 12 cells = about 2 s of 3 s.
+**Solution.** In at 15,12, up to row 8 (4), left through the portal at 9,8 (6), out at 23,8, left to 11,8 (12: on the way the ape reaches the plate at 2,2 and stays there), down to the button 11,10 (2); left 1, up 2, left 1 into the portal again, out at 23,8 and down to the gate in row 12 (4). 34 cells = 6.1 s; from the button to the gate 8 cells = 1.4 s of 3 s.
 
-**Why nothing else works.** Search: without the portal no solution, with 14 notes neither, and not even if the ape sits on its plate from the beginning: from the button (column 18) to the gate (columns 6 to 8) there are ten steps to the left or a portal. The ape on the yard has no post to catch on, so there is no other way to shift it.
+**Why nothing else works.** Search: without the portal no solution, with 14 notes neither, and not even if the ape sits on its plate from the beginning: from the button (column 11) to the gate (columns 21 to 23) there are ten steps to the right or a portal. The ape on the yard has no post to catch on, so there is no other way to shift it.
 
-**Harps.** One (19,5) behind the purple gate, which is the same riddle in the mirror: the ape at the LEFT end opens it, but it is on the RIGHT: run left round the world and up. Whoever understood the room gets it with a grin (30 cells = 5.4 s).
+**Harps.** One (10,5) behind the purple gate, which is the same riddle in the mirror: the ape at the RIGHT end opens it, but it is on the LEFT: run right round the world and up. Whoever understood the room gets it with a grin (30 cells = 5.4 s).
 
 **Scene.** King Solomon's fleet from Tarshish, "bringing gold, and silver, ivory, and apes, and peacocks" (1 Kings 10:22). The cabin is the ship's hold seen from above, the ring of the portal is a porthole on either side; the yard runs across the top of the picture over the whole ship. The ape wears a paper crown and carries a harp made of a banana; when David bumps into a wall it holds its head. On the right quay stacks of ivory, gold bars, and a peacock on a crate who finds it all beneath him. An ape that apes: nothing needs to be explained.
 
 **Difficulty** 8. **Before it:** Jonathan (`twin same`), who does what David does; portals; a gate with two gems.
-**Spears:** no, or one now and then: a dodge to the left costs the ape its place.
-**Worry.** One needs to see that the ape stands still while David jumps: it should look at the porthole, puzzled. The way in must come from below as drawn: a long way in from the left would give David the room to push the ape further without the portal.
+**Spears:** no, or one now and then: a dodge to the right costs the ape its place.
+**Worry.** One needs to see that the ape stands still while David jumps: it should look at the porthole, puzzled. The way in must come from below as drawn: a long way in from the side would give David the room to push the ape further without the portal.
+**Changed for the world (25 Dec).** Mirrored left and right, and the cabin moved to the middle of the ship (columns 9 to 23): so the way in comes straight from the harbour's quay above, and the way out lies right of it, not under the thumb. In the world it stands upside down (flip v): the yard is below, the doors are above. Proved again: 34 cells, 1.6 s to spare.
+**The picture (25 Dec, the stranger's list).** No paper crown on the ape and no sail under his beam any more: both were a coloured blur. The two yellow lines are led by hand (`LINES` in zone_sea.py): the button's had run across the way in, like a tripwire.

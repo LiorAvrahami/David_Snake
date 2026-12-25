@@ -10,7 +10,7 @@ grid:
 ##..................#.......#####
 ##..................n.......b..OO
 ##..................n.......b..OO
-##......######......n.......b..OO
+##......######......n.......#####
 ##......######......#.......#####
 ##......######......#############
 ##..................#......h#####
@@ -54,3 +54,6 @@ wrapped in a robe, in slippers, with a candle: "Why have you disturbed me?" (28:
 
 **Worry.** Purple wire and both purple things must be readable at 4 cells of light; a wire that is on should shine through the dark (cheap: draw it above the night). In daylight the room would be much weaker. Someone who goes
 for the cellar first and never saw the doorway open meets a ghost, not a contradiction: the entrance leads him along the doorway, but does not force him.
+
+**In the world.** The exit is two cells wide (rows 3 and 4), as the way into the climb is, which stands door to door with it: nobody runs into a corner he could not see. The ghost stands in the
+shut gate as a picture (decor).

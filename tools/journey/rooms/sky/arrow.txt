@@ -8,29 +8,37 @@ grid:
 ########################III######
 ########################III######
 ##..J..pp######h.............####
-###############..............eOOO
-##~~~~~~~######..............eOOO
-#G~~~~~~~w~.s................eOOO
+###############..............####
+##~~~~~~~######..............####
+#G~~~~~~~w~.s................####
 ##~~~~~~~#..#................####
-##########..#.###################
-##########..#.###################
-##............###################
-##............###################
-##............###################
-##............###################
-#################################
-#################################
+##########..#.############eee####
+##########..#.############...####
+##............############...####
+##............############...####
+##............############...####
+##............############...####
+##########################OOO####
+##########################OOO####
 legend:
 I in D
-O out R
+O out D
 s sling
-J twin same R
+J twin same R skin=sky_jonathan
 p plate red
 w gate red
 G gong blue
 e gate blue
 
 about:
+**Changed after a test.** The plate is two cells long, columns 7 and 8: one step to the left leaves Jonathan on it, two do not (before, the right idea worked by a tenth of a second only).
+
+**With the engine of 25 Dec, 15:45,** Jonathan steps together with David, no longer a beat later. The plate of two cells does what his delay did: one single step to the left leaves him on it, two do
+not. So the solution is what it was; the "one step behind" below is now "one step may go left".
+
+**Changed for the world (sky).** The way out stood in the right wall, (29,3..5); now its gate lies in the hall's long wall, (26..28,7), and the way goes on straight
+through it: in the sky the room stands upside down, he comes in from below, sees the gate before him, and it is not under the thumb. Nothing else is touched. (Below, the old places.)
+
 **Idea.** Jonathan stands on a ledge of his own and copies every step. On the plate at the right end of his ledge he holds the little window open through which the stone has to fly, to the **left**. David comes along the wall from the right, over the sling: clack, shut. Of course: he went left, so Jonathan went left, too, off his plate. If I go right he comes back; but then the stone flies right. It seems impossible.
 Aha: Jonathan is always *one step behind*. The last step before the shot may go left, only the last one. So all the others have to go right: down into the lower hall, far to the left, a long run to the right that takes Jonathan to his plate, up the shaft, and then one single step to the left.
 

@@ -15,13 +15,13 @@ grid:
 ##.......#####..............g..OO
 ##.......#####..............g..OO
 ##...............s..........g..OO
-##..........................#####
-##..........................#####
-##..........................#####
-####III##########################
-####III##########################
+II..........................#####
+II..........................#####
+II..........................#####
+#################################
+#################################
 legend:
-I in U
+I in R
 O out R
 s sling
 t sling
@@ -33,7 +33,7 @@ about:
 **Idea.** The gong hangs on the rim, a sling lies right below it, in a little bay: easy. He runs up over the sling, the stone flies up, and hits the king on the head, for the king walks on the rim above him, wherever he goes. Again: the king again. He is
 up on his feet just before the next stone lies ready. The aha: he is always in the line because he follows me; so he has to lie down before I get there. The other sling is not for the gong, it is for the king.
 
-**Solution.** 1. In at (6,12), right along row 10 to (17,10), up over (17,9): the stone hits Saul at (17,1). He is out for 2.7 s.
+**Solution.** 1. In at (2,11), right along row 10 to (17,10), up over (17,9): the stone hits Saul at (17,1). He is out for 2.7 s.
 2. Up to row 6, right to (22,6), up the bay and over (23,4) going up: 11 cells = 2.0 s after the first shot (2.7 is 1.35 times that). The second stone rings (23,1): red for good.
 3. Out of the bay, down to (27,7), right through the gate. 10 cells. 6.7 s in all.
 
@@ -48,3 +48,6 @@ round his head, and he gets up with a bump, later with two. A sign at the entran
 
 **Worry.** Two numbers are needed: the king out for a little less than the 3 s of the sling (if he is out longer elsewhere, give this room its own), and Saul must really be in David's column when he shoots. If he stands still while throwing he can be 3 or 4 cells behind, and a lucky first shot
 gets past him: let him not throw while David is in the bay (columns 22..24).
+
+**In the world.** He comes in from the left, below the first sling (rows 10 to 12), instead of from below: the climb lies right above, so the way between them is short and fits on
+one view. (Solver: 40 steps instead of 38, nothing else is different.)

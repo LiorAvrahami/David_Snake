@@ -1,285 +1,303 @@
 name: sky
-title: Over the rainbow|מעל הקשת
-size: 120 36
-saul: ufo ufo
+title: The sky|השמיים
+size: 240 36
+saul: cloud ufo
 wear: helmet
 grid:
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~........~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~..........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~............~~~~~~~~~~~~~~~~~
-~~~~~~~~~............~~~~~~~~~~~~~~~~~~~~~.......~~~~......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............~~~~~~~~~~~~~~~~
-~~~~~~~~~............~~~~~~~~~~~~~...~~~~~......~~~~~......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~................~~~~~~~~~~~~~~~~
-~~~~~~~~~............~~~~~~~~~~~.....~~~~~......~~~~~~~~~~.~~~~~~~~~~~~..........~~~~~~~.....~~~~~~~~....~~~~~~~~~~~~~~~
-~~~~~~~~~............~~~~~~~~~~......~~~~~......~~~~~~~~~~~~~~~~~~~~~..............~~~~....~~~~~   ~~....~~~~~~~~~~~~~~~
-~~~~~~~~....~....~....~~~~~~~~~.......~~~.......~~~~~~~~~~~~~~~~~~~~................~~~....~~~...........~~~~~~~~~~~~~~~
-~~~~~~~~....~~~~~~....~~~~~~~~....~~~~~~~~.......~~~~~~~~~~~.~~~~~~....~~~~~~~~~~....~~....~~~..........~~~~~~~~~~~~~~~~
-~~~~~~~~....~~~~~~....~~~~~~~~....~~~~~~~~~~~~~~~~~~~........~~~~~~...~~~~~~~~~~~~...~~....~~~.........~~~~~~~~~~~~~~~~~
-~~~~~~~~....~~~~~~....~~~~~~~~....~~~~~~~~~~~~~~~~~~~~................~~~~~~~~~~~~...~~....~~~~.....~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~....~~~~~~....~~~~~~~~....~~~~~~~~~~~~~~~~~~~~.................~~......~~....~~.....~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~....~~~~~~....~~~~~~~~....~~~~~~~~~~~~~~~~~~~~................~~~~~~~~~~~~...~~~....~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~....~~~~......~~~~~~~~....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...~~~~~~~~~~~~...~~~......~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~....~~~.......~~~~~~~~....~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~....~~~~~~~~~~....~~~~........~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~....~~~~.......~~~~~~~~....~~~~~~~~~~~~~~~~~~~~~~~~..........................~~~~~~............~~~~~~~~~~~~~~~~~~
-...........~~~~.......~~~~~~~~....~~~~~~~~~~~~~~~~~~~~~............................~~~~~~~~..............~~~~~~~~~~~~~~~
-..........~~~~~~.....~~~~~~~~~......~~~~~~~~~~~~~~~~~............................~~~~~~~~~~~~..............~~~~~~~~~~~~~
-.........~~~~~~~~....~~~~~~~~~~......~~~~~~~~~~~~~~~........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........~~~~~~~~~~~~~
-.......~~~~~~~~~~....~~~~~~~~~~......~~~~~~~~~~~~........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.....~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~....~~~~~~~~~~......~~~~~~~~~~~~~.....~~~~~~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~....~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~....~~~~~~~~~~......~~~~~~~~~~~~~....~~~~~~~~~~~~~~~~~~~~~~~~~...........~~~~~~~~~~~.......~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~....~~~~~~~~~~......~~~~~~~~~~~~~....~~~~.....~~.......~~~~~~.............~~~~~~~~~~.......~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~...~~~~~~~~~~.....~~~~~~~~~~~~~~............~~~~~~~~~~~~~~~...................~~~~~.......~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~....~~~~~~~~~....~~~~~~~~~~~~~~~~...........~~~~~~~~~~~~~~~......................~~.......~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~.....~~~~~~~....~~~~~~~~~~~~~~~~~................................~~~......................~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~...............~~~~~~~~~~~~~~~~~~...............................~~~.....................~~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~~.....................................................~~~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~........................~~~~~~......~~~~~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~~~~.....~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...........~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~   .                   .         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...............~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                  . ...... ...........................~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                          ...    ~........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                  . ....................................~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                          ...    ~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ..........................    . ......................................~~~~     ~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ............            ...          ...                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ..........................    . ....~~~~~~~...              ~~~........~~~     ~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ............            ...          ...                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ..........................    . ....~~~~~~~...              ~~~~~.........     ~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ............            ...    .............................  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~     ....                           ....~~~~~~~...              ~~~~~~...............~~~~~~~~~~~
+~~~~~~~~~~~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  ............            ...    .............................  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ..............................................              ~~~~~~~~..............~~~~~~~~~~
+~~~~~~~.............~~~~~~~~~~~~~~~~~~~~~~~~~~~~          .. .            ...    .............................  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ..............................................              ~~~~~~~~~.............~~~~~~~~~~
+~~~~~.................~~~~~~~~~~~~~~~~~~~~~~~~~~          .. .            ...                              ...  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ...................................... .......              ~~~~~~~~~~~.........~~~~~~~~~~~~
+~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~  ~~~~~~~ .. ................                  .           ...  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    ................... ......             .                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~....~~~~~~~~~~~.....~~~~~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~.~..................                  .           ...  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~               ...                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~...               ...               ~~~~~~~~~  ~~~~~~~      ..............                              ...                                 ~               ...                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~...               ...               ~~~~~~~~~               ..............                              ...                                 ~               ...               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~...               ...               ~~~~~~~~~  .......      ..............    .............................    .........................                    ...               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+......               ...               ~~~~~~~~~                        ...      .............................    .                                            ...               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.....~  .............................  ~~~~~~~~~                        ...      .............................    .                  ........  ..  ...............            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+...~~~  .............................  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...~~~~  ...                              .    ......................  ..  .   ...........            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~  .......               .......  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...~~~~  ...                              .    ......................  ..  .                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~  .......               .......                                 ~~...~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~    .    ......................  .   .                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~  .......               .......                                 ~~...~~~~~~...~~~~~~~~~~~~~~~~~~~~~~~~~~    .    ............. ........  ..  ....................       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~  .............................                                 ~~......~~~....~~~~~~~~.......~~~~~~~~~~    .    .............     ...   ..      ................       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~  .............................              ...                ~~......~~~~....~~~...............~~~~~~    .    .............     ...   ..      ...   ...   ....       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~               ...                                              ~~......~~~~........................~~~~    .    .............     ...   .       ...   ...   ....       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~               ...                ...........................   ~~...~~~~~~~~~...................  ..~~~    .            ...       ...   ..      ...   ...   ....       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~               ...                ...........................   ~~...~~~~~~~~~~.......................~~                 ...       ...   ..      ................       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~               ...                .............     .................~~~~~~~~~~...  .....~~~............                 ...       ...   ..      ................       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~...~~~~~~~~~~...................     ................~~~~~~~~~~~...  ............. .............~~~~~~~~~....~~~~~~~...~                ...              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~...~~~~~~~......................     ...............~~~~~~~~~~~~~...........................................~~~~~~~~....                ...              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~..............................................   ~~~~~~~~~~~~~~~~~...................~~~~~~.................~~~~~~~~.......................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~.............~~   ...........................   ~~~~~~~~~~~~~~~~~~~...............~~~~~~~~~~~~..........~~~~~~~~~~~~......................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~.........~~~~~   ...........................   ~~~~~~~~~~~~~~~~~~~~~~~.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...................~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 things:
-lamp 5 18 R
-harp 14 4
-harp 18 5
-harp 16 16
-harp 23 30
-harp 29 31
-harp 35 21
-attack 0 0 38 35 every=1.4 max=2 lead=1-5 along=0.2 first=2
-attack 9 1 20 8 every=2 max=1 burst=2 lead=1-5 along=0.2 first=1
-attack 20 27 32 33 every=2 max=1 burst=2 lead=1-5 along=0.2 first=1
-frame 8 1 22 13 17 7
-frame 13 14 23 25 23.6 19.6
-frame 18 26 34 34 27 27.9
-frame 28 15 37 25 37 18.7
-post 31 14 U
-portal purple 37 8
-portal purple 41 8
-portal red 48 4
-portal red 52 2
-portal blue 48 9
-portal blue 53 10
-portal yellow 58 6
-portal yellow 60 9
-button green1 56 2 hold=3
-gate green1 61 11 61 13
-wire green1 56,2 62,2 62,10 61,10
-harp 32 10 regrow
-harp 33 8 regrow
-harp 35 8 regrow
-harp 44 6 regrow
-harp 54 2 regrow
-harp 54 12 regrow
-way 37 8
-way 48 4
-way 56 2
-way 58 6
-attack 28 0 41 16 every=0
-attack 42 0 61 16 every=3.8 max=1 lead=1-4 along=0.3 first=5
-frame 30 4 37 14 40.6 8
-frame 41 1 61 14 51.6 8
-post 63 12 R
-portal orange 70 12
-portal orange 73 12
-portal teal 81 12
-portal teal 78 12
-button purple1 75 12 hold=3.5
-gate purple1 65 16 65 18
-wire purple1 75,12 69,12 69,14.4 65,14.4 65,15
-harp 76 7
-harp 65 12 regrow
-harp 68 12 regrow
-harp 74 17 regrow
-way 77 7
-way 81 12
-way 75 12
-frame 62 5 85 19 72.6 12.1
-post 61 18 L
-portal white 49 20
-portal white 71 23
-portal green 62 23
-portal green 65 23
-plate blue1 67 23
-gate blue1 62 26 62 28
-wire blue1 67,23 67,24.6 62,24.6
-harp 59 18 regrow
-harp 53 19 regrow
-harp 50 23 regrow
-harp 54 26 regrow
-harp 55 28 regrow
-harp 59 29 regrow
-way 53 19
-way 49 20
-way 67 23
-way 63 27
-attack 46 14 64 24 every=1.3 max=2 lead=1-5 along=0.2 first=1.5
-attack 62 5 86 19 every=4.5 max=1 lead=1-4 along=0.3 first=5
-attack 70 12 81 12 every=0
-gaps - 85 12 85 12
-attack 48 19 61 30 every=3.6 max=1 lead=1-4 along=0.2 first=2.5
-gaps - 46 19 48 21
-gaps - 57 23 57 23
-attack 62 21 72 24 every=0
-frame 51 22 71 24 58 23.3
-frame 48 14 64 18 58 22.3
-frame 48 19 64 31 58 24.4
-gaps - 83 26 85 27
-post 66 27 R
-star white1 84 22
-star white1 88 24
-star white1 88 29
-star white1 84 31
-star white1 80 29
-star white1 80 24
-gate white1 92 24 92 28
-harp 79 26
-harp 89 26
-way 84 22
-way 88 24
-way 88 29
-way 84 31
-way 80 29
-way 80 24
-stay 80 24 white1
-attack 77 19 92 34 every=2 max=1 burst=2 lead=1-5 along=0.3 first=3
-frame 63 25 76 31 73 26
-frame 77 20 92 33 81 26.5
-post 95 26 R
-tower 110 20 110 31 L 101 22 108 30
-gong red1 100 22
-gate red1 104 21 107 21
-wire red1 100,22 100,21 103,21
-harp 100 28 regrow
-harp 98 3 regrow
-crown 97 9
-way 105 22
-stay 105 22 red1
-attack 93 21 108 35 every=0
-attack 84 0 108 20 every=1.4 max=1 burst=3 lead=1-6 along=0.2 first=0.5
-gaps - 92 5 102 7
-frame 93 21 108 31 102 24.3
-frame 89 12 108 20 97 13.8
-frame 85 1 105 11 95.6 8.3
-decor sky_balloon_a 3.4 12.7 sway=2 drift=0.3
-decor sky_balloon_b 4.6 5.8 sway=2 drift=0.35
-decor sky_geese 14.2 10.3 flip frames=4 ms=130 drift=0.4
-decor sky_kite 13.0 18.0 frames=2 ms=260 sway=7 drift=0.2
-decor sky_dove 14.7 22.6 flip frames=4 ms=110 drift=0.5
-decor sky_balloon_c 24.4 4.9 sway=2 drift=0.3
-decor sky_balloon_d 28.4 6.4 sway=2 drift=0.35
-decor sky_snore 25.4 17.5 frames=4 ms=520
-decor sky_zzz 28.0 12.6 frames=3 ms=700 drift=0.1
-decor sky_lantern 36.6 26.9 frames=2 ms=300 sway=3 drift=0.3
-decor sky_lantern 38.6 28.6 frames=2 ms=340 sway=3 drift=0.3
-decor sky_lantern 34.9 30.6 frames=2 ms=380 sway=3 drift=0.3
-decor sky_lantern 37.0 31.6 frames=2 ms=420 sway=3 drift=0.3
-decor sky_lantern 39.3 24.4 frames=2 ms=460 sway=3 drift=0.3
-decor sky_angel 41.6 29.6 frames=2 ms=240 drift=0.35
-decor sky_angel 41.3 25.4 frames=2 ms=240 drift=0.35
-decor sky_angel 43.9 22.0 frames=2 ms=240 drift=0.35
-decor sky_sheep 50.0 13.4 frames=2 ms=500 sway=14 drift=0.3
-decor sky_rocket 45.0 25.9 frames=3 ms=90 sway=3 drift=0.35
-decor sky_satellite 87.4 2.6 sway=5 drift=0.2
-decor sky_lion_sleep 73 10.379999999999999 off=purple1
-decor sky_lion_look 73 10.379999999999999 frames=8 ms=240 on=purple1
-decor sky_lion_tail0 78.4 10.28 off=purple1
-decor sky_lion_tail 78.4 10.28 frames=4 ms=110 on=purple1
-decor sky_lion_teeth 73 12 top
-decor sky_zzz 76.3 9.4 frames=3 ms=760 drift=0.08 off=purple1
-decor sky_twa 71.05 9.6 frames=4 ms=150 on=purple1
-decor sky_twa 74.95 9.6 frames=4 ms=170 on=purple1
-decor sky_twa 77.4 10.55 frames=4 ms=190 on=purple1
-decor sky_twa 79.9 12.4 frames=4 ms=210 on=purple1
-decor sky_twa 78.9 14.8 frames=4 ms=230 on=purple1
-decor sky_twa 75.4 14.9 frames=4 ms=250 on=purple1
-decor sky_twa 73 14.9 frames=4 ms=270 on=purple1
-decor sky_twa 70.9 14.0 frames=4 ms=290 on=purple1
-decor sky_rock0 58.6 33.4 spin=14 drift=0.15
-decor sky_rock1 70.8 32.2 spin=-10 drift=0.2
-decor sky_alien 84 26.35 frames=4 ms=640
-decor sky_hail 81.6 19.65 frames=2 ms=210 on=white1
-decor sky_hail 86.4 19.65 frames=2 ms=230 on=white1
-decor sky_hail 89.6 32.2 frames=2 ms=250 on=white1
-decor sky_hail 86.3 33.35 frames=2 ms=270 on=white1
-decor sky_hail 81.7 33.35 frames=2 ms=290 on=white1
-decor sky_bulb 118.38 25.4 frames=4 ms=300
-decor sky_bulb 118.15 27.58 frames=4 ms=340
-decor sky_bulb 117.56 29.33 frames=4 ms=380
-decor sky_bulb 115.7 31.47 frames=4 ms=300
-decor sky_bulb 114.5 31.78 frames=4 ms=340
-decor sky_bulb 113.3 31.47 frames=4 ms=380
-decor sky_bulb 113.3 19.33 frames=4 ms=300
-decor sky_bulb 114.5 19.02 frames=4 ms=340
-decor sky_bulb 115.7 19.33 frames=4 ms=380
-decor sky_bulb 117.56 21.47 frames=4 ms=300
-decor sky_bulb 118.15 23.22 frames=4 ms=340
-decor sky_radar 113.5 20.95 spin=70
-decor sky_siren 112.35 22.7 frames=2 ms=170 on=red1
-decor sky_smoke 112.85 21.8 frames=4 ms=150 on=red1
-decor sky_siren 112.35 28.1 frames=2 ms=200 on=red1
-decor sky_smoke 112.85 27.200000000000003 frames=4 ms=170 on=red1
-decor sky_siren 116.65 22.7 frames=2 ms=230 on=red1
-decor sky_smoke 117.15 21.8 frames=4 ms=190 on=red1
-decor sky_zzz 115.3 24.3 frames=3 ms=820 drift=0.08 off=red1
-decor sky_chariot 94.2 21.5 flip frames=3 ms=110 drift=0.4
-decor sky_comet 94.6 32.0 frames=3 ms=120 drift=0.4
-decor sky_rock2 104.6 31.6 spin=9 drift=0.2
-decor sky_fan_a0 111.0 3.6 off=crown
-decor sky_fan_a 111.0 3.6 frames=2 ms=364 on=crown
-decor sky_fan_b0 112.5 3.3 off=crown
-decor sky_fan_b 112.5 3.3 frames=2 ms=390 on=crown
-decor sky_fan_c0 114.0 3.3 off=crown
-decor sky_fan_c 114.0 3.3 frames=2 ms=416 on=crown
-decor sky_fan_a0 115.4 3.7 off=crown
-decor sky_fan_a 115.4 3.7 frames=2 ms=416 on=crown
-decor sky_fan_b0 107.6 8.2 off=crown
-decor sky_fan_b 107.6 8.2 frames=2 ms=390 on=crown
-decor sky_fan_c0 109.0 8.0 off=crown
-decor sky_fan_c 109.0 8.0 frames=2 ms=390 on=crown
-decor sky_fan_a0 110.3 8.3 off=crown
-decor sky_fan_a 110.3 8.3 frames=2 ms=364 on=crown
-decor sky_fwr 107.0 4.2 frames=12 ms=105 on=crown
-decor sky_fwy 91.8 9.0 frames=12 ms=105 on=crown
-decor sky_fwb 113.6 8.0 frames=12 ms=105 on=crown
-decor sky_fwg 117.0 6.2 frames=12 ms=105 on=crown
-decor sky_fwy 109.6 11.4 frames=12 ms=105 on=crown
-decor sky_fwr 85.0 4.6 frames=12 ms=105 on=crown
-decor sky_fwg 94.4 13.4 frames=12 ms=105 on=crown
-decor sky_fwb 87.0 14.4 frames=12 ms=105 on=crown
-decor sky_fwr 114.6 13.2 frames=12 ms=105 on=crown
-decor sky_fwy 116.4 2.2 frames=12 ms=105 on=crown
-decor sky_meteor 44.6 13.0 frames=41 ms=80
-decor sky_meteor 57.6 15.0 frames=41 ms=80
-decor sky_meteor 64.2 8.0 frames=41 ms=80
-decor sky_meteor 94.4 20.4 frames=41 ms=80
-decor sky_meteor 106.4 32.6 frames=41 ms=80
-decor sky_meteor 74.4 23.0 frames=41 ms=80
-decor sky_twb 38.6 3.0 frames=4 ms=230
-decor sky_twa 45.0 1.8 frames=4 ms=275
-decor sky_twa 50.2 7.6 frames=4 ms=320
-decor sky_twb 62.0 1.6 frames=4 ms=365
-decor sky_twa 66.2 1.8 frames=4 ms=410
-decor sky_twa 57.4 7.8 frames=4 ms=230
-decor sky_twb 47.0 20.6 frames=4 ms=275
-decor sky_twa 54.6 22.4 frames=4 ms=320
-decor sky_twa 47.6 16.0 frames=4 ms=365
-decor sky_twb 59.2 21.4 frames=4 ms=410
-decor sky_twa 62.8 31.9 frames=4 ms=230
-decor sky_twa 66.2 21.6 frames=4 ms=275
-decor sky_twb 76.0 20.4 frames=4 ms=320
-decor sky_twa 94.0 30.6 frames=4 ms=365
-decor sky_twa 100.6 31.2 frames=4 ms=410
-decor sky_twb 99.3 24.2 frames=4 ms=230
-decor sky_twa 95.4 23.5 frames=4 ms=275
-decor sky_twa 106.6 13.0 frames=4 ms=320
-decor sky_twb 92.4 6.4 frames=4 ms=365
-decor sky_twa 92.3 11.9 frames=4 ms=410
-decor sky_twa 106.4 7.0 frames=4 ms=230
-decor sky_twb 112.6 13.4 frames=4 ms=275
-decor sky_twa 91.0 0.8 frames=4 ms=320
-decor sky_twa 105.6 1.8 frames=4 ms=365
-decor sky_twb 118.4 1.8 frames=4 ms=410
-decor sky_twa 46.6 11.4 frames=4 ms=230
+attack 0 0 239 35 rate=1.2
+gaps cloud 0 0 44 35
+button red11 9 21 hold=5.5
+button red12 35 21 hold=5.5
+sun 21 16 hold=5 to=23,18
+gate red11+red12 21 25 23 25 h
+harp 36 24
+room gibeon 6 14 38 28 22 16 D 22 28
+attack 6 14 38 28 rate=0.2
+caption gibeon Sun,_stand_still Joshua_10:12 שמש_בגבעון_דום יהושע_י'_12 at=13.07,0
+wire red11 9,21 9,24 20,24 20,25
+wire red12 35,21 35,24 24,24 24,25
+view 6 14 6 14 38 28
+twin 51 24 R same skin=sky_jonathan
+plate blue20 51 24
+plate red20 53 24
+sheep 54 32
+plate red20 45 32
+plate blue20 45 26 to=45,27
+gate red20+blue20 67 28 67 30 any v
+harp 40 33
+room scales 37 21 69 35 39 30 R 69 29
+attack 37 21 69 35 rate=0.2
+caption scales Weighed_in_the_balance Daniel_5:27 נשקלת_במאזניים דניאל_ה'_27 at=17.94,0
+wire red20 53,24 53,26 67,26 67,27
+wire red20 45,32 46,32 46,26 67,26 67,27
+wire blue20 51,24 52,24 52,31 67,31
+wire blue20 45,27 52,27 52,31 67,31
+view 37 21 37 21 69 35
+sling 60 13
+twin 52 16 R same skin=sky_jonathan
+plate red30 55 16 to=56,16
+gate red30 57 13 57 13 v
+gong blue30 49 13
+gate blue30 74 11 76 11 h
+harp 63 16
+room arrow 48 4 80 18 73 16 U 75 4
+attack 48 4 80 18 rate=0.0
+caption arrow The_arrow_is_beyond_thee 1_Samuel_20:37 הלוא_החצי_ממך_והלאה שמואל_א_כ'_37 at=21.23,0.5
+wire red30 56,16 57,16 57,14
+wire blue30 49,13 49,11 61,11 61,12 73,12 73,11
+view 48 4 48 4 80 18
+twin 95 13 U same skin=sky_jonathan
+button red40 83 9 hold=4
+sun 95 12 hold=3
+gate red40 84 16 84 18 v
+harp 109 13
+room the_hop 79 6 111 20 88 8 D 82 20
+attack 79 6 111 20 rate=0.2
+caption the_hop Jonathan_on_the_sun's_bed Joshua_10:13 יונתן_קופץ_על_מיטת_השמש יהושע_י'_13 at=15.5,0
+wire red40 83,9 83,15 84,15
+view 79 6 79 6 111 20
+twin 114 26 U same skin=sky_jonathan
+plate green50 138 16
+gate green50 132 19 132 21 v
+portal red 119 22
+portal red 131 22
+portal blue 125 19
+portal blue 125 25
+harp 119 25
+room wheel 110 14 142 28 128 26 U 138 28
+attack 110 14 142 28 rate=0.0
+caption wheel They_shall_run,_and_not_be_weary Isaiah_40:31 ירוצו_ולא_ייגעו ישעיהו_מ'_31 at=17.39,0
+wire green50 138,16 132,16 132,18
+view 110 14 110 14 142 28
+twin 144 20 D same skin=sky_jonathan
+plate red60 144 22 to=144,24
+gate red60 158 18 158 19 v
+harp 151 28
+room ladder 141 16 173 30 158 28 U 160 16
+attack 141 16 173 30 rate=0.0
+caption ladder Angels_ascending_and_descending Genesis_28:12 מלאכים_עולים_ויורדים בראשית_כ"ח_12 at=19.87,0
+wire red60 144,23 144,22 158,22 158,20
+view 141 16 141 16 173 30
+tower 174 6 174 6 L 148 5 173 7
+gong teal70 147 6 hold=4
+sun 150 10 hold=5 to=151,11
+gate teal70 167 9 167 11 not v
+gate teal70 174 9 174 11 v
+harp 172 5
+room airlock 144 3 176 17 160 15 U 176 10
+attack 144 3 176 17 rate=0.0
+caption airlock Please_close_the_outer_door_first Joshua_10:14 נא_לסגור_קודם_את_הדלת_החיצונית יהושע_י'_14 at=18.91,0
+wire teal70 147,6 147,5 167,5 167,8
+wire teal70 147,6 147,5 167,5 167,7 174,7 174,8
+view 144 3 144 3 176 17
+twin 178 7 U same skin=sky_jonathan
+plate red82 178 7
+sheep 187 10
+plate red81 181 5
+sling 187 4
+gong red83 198 6 hold=6
+portal blue 198 2
+portal blue 187 12
+gate red81+red82+red83 205 3 205 5 v
+harp 193 11
+room throne 175 0 207 14 177 10 R 207 4
+attack 175 0 207 14 rate=0.0
+caption throne He_bringeth_low,_and_lifteth_up 1_Samuel_2:7 משפיל_אף_מרומם שמואל_א_ב'_7 at=17.37,0
+wire red81 181,5 181,3 205,3 205,2
+wire red82 178,7 182,7 182,5 205,5 205,6
+wire red83 198,6 205,6
+view 175 0 175 0 207 14
+lamp 9 11 R
+view 0 6 0 0 25 13 0 14 5 22
+view 12 21 6 29 36 35
+view 56 17 70 19 78 35
+view 65 0 70 0 95 5
+gaps - 94 27 98 29
+star yellow90 96 24
+star yellow90 100 26
+star yellow90 100 30
+star yellow90 96 32
+star yellow90 92 30
+star yellow90 92 26
+gate yellow90 108 28 108 30
+view 80 21 80 21 109 35 110 28 111 35
+attack 80 21 109 35 rate=1.7
+view 104 20 112 29 131 35
+view 132 21 134 29 162 35
+harp 17 8
+harp 76 24
+harp 79 1
+harp 89 31
+harp 105 26
+harp 148 33
+crown 224 9
+view 207 0 208 0 239 14
+attack 208 0 239 14 rate=0
+decor sky_balloon_a 1.2 10.2 sway=2 drift=0.3
+decor sky_balloon_b 28.6 10.4 sway=2 drift=0.35
+decor sky_geese 21.9 7.8 flip frames=4 ms=130 drift=0.4
+decor sky_dove 17.4 13.6 flip frames=4 ms=110 drift=0.5
+decor sky_kite 24.9 9.6 frames=2 ms=260 sway=7 drift=0.2
+decor sky_fall 10.8 26.5 frames=13 ms=78 off=sun
+decor sky_ice_a 10.8 26.05 on=sun
+decor sky_fall 13.75 26.5 frames=13 ms=91 off=sun
+decor sky_ice_c 13.75 25.8 on=sun
+decor sky_fall 7.6 26.5 frames=13 ms=84 off=sun
+decor sky_ice_b 7.6 26.3 on=sun
+decor sky_fall 16.75 26.5 frames=13 ms=97 off=sun
+decor sky_ice_b 16.75 26.0 on=sun
+decor sky_fall 35.6 16.3 frames=13 ms=88 off=sun
+decor sky_ice_a 35.6 15.9 on=sun
+decor sky_fall 30.2 15.9 frames=13 ms=80 off=sun
+decor sky_ice_b 30.2 15.3 on=sun
+decor sky_fall 34.0 28.35 frames=13 ms=94 off=sun
+decor sky_ice_a 34.0 28.05 on=sun
+decor sky_fall 31.4 27.6 frames=13 ms=86 off=sun
+decor sky_ice_b 31.4 26.8 on=sun
+decor sky_pan_blue_up 42.95 23.9 sway=3 off=@51,24
+decor sky_pan_blue_down 42.95 23.9 sway=2 on=@51,24
+decor sky_pan_red_up 61.05 23.9 sway=-3 off=@53,24
+decor sky_pan_red_down 61.05 23.9 sway=-2 on=@53,24
+decor sky_tekel 64.6 23.75 off=red20+blue20
+decor sky_just 64.35 23.75 on=red20+blue20
+decor sky_hand 68.0 23.7 frames=2 ms=260 drift=0.12
+decor sky_king 38.9 34.2 frames=2 ms=110
+decor sky_lantern 19.4 31.6 frames=2 ms=300 sway=3 drift=0.3
+decor sky_lantern 34.6 33.6 frames=2 ms=340 sway=3 drift=0.3
+decor sky_chariot 65.2 19.48 flip frames=3 ms=110 drift=0.3
+decor sky_lad 70.9 9.7 flip frames=2 ms=130 drift=0.8
+decor sky_owl 48.42 8.62 frames=8 ms=620
+decor sky_fly 62.4 6.6 frames=4 ms=330 drift=0.55
+decor sky_fly 56.6 10.35 frames=4 ms=380 drift=0.55
+decor sky_fly 72.6 6.3 frames=4 ms=430 drift=0.55
+decor sky_fly 79.0 10.9 frames=4 ms=480 drift=0.55
+decor sky_zzz 98.75 11.95 frames=3 ms=700 drift=0.08 off=sun
+decor sky_wake 95.0 12.23 on=sun
+decor sky_hop 102.8 14.0 frames=5 ms=210
+decor sky_alien 96 27.95 frames=4 ms=640
+decor sky_hail 88.3 22.0 frames=2 ms=210 on=yellow90
+decor sky_hail 104.2 22.6 frames=2 ms=230 on=yellow90
+decor sky_hail 107.7 32.0 frames=2 ms=250 on=yellow90
+decor sky_hail 101.2 33.7 frames=2 ms=270 on=yellow90
+decor sky_hail 90.4 33.6 frames=2 ms=290 on=yellow90
+decor sky_hamster 116.45 21.2 frames=3 ms=110
+decor sky_coach 139.95 15.6 frames=4 ms=900
+decor sky_go 138.55 14.5 on=green50
+decor sky_sheep 120.4 27.3 frames=2 ms=500 sway=14 drift=0.25
+decor sky_km0 127.0 17.64 off=green50
+decor sky_km1 127.0 17.64 on=green50
+decor sky_arms 148.45 13.97 frames=2 ms=190 off=sun
+decor sky_arms0 148.45 13.97 on=sun
+decor sky_manna 148.45 14.47 on=teal70
+decor sky_arms 150.2 13.97 frames=2 ms=230 off=sun
+decor sky_arms0 150.2 13.97 on=sun
+decor sky_manna 150.2 14.47 on=teal70
+decor sky_arms 151.95 13.97 frames=2 ms=170 off=sun
+decor sky_arms0 151.95 13.97 on=sun
+decor sky_quail 151.95 14.47 on=teal70
+decor sky_arms 153.7 13.97 frames=2 ms=210 off=sun
+decor sky_arms0 153.7 13.97 on=sun
+decor sky_manna 153.7 14.47 on=teal70
+decor sky_perched 174.22 5.33 top frames=4 ms=700 on=sun
+decor sky_bee 160.6 32.2 flip frames=2 ms=60 drift=0.45
+decor sky_bee 163.0 31.7 flip frames=2 ms=70 drift=0.55
+decor sky_bee 164.4 33.2 flip frames=2 ms=80 drift=0.65
+decor sky_rocket 171.4 28.2 frames=3 ms=90 sway=3 drift=0.35
+decor sky_sorry 141.7 26.4 frames=2 ms=240 drift=0.2
+decor sky_after 146.5 24.9 frames=2 ms=260 drift=0.2
+decor sky_no 163.6 18.6 frames=2 ms=420 off=red60
+decor sky_yes 163.6 18.6 frames=2 ms=330 on=red60
+decor sky_angel 178.9 3.4 frames=2 ms=260 drift=0.3
+decor sky_fwy 201.6 0.7 frames=12 ms=95 on=red81+red82+red83
+decor sky_fwr 195.2 0.6 frames=12 ms=95 on=red81+red82+red83
+decor sky_fwb 189.2 0.9 frames=12 ms=95 on=red81+red82+red83
+decor sky_rock0 187.0 7.4 spin=14 drift=0.35
+decor sky_rock1 189.0 6.9 spin=-10 drift=0.3
+decor sky_banner 220.2 12.9 frames=2 ms=330
+decor sky_herald 220.4 1.5 frames=2 ms=230
+decor sky_heralr 229.4 3.2 frames=2 ms=260
+decor sky_next 219.3 4.55 off=crown
+decor sky_next_glad 219.3 4.55 frames=2 ms=240 on=crown
+decor sky_fan_a0 229.7 6.5 off=crown
+decor sky_fan_a 229.7 6.5 frames=2 ms=286 on=crown
+decor sky_fan_c0 231.5 5.75 off=crown
+decor sky_fan_c 231.5 5.75 frames=2 ms=390 on=crown
+decor sky_fwr 214.6 1.9 frames=12 ms=105 on=crown
+decor sky_fwy 210.4 7.4 frames=12 ms=105 on=crown
+decor sky_fwb 233.0 4.4 frames=12 ms=105 on=crown
+decor sky_fwg 238.0 6.6 frames=12 ms=105 on=crown
+decor sky_fwy 226.8 1.6 frames=12 ms=105 on=crown
+decor sky_fwg 221.6 1.4 frames=12 ms=105 on=crown
+decor sky_fwr 236.8 10.8 frames=12 ms=105 on=crown
+decor sky_fwb 216.0 12.9 frames=12 ms=105 on=crown
+decor sky_meteor 67.0 18.8 frames=41 ms=80
+decor sky_meteor 92.6 2.4 frames=41 ms=80
+decor sky_meteor 128.0 13.2 frames=41 ms=80
+decor sky_meteor 147.2 27.4 frames=41 ms=80
+decor sky_meteor 171.8 25.6 frames=41 ms=80
+decor sky_meteor 225.6 1.3 frames=41 ms=80
+decor sky_twb 58.6 34.3 frames=4 ms=230
+decor sky_twa 66.0 34.4 frames=4 ms=275
+decor sky_twa 65.8 21.6 frames=4 ms=320
+decor sky_twb 77.6 21.0 frames=4 ms=365
+decor sky_twa 91.4 1.2 frames=4 ms=410
+decor sky_twa 95.6 3.4 frames=4 ms=230
+decor sky_twb 69.6 1.6 frames=4 ms=275
+decor sky_twa 81.0 33.6 frames=4 ms=320
+decor sky_twa 110.9 24.6 frames=4 ms=365
+decor sky_twb 113.2 16.2 frames=4 ms=410
+decor sky_twa 126.0 14.8 frames=4 ms=230
+decor sky_twa 136.6 14.7 frames=4 ms=275
+decor sky_twb 146.4 28.6 frames=4 ms=320
+decor sky_twa 155.0 25.0 frames=4 ms=365
+decor sky_twa 161.0 25.0 frames=4 ms=410
+decor sky_twb 172.6 28.4 frames=4 ms=230
+decor sky_twa 154.4 3.6 frames=4 ms=275
+decor sky_twa 146.4 3.6 frames=4 ms=320
+decor sky_twb 172.4 3.7 frames=4 ms=365
+decor sky_twa 184.2 12.6 frames=4 ms=410
+decor sky_twa 186.0 13.2 frames=4 ms=230
+decor sky_twb 196.6 8.4 frames=4 ms=275
+decor sky_twa 194.0 0.6 frames=4 ms=320
+decor sky_twa 223.4 13.6 frames=4 ms=365
+decor sky_twb 238.6 12.4 frames=4 ms=410
+decor sky_twa 239.0 0.6 frames=4 ms=230
+decor sky_twa 212.0 1.4 frames=4 ms=275
+decor sky_twb 228.0 1.2 frames=4 ms=320

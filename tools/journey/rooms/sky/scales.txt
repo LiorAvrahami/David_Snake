@@ -10,7 +10,7 @@ grid:
 #################################
 ##############J.q################
 #################################
-###..........................h###
+###.....b.....................###
 ###.....b.....................###
 ###.............#####.........gOO
 II..............#####.........gOO
@@ -23,7 +23,7 @@ II............................###
 legend:
 I in R
 O out R
-J twin same R + plate blue
+J twin same R skin=sky_jonathan + plate blue
 q plate red
 S sheep
 r plate red
@@ -31,6 +31,12 @@ b plate blue
 g gate red+blue any
 
 about:
+**Changed after a test.** The blue plate on the floor is two cells long, (8,5..6), up to the wall: whoever pushes the sheep up one cell too far still has it on the plate. (Before, it then stood
+at the wall, where nobody can push it back, and he had to wait until it had walked home: in one run in eight the test player failed at this four times over. In this room alone, 16 runs: median 46 s before, 11 s now.)
+The riddle is the same: 60 steps, nothing more can be done without, no hopeless states.
+
+**Changed for the world (sky).** One harp less, at (29,5): harps are rare.
+
 **Idea.** The gate wants red and blue. Jonathan runs on the beam of a big pair of scales: when David goes right he stands on the red pan, when he goes left on the blue one. **One of the two gems is always out.** There is a sheep, and there are two plates on the floor, a red and a blue one. **First try:** the sheep onto the red plate, straight ahead of it in the same row. Now, going left, both gems burn, but the gate is on the right, and with the first steps to the right blue goes out. **Aha:** the sheep must take the pan that I can't: I shall be going right, so I give red myself, and the sheep has to lie on blue. One push further, straight up.
 
 **Solution.** In at row 9. Round the sheep to its right side: right 12, down 3, right 5, up 1, then left 9: the sheep goes along row 11 from (17,11) to the red plate (8,11) (5.4 s; this is where most will stop at first). Then from below, up 5: the sheep goes from red up to blue (8,6) (6.7 s). Back right along row 10, 20 steps: Jonathan stands on red, both gems burn, up 2, through the gate (30,8) at 11.5 s.
