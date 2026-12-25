@@ -151,7 +151,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 if (s.has("h")) false else if (s.has("v")) true else s.int(1) == s.int(3), s.has("not"), s.has("wall"), s.has("bare")))
             "sockets" -> addGate(Gate(s.cx(1), s.cy(2), s.cx(3), s.cy(4), null, s.int(0),
                 if (s.has("h")) false else if (s.has("v")) true else s.int(1) == s.int(3)))
-            "bridge" -> Bridge(s.cx(1), s.cy(2), s.cx(3), s.cy(4), "URDL".indexOf(s.args[5]), channel(s)).also {
+            "bridge" -> Bridge(s.cx(1), s.cy(2), s.cx(3), s.cy(4), "URDL".indexOf(s.args[5]), channel(s), s.has("bare")).also {
                 bridges.add(it)
                 for (y in it.y0..it.y1) for (x in it.x0..it.x1) bridgeAt[id(x, y)] = it
             }
@@ -1217,7 +1217,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         return laneFrom(x, y, d)
     }
 
-    fun laneFrom(sx: Int, sy: Int, d: Int): Lane {
+    /** [far]: thrown from a wall it flies over any water that has a path beyond; else it is lost in it after some cells. */
+    fun laneFrom(sx: Int, sy: Int, d: Int, far: Boolean = false): Lane {
         var len = 0
         var x = sx; var y = sy
         var away = 0                 // cells since the path ended
@@ -1229,7 +1230,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (!flies(nx, ny)) return Lane(sx, sy, d, len, false, ropeOn(sx, sy, d, len), ropeAt(sx, sy, d, len))
             x = nx; y = ny
             len++
-            if (isPath(x, y)) { away = 0; seen = true } else if (seen && ++away >= 4) {
+            if (isPath(x, y)) { away = 0; seen = true } else if (seen && ++away >= 4 && !(far && (1..16).map { Pair(x + dx(d) * it, y + dy(d) * it) }.takeWhile { flies(it.first, it.second) }.any { isPath(it.first, it.second) })) {
                 return Lane(sx, sy, d, len, true, ropeOn(sx, sy, d, len), ropeAt(sx, sy, d, len))
             }
         }
@@ -1436,7 +1437,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         t.unseen = 0
         val sx = if (dx(t.dir) != 0) t.x0 else t.x0 + t.pos.toInt()
         val sy = if (dx(t.dir) != 0) t.y0 + t.pos.toInt() else t.y0
-        t.saul = Saul(laneFrom(sx, sy, t.dir), now, ((aim - 23) * hot).toInt(), t).also { sauls.add(it) }
+        t.saul = Saul(laneFrom(sx, sy, t.dir, true), now, ((aim - 23) * hot).toInt(), t).also { sauls.add(it) }
         emit("saul", sx.toDouble(), sy.toDouble())
     }
 
@@ -1450,7 +1451,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (!s.thrown && age >= s.aim + THROW) {
                 s.thrown = true
                 // gates may have moved since he took aim
-                val l = laneFrom(s.lane.sx, s.lane.sy, s.lane.d)
+                val l = laneFrom(s.lane.sx, s.lane.sy, s.lane.d, s.tower != null)
                 spears.add(Spear(l, now))
                 emit("throw", l.sx.toDouble(), l.sy.toDouble())
             }

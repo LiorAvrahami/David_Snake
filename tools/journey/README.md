@@ -154,8 +154,8 @@ lines, too):
 | `z.wire(ch, (x, y), …)` | an inlaid line from a source to what it moves |
 | `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off (`on=crown`: once he has the crown). `sea=ch`: seen only while the sea of that colour is parted, however short its gong rings |
 
-A room's gate with the word `bare` is not drawn: there the scenery shows
-something else, as `decor` with `on=`/`off=` (Abner who stands in the way, a
+A room's gate or bridge with the word `bare` is not drawn: there the scenery
+shows something else, as `decor` with `on=`/`off=` (Abner who stands in the way, a
 ghost). Jonathan's `skin=NAME` is the sprite that plays him.
 
 Saul's costume and what David wears: `Zone(..., saul="bush boat", wear="")` –

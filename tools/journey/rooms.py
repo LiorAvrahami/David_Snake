@@ -25,7 +25,7 @@ A room file (tools/journey/rooms/<world>/<name>.txt):
     idea: ...                (and any other text: for people)
 
 What a letter can be: button C [hold=S], plate C, gate C [not] [any] [bare],
-bridge C D, sheep [patience=S] (how long it stays where he left it, 4.5 s if
+bridge C D [bare], sheep [patience=S] (how long it stays where he left it, 4.5 s if
 not told), gong C [hold=S], rope C, sling, portal C, twin same|mirror
 [D] [skin=NAME] [shield=1] (stones end at his shield, one cell to either side of him), sun hold=S, laps C n=N (a walled block, which falls and is
 floor then), wall C (path that is walled up until C is on), sea C hold=S
@@ -377,7 +377,7 @@ class Room:
                 more = [w for w in a[1:] if w in ("not", "bare", "any")] + (["wall"] if k == "wall" else []) + (["v"] if self._upright(t) else ["h"])
                 z.put("gate", name(a[0]), *r, *more)
             elif k == "bridge":
-                z.put(k, name(a[0]), *r, a[1].upper())
+                z.put(k, name(a[0]), *r, a[1].upper(), *(["bare"] if "bare" in a else []))
             elif k in ("sling", "harp", "sheep"):
                 z.put(k, X(x), Y(y), **o)
             elif k == "portal":

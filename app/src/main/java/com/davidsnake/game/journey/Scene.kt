@@ -328,7 +328,7 @@ class Scene(private val g: JourneyGame) {
         drawCover(c)
         for (a in g.gates) drawGate(c, a)
         for (a in g.gates) if (!a.bare && !a.wall) drawPegs(c, pegs(a), a.keptAt)
-        for (b in g.bridges) drawPegs(c, pegs(b), b.keptAt)
+        for (b in g.bridges) if (!b.bare) drawPegs(c, pegs(b), b.keptAt)
         for (a in g.sauls) drawAim(c, a)
         drawDavid(c, f)
         for (a in g.laps) drawLaps(c, a)
@@ -844,7 +844,7 @@ class Scene(private val g: JourneyGame) {
 
 
     private fun drawBridge(c: Gfx, b: Bridge) {
-        if (b.out <= 0 || !seen((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, 14.0)) return
+        if (b.bare || b.out <= 0 || !seen((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, 14.0)) return
         val across = dx(b.dir) != 0
         for (y in b.y0..b.y1) for (x in b.x0..b.x1) {
             val k = b.out - b.row(x, y)
@@ -881,7 +881,7 @@ class Scene(private val g: JourneyGame) {
     /** The posts of the gate, or the corners of the bridge, whose middle is (x, y). */
     private fun pegsOf(x: Double, y: Double): List<Pair<Double, Double>> {
         g.gates.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { return if (it.wall || it.bare) emptyList() else pegs(it) }
-        return g.bridges.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { pegs(it) } ?: emptyList()
+        return g.bridges.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { if (it.bare) null else pegs(it) } ?: emptyList()
     }
 
     private fun pegs(a: Gate) = if (a.vertical) listOf(Pair(a.x0.toDouble(), a.y0 - 1.0), Pair(a.x0.toDouble(), a.y1 + 1.0))

@@ -410,6 +410,9 @@ private fun twins() {
     // the giant takes as many stones as he is told to
     fun giant(hits: Int) = World(List(7) { if (it == 3) "@.........." else "..........." }.joinToString("\n"),
         "sling 4 4\nsling 6 4\nsling 8 4\ngate white1 11 1 11 1\ntower 12 1 12 7 L 1 1 11 7 skin=goliath hits=$hits felled=white1", notes = 6)
+    // a spear from a wall flies over a wide water when there is a path beyond, and sticks there
+    val wide = World(List(5) { "@......~~~~~~~~~~..".replace("@", if (it == 2) "@" else ".") }.joinToString("\n"), "tower 20 1 20 5 L 1 1 7 5", notes = 5)
+    wide.ms(3500); expect("the king's spear comes over the valley", true, wide.saw("throw") > 0 && wide.saw("splash") == 0 && (wide.saw("stick") > 0 || wide.saw("hurt") > 0))
     val one = giant(1); one.cells(4.2); one.ms(300); expect("one stone fells him if that is enough", "1 true", "${one.saw("felled")} ${one.g.gates[0].target}")
     val three = giant(3); three.cells(4.9); expect("else he reels", "1 0 false", "${three.saw("reels")} ${three.saw("felled")} ${three.g.gates[0].target}")
     three.cells(4.5); three.ms(400); expect("... until the last one", "2 1 true", "${three.saw("reels")} ${three.saw("felled")} ${three.g.towers[0].on}")

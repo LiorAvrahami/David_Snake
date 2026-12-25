@@ -104,8 +104,9 @@ class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?,
 
 /** A bridge over a gap: grows cell by cell in direction [dir] while its
  *  channel is on, and folds back when it goes off. Once David has set foot
- *  on it, it stays ([latched]). */
-class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, val ch: Channel) {
+ *  on it, it stays ([latched]). [bare]: no planks are drawn, for the scenery
+ *  shows something else there (a giant who has fallen over the valley). */
+class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, val ch: Channel, val bare: Boolean = false) {
     val len: Int = if (dx(dir) != 0) x1 - x0 + 1 else y1 - y0 + 1
     /** how many rows are out, 0..len */
     var out = 0.0
