@@ -326,9 +326,10 @@ class StuckSpear(val x: Int, val y: Int, val d: Int, val at: Int)
  *  wide), follows David along it and throws in direction [dir] whenever
  *  David stands in his line inside the arena. With a channel ([ch]) it is
  *  Goliath ([skin]): he reels when a stone hits him, and the last of [hits]
- *  fells him for good: that turns it on. */
+ *  fells him for good: that turns it on. Where his rhythm is part of a riddle
+ *  he is [calm]: he throws as at the start, however far David has come. */
 class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
-            val ax0: Int, val ay0: Int, val ax1: Int, val ay1: Int, val ch: Channel? = null, val skin: String = "", val hits: Int = 1) : Source {
+            val ax0: Int, val ay0: Int, val ax1: Int, val ay1: Int, val ch: Channel? = null, val skin: String = "", val hits: Int = 1, val calm: Boolean = false) : Source {
     override var on = false
     override var onAt = -1
     /** how many stones have hit the giant, and when the last one did */

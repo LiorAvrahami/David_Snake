@@ -591,6 +591,14 @@ private fun targets() {
     fun wall(x: Int) = World("@" + ".".repeat(x - 2), "tower $x 1 $x 1 L 1 1 ${x - 1} 1", notes = 6).also { it.ms(1000) }
     expect("Saul on a wall aims at once when he is seen", 1, wall(19).saw("saul"))
     expect("but not from beyond the screen", 0, wall(60).saw("saul"))
+    // his rhythm grows quicker the further David has come, unless he is a calm one
+    fun aims(more: String): Int {
+        val w = World("@" + ".".repeat(58), "tower 60 1 60 1 L 50 1 59 1$more", notes = 6, crown = "59 1"); var n = 0
+        while (w.saw("saul") == 0 && n++ < 3000) w.run(1)
+        n = 0; while (w.saw("throw") == 0 && n++ < 1000) w.run(1)
+        return n
+    }
+    expect("a king far on the way aims quickly, a calm one as at the start", "true 175", "${aims("") < 150} ${aims(" calm=1")}")
     // a rope over the gap, and one tied to the scenery behind it
     val r = World("@....~~~~....", "rope red1 8 1 v\nbridge red1 6 1 9 1 R", notes = 6)
     r.throwAt(-1, 0, 'R'); r.ms(1500)

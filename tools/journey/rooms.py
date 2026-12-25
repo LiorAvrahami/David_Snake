@@ -33,8 +33,8 @@ floor then), wall C (path that is walled up until C is on), sea C hold=S
 [close=S] (path under water; the first cell is the one next to the way in, or
 first=x,y), star C, harp (always "h" as well), tower D [area=x0,y0,x1,y1] (the
 king's track in the scenery; he throws in direction D at whoever is in the
-area; with skin=goliath felled=C it is the giant, whom a stone fells for
-good: then C is on), dark (path in the dark), floor (just path, to mark a place).
+area; with calm=1 always as calmly as at the start of the journey; with
+skin=goliath felled=C it is the giant, whom a stone fells for good: then C is on), dark (path in the dark), floor (just path, to mark a place).
 Buttons, plates, gongs and suns of one letter side by side are one big one.
 
     python3 rooms.py FILE...            tells what is wrong with it

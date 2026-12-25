@@ -177,7 +177,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 stars.add(it); it.ch.sources.add(it)
             }
             "tower" -> towers.add(Tower(s.cx(0), s.cy(1), s.cx(2), s.cy(3), "URDL".indexOf(s.args[4]),
-                s.cx(5), s.cy(6), s.cx(7), s.cy(8), s.opts["felled"]?.let { c -> channels.getOrPut("${s.zone.name}/$c") { Channel(c) } }, s.opts["skin"] ?: "", s.num("hits", 1.0).toInt()).also { it.ch?.sources?.add(it) })
+                s.cx(5), s.cy(6), s.cx(7), s.cy(8), s.opts["felled"]?.let { c -> channels.getOrPut("${s.zone.name}/$c") { Channel(c) } }, s.opts["skin"] ?: "", s.num("hits", 1.0).toInt(), s.num("calm", 0.0) > 0).also { it.ch?.sources?.add(it) })
             "portal" -> Portal(s.cx(1), s.cy(2), s.args[0]).also {
                 portals.add(it); portalAt[id(it.x, it.y)] = it
                 val o = portalWaiting.remove(it.color)
@@ -1352,7 +1352,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private val pause: Double get() = pauseAt(far)
     /** Seconds between two attacks for somebody who has come so far (0..1), where the rate is 1. */
     fun pauseAt(f: Double) = 4.2 + (1.9 - 4.2) * f
-    private val aim: Int get() = lerp(AIM + 45.0, AIM.toDouble()).toInt()
+    private val aim: Int get() = aimAt(far)
+    private fun aimAt(f: Double) = (AIM + 45 * (1 - f)).toInt()
     private val pair: Double get() = pairAt(far)
     /** How often two throw together. */
     fun pairAt(f: Double) = max(0.0, 0.9 * (f - 0.35))
@@ -1491,9 +1492,10 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (now < t.downUntil || t.on || now - t.hitAt < Tower.REEL) return
         // the more stones have hit the giant, the faster he throws
         val hot = 1 - 0.22 * t.hit
+        val f = if (t.calm) 0.0 else far
         if (s != null) {
             // (an even rhythm could miss somebody who walks even rounds for minutes)
-            if (s.thrown && now - s.born > s.aim + THROW + 60) { t.saul = null; t.wait = ((lerp(110.0, 50.0) + rng.nextInt(60)) * hot).toInt() }
+            if (s.thrown && now - s.born > s.aim + THROW + 60) { t.saul = null; t.wait = ((110 - 60 * f + rng.nextInt(60)) * hot).toInt() }
             return
         }
         if (t.wait > 0) { t.wait--; }
@@ -1508,7 +1510,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         t.unseen = 0
         val sx = if (dx(t.dir) != 0) t.x0 else t.x0 + t.pos.toInt()
         val sy = if (dx(t.dir) != 0) t.y0 + t.pos.toInt() else t.y0
-        t.saul = Saul(laneFrom(sx, sy, t.dir, true), now, ((aim - 23) * hot).toInt(), t).also { sauls.add(it) }
+        t.saul = Saul(laneFrom(sx, sy, t.dir, true), now, ((aimAt(f) - 23) * hot).toInt(), t).also { sauls.add(it) }
         emit("saul", sx.toDouble(), sy.toDouble())
     }
 
