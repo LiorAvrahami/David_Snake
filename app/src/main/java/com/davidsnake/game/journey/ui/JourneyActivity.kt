@@ -40,13 +40,14 @@ class JourneyActivity : Activity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var panel: LinearLayout
     private lateinit var bar: LinearLayout
-    private lateinit var tuning: LinearLayout   // the settings: the way out stays in sight above,
-    private lateinit var knobs: ScrollView      // and these scroll under it
+    private lateinit var tuning: LinearLayout   // a panel beside the picture: the way out stays in sight above,
+    private lateinit var knobs: ScrollView      // and the rest scrolls under it
     private lateinit var message: TextView
-    private var best = -1                   // the furthest lamp ever lit
+    private var kept = ""                   // where "Continue" goes on: the last lamp, the notes, the score (JourneySession.kept)
+    private var ours = false                // this run is the one that is kept
     private var running = false             // there is a run to go on with
     private var version = "?"
-    private var trying = false              // begun with "jump to": the checkpoints of such a run are not remembered
+    private var trying = false              // begun with "jump to": such a run is not remembered
 
     private fun dp(v: Int): Int = Panels.dp(this, v)
 
@@ -61,26 +62,21 @@ class JourneyActivity : Activity() {
         lab = InputLab(this, InputLab.RUNS)
         view = JourneyView(this, version, speaker) { write(it) }
         view.how = Settings.of(prefs.getString("set", "") ?: "")
-        view.onReady = {
-            // the furthest place (the first version kept a number)
-            best = view.run!!.game.lampNamed(prefs.getString("place", null) ?: prefs.getInt("lamp", -1).toString())
-            menu()
-        }
-        view.onLamp = { n ->
-            if (!trying && n > best) {
-                best = n
-                prefs.edit().putString("place", view.run!!.game.let { it.nameOf(it.lamps[n]) }).apply()
-            }
+        kept = prefs.getString("kept", "") ?: ""
+        view.onKept = { keep(it) }
+        view.onAnew = {
+            keep("")
+            trying = false
             lab.flush()
+            fresh("")
+            go()
         }
         view.onWon = {
             running = false
-            if (!trying) {                          // the next journey is a new one
-                best = -1
-                prefs.edit().putString("place", "").apply()
-            }
+            keep("")
             trying = false
             lab.flush()
+            fresh("")
             menu()
         }
 
@@ -95,7 +91,7 @@ class JourneyActivity : Activity() {
             background = Panels.card(this@JourneyActivity)
             visibility = View.GONE
         }
-        root.addView(panel, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+        root.addView(ScrollView(this).apply { addView(panel) }, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
         knobs = ScrollView(this)
         tuning = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -106,7 +102,19 @@ class JourneyActivity : Activity() {
         view.onTap = { down -> if (tuning.visibility == View.VISIBLE && down > came) menu() }     // not a thumb that has rested there since before
         root.addView(tuning, FrameLayout.LayoutParams(dp(430), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         setContentView(root)
-        fresh(-1)
+        fresh("")
+        menu()
+    }
+
+    /** Remembers how far this run has come ([k]; "": there is nothing to go on with). A new
+     *  game takes the place of the old one when it gets out of the first room. */
+    private fun keep(k: String) {
+        val state = view.run?.game?.state
+        if (trying || k.isEmpty() && (!ours || state != JourneyGame.State.OVER && state != JourneyGame.State.WON)) return
+        ours = k.isNotEmpty()
+        if (k == kept) return
+        kept = k
+        prefs.edit().putString("kept", k).apply()
     }
 
     // ---------------------------------------------------------------- the runs
@@ -127,14 +135,15 @@ class JourneyActivity : Activity() {
         if (now - savedAt > 5000 || "\"k\":\"mark\"" in line) { savedAt = now; lab.flush() }
     }
 
-    /** A new run, standing still until [go]. */
-    private fun fresh(at: Int) {
+    /** A new run from a place ("": the beginning), standing still until [go]. */
+    private fun fresh(from: String) {
         if (running) view.run?.end("left")
         running = false
         lab.flush()
         inFile = false
         log.setLength(0)
-        view.start(at, maxOf(best, at))
+        ours = !trying && from.isNotEmpty() && from == kept
+        view.start(from)
     }
 
     private fun go() {
@@ -151,7 +160,8 @@ class JourneyActivity : Activity() {
         view.playing = true
     }
 
-    /** The menu over the resting game: to begin with, on pause, and at the end. */
+    /** The menu over the resting game: to begin with and at the end in the middle, on pause
+     *  beside the picture, so that a room can be thought over. */
     private fun menu() {
         came = SystemClock.uptimeMillis()
         view.playing = false
@@ -161,38 +171,32 @@ class JourneyActivity : Activity() {
         panel.removeAllViews()
         val run = view.run ?: return
         val paused = running
-        panel.addView(Panels.label(this, getString(if (paused) R.string.paused else R.string.journey), 26f, true), wrap())
+        if (paused) keep(run.kept())
+        (panel.parent as View).layoutParams = FrameLayout.LayoutParams(WRAP, WRAP, if (paused) Gravity.CENTER_VERTICAL or Gravity.RIGHT else Gravity.CENTER)
+            .apply { setMargins(dp(8), dp(8), dp(8), dp(8)) }
+        panel.addView(Panels.label(this, getString(if (paused) R.string.paused else R.string.journey), if (paused) 21f else 26f, true), wrap())
         message.text = if (paused) "" else getString(R.string.swipe_hint)
+        message.visibility = if (paused) View.GONE else View.VISIBLE
         panel.addView(message, wrap())
-        panel.addView(Panels.playButton(this, getString(if (paused) R.string.go_on else R.string.play)) {
-            if (!paused) trying = false
-            if (!paused && (run.game.now > 0 || !view.fits(run))) fresh(-1)
+        panel.addView(Panels.playButton(this, getString(if (paused) R.string.go_on else if (kept.isNotEmpty()) R.string.continue_game else R.string.play)) {
+            if (!paused) { trying = false; if (kept.isNotEmpty() || run.game.ticks > 0) fresh(kept) }
             go()
-        }, wrap(top = 10))
-
-        val others = LinearLayout(this)
-        if (paused) others.addView(Panels.button(this, getString(R.string.from_the_start), 15f) { trying = false; fresh(-1); go() }, wrap(side = 4))
-        else if (best >= 0) others.addView(Panels.button(this, getString(R.string.from_last_lamp), 15f) { trying = false; fresh(best); go() }, wrap(side = 4))
-        others.addView(Panels.button(this, getString(R.string.camera_rules), 15f) { tune() }, wrap(side = 4))
-        others.addView(Panels.button(this, getString(R.string.export_runs), 15f) { export() }, wrap(side = 4))
-        panel.addView(others, wrap(top = 10))
-
-        // for playtests: straight to any part
-        panel.addView(Panels.label(this, getString(R.string.jump_to), 13f, false), wrap(top = 8))
-        val parts = LinearLayout(this)
-        for ((lamp, zone) in run.chapters) {
-            val title = if (run.scene.hebrew) zone.titleHe else zone.titleEn
-            parts.addView(Panels.button(this, title, 14f) { trying = true; fresh(lamp); go() }, wrap(side = 4))
-        }
-        panel.addView(parts, wrap(top = 4))
+        }, wrap(top = 8))
+        val others = ArrayList<View>()
+        fun add(name: Int, click: () -> Unit) { others.add(Panels.button(this, getString(name), 15f) { click() }) }
+        if (paused || kept.isNotEmpty()) add(R.string.new_game) { trying = false; fresh(""); go() }
+        add(R.string.camera_rules) { tune() }
+        add(R.string.jump_to) { jump() }
+        add(R.string.export_runs) { export() }
+        // one under the other beside the picture, else two and two (large letters need the room)
+        for (few in others.chunked(if (paused) 1 else 2)) panel.addView(LinearLayout(this).apply { for (b in few) addView(b, wrap(side = 4)) }, wrap(top = 6))
     }
 
     // ------------------------------------------------- the camera and the rules
 
-    /** The panel with everything that can be changed, beside the picture, which follows at once.
-     *  Out of it lead its two buttons, always in sight, Back, and a tap on the picture. */
-    private fun tune() {
-        val hebrew = view.run?.scene?.hebrew ?: false
+    /** A panel beside the picture, filled anew by [fill]. Out of it lead its two buttons,
+     *  always in sight, Back, and a tap on the picture. */
+    private fun side(title: Int, fill: (LinearLayout) -> Unit) {
         val opened = tuning.visibility != View.VISIBLE
         val at = if (opened) 0 else knobs.scrollY
         if (opened) came = SystemClock.uptimeMillis()
@@ -202,7 +206,7 @@ class JourneyActivity : Activity() {
             setPadding(dp(18), dp(8), dp(12), dp(8))
             layoutDirection = side
         }
-        head.addView(Panels.label(this, getString(R.string.camera_rules), 17f, true).apply { gravity = Gravity.START },
+        head.addView(Panels.label(this, getString(title), 17f, true).apply { gravity = Gravity.START },
             LinearLayout.LayoutParams(0, WRAP, 1f))
         head.addView(chosen(Panels.button(this, getString(if (running) R.string.go_on else R.string.done), 15f) { if (running) go() else menu() }), wrap(side = 3))
         head.addView(Panels.button(this, "\u2715", 15f) { menu() }.apply { contentDescription = getString(R.string.to_the_menu) }, wrap(side = 3))
@@ -211,12 +215,41 @@ class JourneyActivity : Activity() {
             setPadding(dp(18), dp(2), dp(18), dp(14))
             layoutDirection = side
         }
+        fill(list)
+        knobs.removeAllViews()
+        knobs.addView(list)
+        tuning.removeAllViews()
+        tuning.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, WRAP))
+        tuning.addView(View(this).apply { setBackgroundColor(Panels.INK) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
+        tuning.addView(knobs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        panel.visibility = View.GONE
+        tuning.visibility = View.VISIBLE
+        knobs.post { knobs.scrollTo(0, at) }
+    }
+
+    private val hebrew: Boolean get() = view.run?.scene?.hebrew ?: false
+
+    /** For testing: any world, and any room of it. */
+    private fun jump() = side(R.string.jump_to) { list ->
+        for ((at, zone, rooms) in view.run?.chapters ?: emptyList()) {
+            list.addView(Panels.label(this, if (hebrew) zone.titleHe else zone.titleEn, 15f, true), wrap(top = 8))
+            val places = listOf(getString(R.string.world_start) to at) + rooms.mapIndexed { i, r -> "${i + 1}" to r }
+            for (few in places.chunked(6)) {
+                val row = LinearLayout(this)
+                for ((name, place) in few) row.addView(Panels.button(this, name, 14f) { trying = true; fresh("$place n=5 s=20"); go() }, wrap(top = 4, side = 3))
+                list.addView(row)
+            }
+        }
+        list.addView(Panels.label(this, getString(R.string.jump_hint), 13f, false).apply { gravity = Gravity.START }, wrap(top = 10))
+    }
+
+    /** Everything that can be changed: the picture follows at once. */
+    private fun tune(): Unit = side(R.string.camera_rules) { list ->
         fun change(k: Knob, v: Double) {
             view.how = view.how.with(k.id, v)
             prefs.edit().putString("set", view.how.toString()).apply()
         }
-        val camera = view.how.word("camera")
-        for (k in Settings.KNOBS) if (k.group == "view" || k.group == "view$camera" || k.group == "rules") {
+        for (k in Settings.KNOBS) {
             val name = if (hebrew) k.he else k.en
             if (k.words.isNotEmpty()) {
                 list.addView(Panels.label(this, name, 15f, true), wrap(top = 8))
@@ -253,15 +286,6 @@ class JourneyActivity : Activity() {
             prefs.edit().remove("set").apply()
             tune()
         }, wrap(top = 14, side = 3))
-        knobs.removeAllViews()
-        knobs.addView(list)
-        tuning.removeAllViews()
-        tuning.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, WRAP))
-        tuning.addView(View(this).apply { setBackgroundColor(Panels.INK) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
-        tuning.addView(knobs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        panel.visibility = View.GONE
-        tuning.visibility = View.VISIBLE
-        knobs.post { knobs.scrollTo(0, at) }
     }
 
     /** A button as the one that counts: dark. */

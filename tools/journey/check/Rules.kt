@@ -311,6 +311,10 @@ private fun rooms() {
     expect("a room he knows does not stop him", 1, w.saw("look"))
     val b = World("@..........", "room hall 4 1 11 1 5 1 R 11 1\nharp 3 1\nharp 7 1", how = "wall=3 look=1").g
     b.begin(JourneyGame.ROOMS, 4, 20, listOf(0))
+    b.begin(JourneyGame.ROOMS, 4, 20, listOf(0), true)
+    expect("... and the player looks at it first", true, b.looking)
+    val c = World("@..........", "", how = "wall=3").g
+    c.begin(0, 4, 20, emptyList(), true); expect("at a world's beginning he waits for the first swipe", JourneyGame.State.WAIT, c.state)
     expect("a run can begin at a room, with a score, and without what he has", "5 4 20 true false 1", "${b.ox} ${b.notes} ${b.score} ${b.harps[0].taken} ${b.harps[1].taken} ${b.harpsTaken}")
 }
 
@@ -373,6 +377,11 @@ private fun twins() {
     expect("he holds a plate down as long as he stands there", "11 true".split(' ')[1], "${p.g.ox >= 9}")
     val b = go("same", ".....      ", 1, "button red1 4 3 hold=1\ngate red1 9 1 9 1"); b.cells(3.3)
     expect("he presses buttons", "1 true", "${b.saw("button")} ${b.g.buttons[0].on}")
+    // between the rooms the sea washes him back over the button
+    val road = World("@....................\n.....................", "button teal1 8 1\nsea teal1 11 1 17 2 11 1 hold=0.6 close=0.1", notes = 4, how = "wall=3")
+    road.cells(12.4); road.turn('D'); road.cells(1.0); road.turn('L'); road.cells(1.0); road.turn('U'); road.cells(1.0); road.turn('R'); road.ms(1700)
+    expect("without a room the sea takes him back over the button, for one note", "1 WAIT 3 true", "${road.saw("swept")} ${road.g.state} ${road.g.notes} ${road.g.ox in 1..6}")
+    road.g.turn(RIGHT); road.cells(6.0); expect("... which parts it once more", true, road.g.seas[0].t >= 0)
     val late = World("@....\n     .\n     .\n     \n......", "twin 1 5 R same", notes = 0)
     late.run(JourneyGame.STEP * 4 + 26); late.turn('D'); late.cells(1.0)      // David is just past the corner, and goes back to take it
     expect("a step that David takes back is none", 5, late.g.twins[0].x)

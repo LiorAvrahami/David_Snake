@@ -294,7 +294,7 @@ function fresh(from) {
   if (run && run.played) { run.end('left'); logs.push(run.log()); }
   const seed = params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0;
   run = new game.Run(view, files.atlas, files.places, files.zones, picture, seed, from, setting(), VERSION, new Date().toISOString().slice(0, 19), false);
-  window.run = run; ours = false;
+  window.run = run; ours = !trying && !!from && from === kept;
 }
 
 /** Starts a run at a place, or goes on with the paused one (null). */

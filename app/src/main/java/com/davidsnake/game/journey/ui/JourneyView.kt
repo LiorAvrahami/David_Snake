@@ -19,7 +19,6 @@ import com.davidsnake.game.journey.Sounds
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -51,8 +50,10 @@ class JourneyView(context: Context, private val version: String, private val spe
                 speaker.hush()
             }
         }
-    /** A lamp further on than any before was lit. */
-    var onLamp: (Int) -> Unit = {}
+    /** Once a second of play: where a later run could go on now ([JourneySession.kept]). */
+    var onKept: (String) -> Unit = {}
+    /** The game is over, that has been read, and the player has touched the screen: a new one. */
+    var onAnew: () -> Unit = {}
     /** The picture was tapped while the game rests; when the finger came down (uptime). */
     var onTap: (Long) -> Unit = {}
     private var downX = 0f
@@ -60,42 +61,19 @@ class JourneyView(context: Context, private val version: String, private val spe
     private var tap = false
     /** The run was won, and its end card has been up for a while. */
     var onWon: () -> Unit = {}
-    private var best = -1
+    private var keptAt = 0.0
     private var won = 0.0
 
     private val hebrew = resources.configuration.locales[0].language in listOf("iw", "he")
 
-    /** The run asked for before the view had a size is there. */
-    var onReady: () -> Unit = {}
-    private var wanted: (() -> Unit)? = null
-
-    /** A new run from lamp [at] (-1: the beginning). [bestLamp]: the furthest lit so far. */
-    fun start(at: Int, bestLamp: Int) {
-        if (width == 0 || height == 0) {
-            wanted = { start(at, bestLamp); onReady() }
-            return
-        }
+    /** A new run from the place [from] ([JourneySession.Start.of]; "": the beginning). */
+    fun start(from: String) {
         val wall = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
-        run = JourneySession(zones, Random.nextInt(), shape(), at, how, version, wall, lab).also {
+        run = JourneySession(zones, Random.nextInt(), JourneySession.Start.of(from), how, version, wall, lab).also {
             it.scene.hebrew = hebrew
             it.onMark = { buzz() }
         }
-        best = bestLamp
         won = 0.0
-    }
-
-    /** The shape of a new run, which it keeps: the window's, within limits
-     *  for windows that are no lying phone. */
-    private fun shape() = (width.toDouble() / height).coerceIn(1.5, 2.4)
-
-    /** [r] has the shape that a run started now would have. */
-    fun fits(r: JourneySession) = abs(r.game.viewW / r.game.viewH - shape()) < 0.01
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val go = wanted ?: return
-        wanted = null
-        post(go)                                    // not from within the layout
     }
 
     private fun buzz() {
@@ -129,8 +107,7 @@ class JourneyView(context: Context, private val version: String, private val spe
             gfx.keep(maxOf(0, first(r) - 1), last(r) + 1)
             if (playing && last != 0L && gfx.ready(maxOf(0, first(r)), last(r))) {
                 r.frame((t - last) / 1e6) { e -> speaker.hear(Sounds.of(e, r.game.distance(e.x, e.y)), now) }
-                val lamp = r.game.lamp?.order ?: -1
-                if (lamp > best) { best = lamp; onLamp(lamp) }
+                if (now - keptAt > 1) { keptAt = now; onKept(r.kept()) }
                 if (r.game.state == JourneyGame.State.WON) {
                     won += (t - last) / 1e9
                     if (won > 9) { won = -1e9; onWon() }
@@ -146,14 +123,13 @@ class JourneyView(context: Context, private val version: String, private val spe
     override fun onDraw(canvas: Canvas) {
         val r = run ?: return canvas.drawColor(Scene.BLUE)
         // no things on bare ground while the first pictures of the world are being read
-        if (r.game.now == 0 && !gfx.ready(maxOf(0, first(r)), last(r))) return canvas.drawColor(Scene.BLUE)
+        if (r.game.ticks == 0 && !gfx.ready(maxOf(0, first(r)), last(r))) return canvas.drawColor(Scene.BLUE)
         gfx.c = canvas
+        // everybody sees the same piece of the world: as large as it fits, and what is left of the screen stays dark
         val shape = (r.game.viewW / r.game.viewH).toFloat()
-        if (abs(height * shape - width) < 1) return r.scene.draw(gfx, width.toFloat(), height.toFloat(), r.part)
-        // the window has another shape than the run: the whole picture, as large as it fits
         val w = minOf(width.toFloat(), height * shape)
         val h = w / shape
-        canvas.drawColor(Color.BLACK)
+        canvas.drawColor(DARK)
         canvas.save()
         canvas.translate((width - w) / 2, (height - h) / 2)
         canvas.clipRect(0f, 0f, w, h)
@@ -162,6 +138,8 @@ class JourneyView(context: Context, private val version: String, private val spe
     }
 
     fun close() = gfx.close()
+
+    companion object { val DARK = Color.rgb(14, 22, 38) }
 
     // ------------------------------------------------------------- the touch
 
@@ -182,6 +160,11 @@ class JourneyView(context: Context, private val version: String, private val spe
             return true
         }
         tap = false
+        val g = run?.game
+        if (g != null && g.state == JourneyGame.State.OVER) {
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && (g.now - g.overAt) * JourneyGame.TICK_MS > 1200) onAnew()
+            return true
+        }
         val t = e.eventTime
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {

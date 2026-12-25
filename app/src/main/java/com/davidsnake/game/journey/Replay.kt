@@ -20,7 +20,7 @@ class Replay(files: List<String>, text: List<String>, nth: Int = 0) {
         game.set(settings(run))
         fun opt(key: String, def: Int) = if ("\"$key\":" in run) num(run, key) else def
         game.begin(num(run, "at"), opt("notes", -1), opt("score", 0),
-            (Regex("\"taken\":\"([0-9.]*)\"").find(run)?.groupValues?.get(1) ?: "").split('.').mapNotNull { it.toIntOrNull() })
+            (Regex("\"taken\":\"([0-9.]*)\"").find(run)?.groupValues?.get(1) ?: "").split('.').mapNotNull { it.toIntOrNull() }, opt("rests", 0) == 1)
         strange = "\"zones\":" in run && "\"zones\":\"${JourneyMap.sum(files)}\"" !in run
         var last = 0
         for (l in log) {

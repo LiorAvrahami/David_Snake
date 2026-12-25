@@ -179,6 +179,9 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
         "$i ${game.rooms.firstOrNull { it.x0 == x && it.y0 == y }?.name ?: "${game.map.zoneAt(x + 1).name} ${x - game.map.zoneAt(x + 1).x0},$y"}"
     }.toTypedArray()
     fun stand(i: Int) = game.camera.stand(i)
+    /** The upper left corner of a room, and of what is seen now. */
+    fun corner(room: String): Array<Int> = game.rooms.first { it.name == room }.let { arrayOf(it.x0, it.y0) }
+    fun edge(): Array<Double> = arrayOf(game.camera.left(1.0), game.camera.top(1.0))
 
     fun state(): String = "${game.state} ${game.ox},${game.oy} notes ${game.notes}"
 }

@@ -1060,7 +1060,7 @@ class Scene(private val g: JourneyGame) {
     private fun drawTitle(c: Gfx, width: Float, height: Float) {
         val z = titleZone ?: return
         val a = clock - titleAt
-        if (a < 0 || a > 3.6) return
+        if (a < 0 || a > 3.6 || caption != null && clock < captionEnd) return
         val k = min(1.0, min(a / 0.5, (3.6 - a) / 0.8))
         val size = height * 0.075f
         val text = if (hebrew) z.titleHe else z.titleEn

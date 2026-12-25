@@ -16,6 +16,8 @@ import kotlin.math.abs
  *                              room on, until it comes to another room: where it is hit, bumps, falls, how long it takes.
  *                              log: writes the run down, for film.js
  *
+ *    drive room=NAME file=FILE  somebody steers with words and looks at pictures ([drive]; drive.sh)
+ *
  *  All take zones=a,b,... (else those of zones.txt), and set=wall=1,spears=50,...
  *  for other settings than the usual ones ([Settings]).
  */
@@ -29,6 +31,7 @@ fun main(args: Array<String>) {
         "map" -> mapCheck(files, "v" in opt)
         "solve" -> solveCheck(files, opt)
         "walk" -> walk(files, opt)
+        "drive" -> drive(files, opt)
         else -> { println("rules | map | solve | walk"); false }
     }
     if (!ok) System.exit(1)
@@ -115,6 +118,8 @@ private fun viewCheck(g: JourneyGame, bad: ArrayList<String>, verbose: Boolean) 
         if (v.top < -0.6 || v.top + g.viewH > m.h - 0.4 || v.left < -0.6 || v.left + g.viewW > m.w - 0.4) bad.add("${name(v)} looks over the world's edge")
         if (v.areas.all { a -> (a[1]..a[3]).none { y -> (a[0]..a[2]).any { x -> g.isPath(x, y) } } }) bad.add("${name(v)} (${z.name}) is never used")
     }
+    for (r in g.rooms) for (v in g.views) if (v.has(r.px, r.py) && (kotlin.math.abs(v.left + 0.5 - r.x0) > 3 || kotlin.math.abs(v.top + 0.5 - r.y0) > 3))
+        bad.add("${name(v)} holds the first cell of ${r.name}, too: he would come in and not see it")
     // along the shortest way: how often it changes, and what he sees of the way then
     var x = g.startX; var y = g.startY; var d = g.startDir; var at = -1; var since = 0
     val changes = ArrayList<String>(); val short = ArrayList<String>()

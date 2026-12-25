@@ -24,10 +24,12 @@
     <string name="journey">David\'s escape</string>
     <string name="classic">The classic game</string>
     <string name="go_on">Go on</string>
-    <string name="from_the_start">From the start</string>
-    <string name="from_last_lamp">From the last lamp</string>
+    <string name="continue_game">Continue</string>
+    <string name="new_game">New game</string>
     <string name="export_runs">Export runs</string>
-    <string name="jump_to">For testing, jump to:</string>
+    <string name="jump_to">Jump to a room</string>
+    <string name="jump_hint">You begin with 5 notes and a score of 20. Such a game is not kept for “Continue”.</string>
+    <string name="world_start">Start</string>
     <string name="sound">Sound</string>
     <string name="camera_rules">Camera and rules</string>
     <string name="done">Done</string>

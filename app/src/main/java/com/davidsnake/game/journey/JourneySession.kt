@@ -81,9 +81,9 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         val fresh = at < 0 && from.place.isNotEmpty()                 // a place that is no more
         val taken = if (fresh || from.zones.isNotEmpty() && from.zones != sum) emptyList() else from.taken
         val notes = if (fresh) -1 else from.notes; val score = if (fresh) 0 else from.score
-        lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":$at,"notes":$notes,"score":$score,"taken":"${taken.joinToString(".")}","zones":"$sum","set":"$how"}""")
+        lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":$at,"notes":$notes,"score":$score,"taken":"${taken.joinToString(".")}","rests":1,"zones":"$sum","set":"$how"}""")
         game.set(how)
-        game.begin(at, notes, score, taken)
+        game.begin(at, notes, score, taken, true)
     }
 
     /** Where a later run can go on: at the last lamp, with what he has now; "" while there is none, or when all is over. */

@@ -859,8 +859,20 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     /** The lamp he gets up at: the furthest one lit. */
     val lamp: Lamp? get() = lamps.lastOrNull { it.lit }
-    /** ... but the sea only washes him back to the door of the room. */
-    private var ashore: Room? = null
+    /** ... but the sea only washes him back to the door of the room (between the rooms: to where he was a little before). */
+    private class Shore(val x: Int, val y: Int, val dir: Int)
+    private var ashore: Shore? = null
+
+    private fun shore(s: SeaPath): Shore {
+        room?.takeIf { it.has(ox, oy) }?.let { return Shore(it.px, it.py, it.dir) }
+        var i = last
+        while (i > root && id(trX[i and (CAP - 1)], trY[i and (CAP - 1)]) in s.k) i--
+        // so far back that he comes over the button again
+        val far = max(root, i - 8)
+        val a = far and (CAP - 1); val b = (far + 1) and (CAP - 1)
+        val d = (0..3).firstOrNull { trX[a] + dx(it) == trX[b] && trY[a] + dy(it) == trY[b] } ?: dir
+        return Shore(trX[a], trY[a], d)
+    }
 
     /** The notes he will get up with. */
     var riseNotes = 0; private set
@@ -878,7 +890,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             emit("over", headX, headY, n = score)
             return
         }
-        if (back != null) putDavid(back.px, back.py, back.dir, riseNotes)
+        if (back != null) putDavid(back.x, back.y, back.dir, riseNotes)
         else {
             score -= riseNotes
             val l = lamp
@@ -1110,7 +1122,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             scatter(max(0, notes - HURT))
             riseNotes = notes
             down()
-            ashore = room
+            ashore = shore(s)
             return
         }
         if (s.closedTo() > s.len + 0.5) resetSea(s)
@@ -1472,8 +1484,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     /** Puts David at the start of the world, at lamp [at], or at the door of
      *  room [at] - [ROOMS], with some notes and a score, and without the harps
-     *  he has [taken] already (their numbers). */
-    fun begin(at: Int = -1, withNotes: Int = -1, withScore: Int = 0, taken: Collection<Int> = emptyList()) {
+     *  he has [taken] already (their numbers). He sets off at once, or [rests] until the first swipe. */
+    fun begin(at: Int = -1, withNotes: Int = -1, withScore: Int = 0, taken: Collection<Int> = emptyList(), rests: Boolean = false) {
         score = withScore
         for (i in taken) harps.getOrNull(i)?.taken = true
         harpsTaken = taken.size
@@ -1495,7 +1507,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             // what he has passed on the way here is open
             for (g in gates) if (!g.not && passed(g.x0, g.y0, g.x1, g.y1)) { g.latched = true; g.target = true; g.open = 1.0; if (g.need > 0) g.filled = g.need }
             for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1)) { b.latched = true; b.out = b.len.toDouble() }
-            state = State.PLAY
+            state = if (rests && r == null) State.WAIT else State.PLAY
+            if (rests && r != null) { room = null; r.seen = false; enter(ox, oy) }
             val g0 = goalAt(startX, startY)
             if (g0 > 0) far = max(0.0, 1 - goalAt(ox, oy) / g0.toDouble())
         }
