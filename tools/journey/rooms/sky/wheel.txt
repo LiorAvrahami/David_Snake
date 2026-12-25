@@ -12,7 +12,7 @@ grid:
 ####.##################........##
 ####.####......2......g........##
 ####.####.............g........##
-####.####.............g........##
+####.####.............#........##
 ####.####1...........1#........##
 ####.####.............#####...###
 ####.####.............#####...###
@@ -30,9 +30,6 @@ g gate green
 2 portal blue
 
 about:
-**The gate is three cells high,** (22,5..7), not two: whoever turned one cell too early ran into the wall beside the open gate and lost all his notes, after the riddle was solved (the test player in
-one run of five). The riddle is the same: 57 steps (59 before), nothing can be done without; 24 of 24 runs got through.
-
 **Changed for the world (sky).** One harp less, at (30,8): harps are rare.
 
 **Changed for the world (sky).** The hall behind the gate is left downwards, (27..29,9..14), not to the right, (31,5..6): the way to the next room begins below. The riddle ends at the gate, as before.

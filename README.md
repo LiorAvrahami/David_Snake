@@ -40,7 +40,7 @@ computer or a phone; the app has it too.
 Steering is the classic game's. Each harp is one note on his tail, and each
 note is one hit: a spear in the head costs one, running into a wall or a shut
 gate costs them all (there is a quarter of a second to turn away). When he has
-fifteen, all but two turn into score. Harps never come back. Who falls without
+fifteen, all but two turn into score, which begins at twenty. Harps never come back. Who falls without
 a note gets up at the beginning of the world he is in, with ten notes out of
 his score, and finds its riddles as they were; when there is nothing left of
 the score, the game is over, and a new one can begin in the furthest world he
