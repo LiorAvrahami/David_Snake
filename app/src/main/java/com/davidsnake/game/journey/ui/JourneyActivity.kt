@@ -45,6 +45,7 @@ class JourneyActivity : Activity() {
     private lateinit var message: TextView
     private var kept = ""                   // where "Continue" goes on: the last lamp, the notes, the score (JourneySession.kept)
     private var ours = false                // this run is the one that is kept
+    private var reached = 0                 // the furthest world he has ever come to: a new game may begin there
     private var running = false             // there is a run to go on with
     private var version = "?"
     private var trying = false              // begun with "jump to": such a run is not remembered
@@ -63,13 +64,14 @@ class JourneyActivity : Activity() {
         view = JourneyView(this, version, speaker) { write(it) }
         view.how = Settings.of(prefs.getString("set", "") ?: "")
         kept = prefs.getString("kept", "") ?: ""
+        reached = prefs.getInt("reached", 0)
         view.onKept = { keep(it) }
         view.onAnew = {
             keep("")
             trying = false
             lab.flush()
             fresh("")
-            go()
+            if (reached > 0) { running = false; menu() } else go()          // (in the first menu he can begin at the furthest world as well)
         }
         view.onWon = {
             running = false
@@ -110,6 +112,8 @@ class JourneyActivity : Activity() {
      *  game takes the place of the old one when it gets out of the first room. */
     private fun keep(k: String) {
         val state = view.run?.game?.state
+        val world = view.run?.world ?: 0
+        if (!trying && world > reached) { reached = world; prefs.edit().putInt("reached", world).apply() }
         if (trying || k.isEmpty() && (!ours || state != JourneyGame.State.OVER && state != JourneyGame.State.WON)) return
         ours = k.isNotEmpty()
         if (k == kept) return
@@ -185,6 +189,11 @@ class JourneyActivity : Activity() {
         val others = ArrayList<View>()
         fun add(name: Int, click: () -> Unit) { others.add(Panels.button(this, getString(name), 15f) { click() }) }
         if (paused || kept.isNotEmpty()) add(R.string.new_game) { trying = false; fresh(""); go() }
+        run.chapters.getOrNull(reached)?.let { (at, zone, _) ->
+            if (!paused && kept.isEmpty() && reached > 0) others.add(Panels.button(this,
+                getString(R.string.from_world, if (hebrew) zone.titleHe else zone.titleEn.replaceFirst("The ", "the ").replaceFirst("Over ", "over ")), 15f) {
+                trying = false; fresh("$at n=5 s=0"); go() })
+        }
         add(R.string.camera_rules) { tune() }
         add(R.string.jump_to) { jump() }
         add(R.string.export_runs) { export() }

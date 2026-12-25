@@ -249,6 +249,8 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
     val over: Double get() = if (run.game.state == JourneyGame.State.OVER) (run.game.now - run.game.overAt) * JourneyGame.TICK_MS / 1000.0 else -1.0
     /** Where a later run can go on, or "". */
     fun kept(): String = run.kept()
+    /** The number of the world he has come to, or -1. */
+    val world: Int get() = run.world
     /** The worlds: where each begins, its titles, and where its rooms begin. */
     fun chapters(): Array<Array<Any>> =
         run.chapters.map { (at, z, rooms) -> arrayOf<Any>(at, z.titleEn, z.titleHe, rooms.toTypedArray()) }.toTypedArray()

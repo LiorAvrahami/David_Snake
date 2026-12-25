@@ -96,6 +96,9 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         return "${game.nameOf(l)} n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")} z=$sum"
     }
 
+    /** The number of the world he has come to (of [chapters]), or -1 before the first lamp. */
+    val world: Int get() = game.lamp?.let { l -> chapters.indexOfLast { it.first == game.nameOf(l) || game.map.zoneAt(l.x) === it.second } } ?: -1
+
     /** The player wants another view, or other rules. */
     fun set(how: Settings) {
         if (how.toString() == game.how.toString()) return

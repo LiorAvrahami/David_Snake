@@ -26,6 +26,7 @@
     <string name="go_on">Go on</string>
     <string name="continue_game">Continue</string>
     <string name="new_game">New game</string>
+    <string name="from_world">From %1$s</string>
     <string name="export_runs">Export runs</string>
     <string name="jump_to">Jump to a room</string>
     <string name="jump_hint">You begin with 5 notes and a score of 20. Such a game is not kept for “Continue”.</string>

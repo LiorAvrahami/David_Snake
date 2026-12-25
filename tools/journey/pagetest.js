@@ -574,7 +574,11 @@ async function places(b) {
   await o.p.keyboard.press('ArrowUp'); await o.p.waitForTimeout(100);
   expect('... a key pressed at once starts nothing', true, await o.p.evaluate(() => run.over >= 0 || run.over === -1 && run.peek()[3] > 100));
   await o.p.waitForTimeout(1500); await o.p.mouse.click(400, 200); await o.p.waitForTimeout(300);
-  expect('... then a touch begins a new one, in the palace', [true, 'bar', ''], [await o.p.evaluate(() => run.over < 0 && run.peek()[3] < 200), await o.p.evaluate(() => ['menu', 'tune', 'bar'].filter(id => !document.getElementById(id).hidden).join()), await o.p.evaluate(() => localStorage.getItem('journey-kept'))]);
+  expect('... then a touch leads to the first menu, for he had come to the gardens', [true, 'menu', ''], [await o.p.evaluate(() => run.over < 0 && run.peek()[3] < 200), await o.p.evaluate(() => ['menu', 'tune', 'bar'].filter(id => !document.getElementById(id).hidden).join()), await o.p.evaluate(() => localStorage.getItem('journey-kept'))]);
+  const from = o.p.locator('#more button:has-text("From ")');
+  expect('... where a new game can begin', ['Play', 1], [await o.p.textContent('#play'), await from.count()]);
+  await from.click(); await o.p.waitForFunction(() => !document.getElementById('bar').hidden);
+  expect('... in the gardens, too, with five notes and no score', [1, 5, 0], await o.where());
   await o.c.close();
 }
 

@@ -196,10 +196,12 @@ let came = -1e9;                                          // when the menu, the 
 let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null;
 let trying = false;                                       // begun with "jump to": such a run is not remembered
 let kept = store.get('journey-kept') || '';               // where "Continue" goes on: the last lamp, the notes, the score (JourneySession.kept)
+let reached = +store.get('journey-reached') || 0;         // the furthest world he has ever come to: a new game may begin there
 let ours = false, keptAt = 0;                             // this run is the one that is kept
 /** Remembers how far this run has come. A new game takes the place of the old one when it gets out of the first room. */
 function keep() {
   keptAt = performance.now();
+  if (!trying && run.world > reached) store.set('journey-reached', reached = run.world);
   const k = trying ? '' : run.kept();
   if (k ? k === kept : !ours || run.won < 0 && run.over < 0) { ours = ours || !!k; return; }
   ours = !!k; store.set('journey-kept', kept = k);
@@ -327,6 +329,8 @@ function menu(pause) {
   const more = $('more'); more.textContent = '';
   const add = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.onclick = f; more.append(b); return b; };
   if (paused || kept) add('New game', () => { trying = false; go(''); });
+  const [at, name] = run.chapters()[reached] || [];
+  if (!paused && !kept && reached > 0 && at) add('From ' + name.replace(/^The /, 'the ').replace(/^Over /, 'over '), () => { trying = false; go(at + ' n=5 s=0'); });
   add('Camera and rules', tune);
   add('Jump to a room', jump);
   const copy = (paused || logs.length) && add('Copy the test log', async () => {
@@ -381,8 +385,14 @@ function frame(now) {
 
 // ----------------------------------------------------------- the controls
 
-/** The game is over, and that has been read: whatever is touched now starts a new one. */
-const anew = () => { if (!(playing && run.over > 1.2)) return false; keep(); trying = false; fresh(''); run.played = true; came = performance.now(); return true; };
+/** The game is over, and that has been read: whatever is touched now starts a new one, or leads to
+ *  the first menu, where one can begin at the furthest world as well. */
+const anew = () => {
+  if (!(playing && run.over > 1.2)) return false;
+  keep(); trying = false; fresh('');
+  if (reached > 0) menu(false); else { run.played = true; came = performance.now(); }
+  return true;
+};
 
 // every finger goes to the game, which picks the one that steers (Fingers.kt)
 addEventListener('pointerdown', e => {

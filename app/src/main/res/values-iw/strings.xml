@@ -25,6 +25,7 @@
     <string name="go_on">המשך</string>
     <string name="continue_game">להמשיך</string>
     <string name="new_game">משחק חדש</string>
+    <string name="from_world">מתוך: %1$s</string>
     <string name="export_runs">ייצוא ריצות</string>
     <string name="jump_to">קפיצה לחדר</string>
     <string name="jump_hint">מתחילים עם 5 תווים ו־20 נקודות. משחק כזה לא נשמר ל„להמשיך”.</string>
