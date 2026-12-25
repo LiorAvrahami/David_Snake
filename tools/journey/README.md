@@ -18,6 +18,7 @@ the app, in the browser (`web/`) and in the desktop checks (`check/`). A world
 | `art_X.py` | sprites only this world uses → into `atlas.png` |
 | `worldlib.py`, `rooms.py`, `paint.py`, `sprites.py` | shared tools |
 | `room.sh`, `check.sh`, `film.js`, `views.js`, `build_web.py` | trying a room, checks, pictures, the browser build |
+| `drive.sh` | steering with words and looking at pictures: for testers who don't know a room's solution |
 
 After a change: `python3 zone_X.py` (prints a map with rulers), `python3
 paint_X.py`, and `python3 sprites.py` when sprites changed. `zones.txt` lists
@@ -50,20 +51,34 @@ the worlds of the game in order.
   game is over. So notes are never needed for anything: a harp is a treat, for
   a little courage or one more thought, and there are few of them.
 * **What David has passed stays open for good**: a gate he walked through, a
-  bridge he set foot on. Until then it is open only while its channel is on.
-* **Buttons run down.** The wire burns like a fuse from the button to the
-  gate, a clock with the seconds hangs in the gate; when the time is over the
-  gate shuts and the button comes up again.
+  bridge he set foot on. It is pegged down in gold at that moment, with a
+  clack. Until then it is open only while its channel is on. The one exception
+  are gates that shut *while* their colour is on (`not`): they have a no-entry
+  sign on their posts and a coloured slot in the floor, and are never pegged.
+* **Buttons run down.** Those that do have a dial like a kitchen clock. The
+  wire burns like a fuse from the button to the gate, a clock with the seconds
+  hangs in the gate; when the time is over the gate shuts and the button comes
+  up again.
+* **Jonathan** copies David's steps, one beat later, as long as David is in
+  the room itself. A wall holds him. When David walks back out into the
+  passage he came in by, Jonathan goes back to his place, so nothing can be
+  gained by steps out there. One who mirrors David is seen in a golden hand
+  mirror.
+* **A sheep** is pushed, a cell at a time; stones and spears stick in its
+  wool. On a plate it stays, elsewhere it walks home after 4.5 s
+  (`patience=S`).
 * **Saul** pops up at the edge of the path, on the scenery (or on a gap, if the
   zone gives him something to stand on), aims, shows the throw pose while
   dashes show the way the spear will take, and throws. The spear flies over the
   path (4 cells in 0.18 s) and sticks in the far edge. The game only makes a
   throw that can still be dodged. How often he comes depends on how far David
   has come in the whole journey, and grows all the way; a place only says how
-  often as against that (`z.attack(..., rate)`).
+  often as against that (`z.attack(..., rate)`). In a riddle's room he lets
+  David look round for 8 s first.
 * Nothing is explained in words. A new thing is met first where it can't go
   wrong and can't be missed, then once more where the player has to want it,
   then together with older things.
+* A title may hint at the solution, never tell it.
 * The worlds are bright and full of small jokes, most of them out of David's
   story and the rest of the Bible. The rooms' titles say where from.
 

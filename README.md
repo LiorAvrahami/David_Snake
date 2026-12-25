@@ -27,8 +27,8 @@ straight over the old one — no uninstalling.
 
 The journey (from v1.27): David starts in the king's music room without a
 tail. Five harps open the door, and the way leads on through the palace, the
-gardens, the desert, over the sea and up to his own throne, through more than
-forty rooms, each of them one screen and one riddle, most of them out of his
+gardens, the desert, over the sea and up to his own throne, through forty
+rooms, each of them one screen and one riddle, most of them out of his
 story and the rest of the Bible, while Saul throws his spears from beside the
 path, more and more often the further David gets.
 
@@ -43,10 +43,11 @@ gate costs them all (there is a quarter of a second to turn away). When he has
 fifteen, all but two turn into score. Harps never come back. Who falls without
 a note gets up at the beginning of the world he is in, with ten notes out of
 his score, and finds its riddles as they were; when there is nothing left of
-the score, the game is over. A button starts a countdown: its wire burns down
+the score, the game is over, and a new one can begin in the furthest world he
+has ever come to. A button with a dial starts a countdown: its wire burns down
 like a fuse, and when the spark reaches the gate, the gate shuts again. What he
-has passed stays open. Everything else is there to be found out: nothing is
-explained, and new things come one at a time.
+has passed is pegged open in gold and stays so. Everything else is there to be
+found out: nothing is explained, and new things come one at a time.
 
 What is seen is 33 x 15 cells, the same on every screen. The view stands still;
 every place has its position of the view planned beforehand, and a room is seen
