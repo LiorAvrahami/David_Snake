@@ -48,7 +48,7 @@ private fun expect(name: String, want: Any?, got: Any?) {
 
 fun rulesCheck(): Boolean {
     steps(); turns(); tail(); walls(); score(); falls(); gates(); countdowns(); bridges(); plates(); sheep(); targets(); portals(); sea(); lamps(); stars(); spears()
-    slings(); twins(); suns(); jericho(); rooms(); zones(); views(); replays()
+    slings(); twins(); suns(); jericho(); rooms(); zones(); views(); replays(); reviewed()
     println("rules: $passed passed, $failed failed")
     return failed == 0
 }
@@ -779,5 +779,82 @@ private fun replays() {
         val r = Replay(listOf(zone), file, i)
         while (r.game.ticks < r.end) r.tick()
         expect("run ${i + 1} of a file, played again", want, "${r.game.now} ${r.game.headX} ${r.game.headY} ${r.game.notes} ${r.game.harpsTaken} ${r.game.hits}")
+    }
+}
+
+// ---------------------------------------------- what a reviewer of the third version found
+private fun reviewed() {
+    // 1. Jericho: whoever walks wide rounds, or the other way round
+    run {
+        val rows = List(11) { y -> if (y in 4..6) ".".repeat(13) + "   " + ".".repeat(14) else if (y == 9) "@" + ".".repeat(29) else ".".repeat(30) }.joinToString("\n")
+        fun rounds(left: Int, right: Int, back: Boolean, n: Int, wide: Int = -1): String {
+            val w = World(rows, "laps red1 14 5 16 7 n=3\ngate red1 9 13 9 13 wall", notes = 0); val g = w.g
+            fun go(d: Char, until: () -> Boolean) { w.turn(d); var k = 0; while (!until() && k++ < 3000) w.run(1) }
+            go('R') { g.ox >= left }
+            var k = 0
+            while (k < n && !g.laps[0].on) {
+                k++; val r = if (k == wide) 26 else right
+                if (!back) { go('U') { g.oy <= 2 }; go('R') { g.ox >= r }; go('D') { g.oy >= 10 }; go('L') { g.ox <= left } }
+                else { go('R') { g.ox >= r }; go('U') { g.oy <= 2 }; go('L') { g.ox <= left }; go('D') { g.oy >= 10 } }
+            }
+            return if (g.laps[0].on) "fall after $k rounds" else "stand after $k rounds, ${g.laps[0].done} horns"
+        }
+        expect("three rounds (and the rest of the first) and the walls fall", "fall after 4 rounds", rounds(10, 20, false, 9))
+        expect("... or four at the most, the other way round", true, rounds(10, 20, true, 9) in listOf("fall after 3 rounds", "fall after 4 rounds"))
+        expect("... in wide rounds, too (ten cells from the walls)", "fall after 4 rounds", rounds(10, 26, false, 9))
+        expect("... and one wide round among them costs no more than itself", true, rounds(10, 20, true, 12, wide = 3).let { it in listOf("fall after 3 rounds", "fall after 4 rounds", "fall after 5 rounds") || run { println("     ($it)"); false } })
+    }
+    // 2. a new world is reached, its lamp not yet: a fall there
+    run {
+        fun zone(name: String, things: String) = "name: $name\ntitle: $name|$name\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y in 7..9) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\n$things\n"
+        val g = JourneyGame(JourneyMap.load(listOf(zone("a", "start 1 8 R\nlamp 3 8 R\nbutton red1 6 7 to=6,9\ngate red1 12 7 12 9"), zone("b", "lamp 9 8 R\ncrown 39 8"))), 1, VW, VH)
+        g.set(Settings.of("look=0 wait=0 wall=0 spears=0")); g.begin(0, 0, 30)
+        while (g.ox < 44) g.tick()
+        g.turn(UP); repeat(500) { g.tick() }
+        expect("who falls in a new world gets up in it, and what he has done in the old one is done", "b true", "${g.map.zoneAt(g.ox).name} ${g.gates[0].latched}")
+    }
+    // 3. and 4. the giant who has fallen
+    run {
+        val rows = List(7) { if (it == 3) "@" + ".".repeat(39) else ".".repeat(40) }.joinToString("\n")
+        val things = "room one 1 1 8 7 2 4 R 8 4\nroom two 14 1 30 7 15 4 R 30 4\nsling 17 4\ngate white1 30 1 30 7\ntower 30 1 30 7 L 14 1 29 7 skin=goliath hits=1 felled=white1\ntwin 28 2 L same shield=0\nlamp 34 4 R"
+        val w = World(rows, things, notes = 5, crown = "40 4"); val t = w.g.twins[0]
+        w.cells(20.0); expect("one stone fells the giant, and his bearer runs", "true true", "${w.g.towers[0].on} ${t.gone}")
+        w.turn('U'); w.cells(1.0); w.turn('L'); w.cells(16.0); expect("(he goes back to the room before)", "test/one", w.g.room?.name)
+        w.turn('D'); w.cells(1.0); w.turn('R'); w.cells(14.0); expect("(... and comes again)", "test/two", w.g.room?.name); expect("... and is not there again when David comes back", true, t.gone)
+        val b = World(rows, things, notes = 0, crown = "40 4").g; b.begin(1, 5, 20)
+        expect("from a lamp behind him: his gate is open, so he lies there", "true true true", "${b.gates[0].latched} ${b.towers[0].on} ${b.twins[0].gone}")
+    }
+    // 5. a run that begins at a room, for somebody who does not want rooms to wait
+    run {
+        val g = World("@..........", "room hall 4 1 11 1 5 1 R 11 1", how = "wall=0 look=0").g
+        g.begin(JourneyGame.ROOMS, 5, 20, emptyList(), true); val x = g.ox; repeat(600) { g.tick() }
+        expect("begin(rests): he waits for the first swipe, whatever is set", "$x 0", "${g.ox} ${g.bumps}")
+    }
+    // 6. a swipe that was meant for the way there
+    run {
+        val w = World(List(9) { y -> if (y == 4) "@" + ".".repeat(30) else " ".repeat(11) + ".".repeat(16) }.joinToString("\n"), "room hall 10 1 27 9 12 5 R 27 5", notes = 2, how = "wall=3 look=1")
+        while (!(w.g.ox == 11 && w.g.sinceBorder >= 16)) w.run(1)
+        w.turn('U'); while (!w.g.looking) w.run(1)
+        w.ms(4000); w.g.turn(RIGHT); w.cells(2.0)
+        expect("a swipe from before the door is forgotten when he has looked round", 5, w.g.oy)
+    }
+    // 8. the shut sea is soft
+    run {
+        val rows = List(7) { if (it == 0) ".....@...." else ".........." }.joinToString("\n")
+        val things = "button teal1 1 1\nsea teal1 7 1 10 7 7 4"
+        val w = World(rows, things, dir = "D", notes = 5, how = "wall=0"); w.cells(3.0); w.turn('R'); w.ms(2500)
+        expect("who turns towards the shut sea stands at its edge and keeps his notes", "6 4 5", "${w.g.ox} ${w.g.oy} ${w.g.notes}")
+    }
+    // 9. a spear in the very moment in which he looks at a new room for the first time
+    run {
+        var hit = ""
+        for (k in 300 until 420) {
+            val w = World(List(9) { y -> if (y == 4) "@" + ".".repeat(30) else ".".repeat(31) }.joinToString("\n"), "room hall 10 1 27 9 12 5 R 27 5", notes = 0, how = "wall=3 look=1")
+            w.run(k); w.throwAt(11, -1, 'D')
+            var n = 0; while (w.g.state == JourneyGame.State.PLAY && n++ < 600 && !(w.g.looking && w.g.state == JourneyGame.State.PLAY)) w.run(1)
+            if (w.g.state != JourneyGame.State.FALLEN || !w.g.looking) continue
+            w.ms(20000); hit = "${w.g.state}, since then ${w.g.now - w.g.overAt} ticks of 3700"; break
+        }
+        expect("game over is told, whatever he was doing", "", hit)
     }
 }

@@ -517,7 +517,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         val r = rooms.firstOrNull { it.has(x, y) && (x - it.px) * dx(it.dir) + (y - it.py) * dy(it.dir) >= 0 } ?: return
         if (r === room) return
         room = r
-        for (t in twins) if (t.room === r) home(t)
+        for (t in twins) if (t.room === r && !t.gone) home(t)
         if (r.seen) return
         r.seen = true
         if (how.yes("look") && state == State.PLAY) {
@@ -549,6 +549,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 if (free(x, y, o)) { t = o; want[0] = o }
             }
             if (free(x, y, t)) { bend(last, t); continue }
+            // the shut sea only stops him: he can turn towards it, and waits at its edge
+            val beside = id(x + dx(t), y + dy(t))
+            if (t != (dir + 2) % 4 && seaAt[beside]?.dry(beside) == false) { bend(last, t); continue }
             if (base == last - 1) {
                 // just past an opening: take it, going back to its cell
                 val k = base and (CAP - 1)
@@ -735,8 +738,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             bridge.latched = true; bridge.keptAt = now; settle(bridge.ch)
             emit("kept", (bridge.x0 + bridge.x1) / 2.0, (bridge.y0 + bridge.y1) / 2.0, bridge.ch.name)
         }
-        // a world's lamp is lit by whoever comes near it, or past it
-        for (l in lamps) if (!l.lit && map.zoneAt(x) === map.zoneAt(l.x) && (abs(l.x - x) <= 2 && abs(l.y - y) <= 2 || goalAt(x, y) in 0 until goalAt(l.x, l.y))) {
+        // a world's lamp is lit by whoever comes near it, or past it; that of a later world as soon as he sets foot in that world, or
+        // a fall in its first steps would throw him back to the beginning of the one he has just left
+        for (l in lamps) if (!l.lit && map.zoneAt(x) === map.zoneAt(l.x) && (map.zoneAt(x).x0 > 0 || abs(l.x - x) <= 2 && abs(l.y - y) <= 2 || goalAt(x, y) in 0 until goalAt(l.x, l.y))) {
             l.lit = true; l.litAt = now
             emit("lamp", l.x.toDouble(), l.y.toDouble())
         }
@@ -788,7 +792,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     /** Around the walls of Jericho. */
     private fun circle(x: Int, y: Int) {
         for (l in laps) if (!l.on) {
-            if (x < l.x0 - 9 || x > l.x1 + 9 || y < l.y0 - 9 || y > l.y1 + 9) { l.turns = l.done.toDouble(); continue }
+            // out of the walls' own room: the round he had begun is lost, those he has done (either way round) are not
+            if (rooms.lastOrNull { it.has(l.x0, l.y0) }?.has(x, y) == false) { l.turns = if (l.turns < 0) -l.done.toDouble() else l.done.toDouble(); continue }
             val k = last - 1
             if (k < root) continue
             val was = atan2(trY[k and (CAP - 1)] - l.y, trX[k and (CAP - 1)] - l.x)
@@ -868,6 +873,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         state = State.FALLEN
         fellAt = now
         ashore = null
+        looking = false
         want.clear()
     }
 
@@ -1563,8 +1569,10 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             else putDavid(l!!.x, l.y, l.dir, if (withNotes >= 0) withNotes else 5)
             room = r; r?.seen = true
             opened()
-            state = if (rests && r == null) State.WAIT else State.PLAY
-            if (rests && r != null) { room = null; r.seen = false; enter(ox, oy) }
+            // (somebody who doesn't want rooms to wait for him has to swipe for the first step all the same)
+            val look = r != null && how.yes("look")
+            state = if (rests && !look) State.WAIT else State.PLAY
+            if (rests && look) { room = null; r!!.seen = false; enter(ox, oy) }
             val g0 = goalAt(startX, startY)
             if (g0 > 0) far = max(0.0, 1 - goalAt(ox, oy) / g0.toDouble())
         }
@@ -1596,6 +1604,12 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         }
         for (g in gates) if (!g.not && passed(g.x0, g.y0, g.x1, g.y1)) { g.latched = true; g.target = true; g.open = 1.0; if (g.need > 0) g.filled = g.need }
         for (b in bridges) if (passed(b.x0, b.y0, b.x1, b.y1)) { b.latched = true; b.out = b.len.toDouble() }
+        // ... and what opened it is as he left it: the buttons are down, the giant lies there, the walls have fallen
+        for (c in (gates.filter { it.latched && it.ch != null }.map { it.ch!! } + bridges.filter { it.latched }.map { it.ch }).distinct()) {
+            settle(c)
+            for (q in c.sources) if (q is Tower) { q.on = true; q.hit = q.hits } else if (q is Laps) { q.on = true; q.done = q.need }
+        }
+        for (t in twins) if (t.shield >= 0 && towers.any { it.on && t.room?.has(it.ax0, it.ay0) == true }) t.gone = true
     }
 
     /** The way to where he is led through these cells. */
