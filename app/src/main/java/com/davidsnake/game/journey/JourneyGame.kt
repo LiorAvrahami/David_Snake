@@ -116,12 +116,24 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     private fun id(x: Int, y: Int) = y * map.w + x
     private fun channel(s: Spec) = channels.getOrPut("${s.zone.name}/${s.args[0]}") { Channel(s.args[0]) }
     /** The channel that a thing of the zone file names. */
-    fun channelOf(z: Zone, name: String): Channel = if (name == "crown") crowned else channels["${z.name}/$name"]!!
+    fun channelOf(z: Zone, name: String): Channel = when {
+        name == "crown" -> crowned
+        name == "sun" -> sunny
+        // a single thing of a colour that has several: the one on this cell
+        name[0] == '@' -> name.drop(1).split(',').let { (x, y) -> Channel(name).also { c -> c.sources.add((buttons + plates + targets).first { it.has(x.toInt() + z.x0, y.toInt()) } as Source) } }
+        else -> channels["${z.name}/$name"]!!
+    }
 
     /** On once he has the crown: for pictures (decor's on=crown). */
     val crowned = Channel("crown").also { it.sources.add(object : Source {
         override val on get() = state == State.WON
         override val onAt get() = wonAt
+    }) }
+
+    /** ... and as long as the sun stands still (on=sun). */
+    val sunny = Channel("sun").also { it.sources.add(object : Source {
+        override val on get() = stopped
+        override val onAt get() = suns.maxOfOrNull { it.onAt } ?: -9999
     }) }
 
     /** Steps to the crown from every cell (-1: no way), gates and bridges

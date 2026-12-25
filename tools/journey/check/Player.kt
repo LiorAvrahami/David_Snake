@@ -25,7 +25,7 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
     /** why it is at a loss, or "" */
     var lost = ""; private set
 
-    private val boards = HashMap<Room?, Board>()
+    private val boards = HashMap<Any?, Board>()
     private var leg: Room? = null
     private var legFor = "?"                       // what the present plan is for
     private var cells = ArrayList<Int>()           // the plan: cells of the map, one after the other
@@ -40,7 +40,7 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
     private var skip = HashSet<Harp>()
     private var known = 0
 
-    private fun board(r: Room?): Board = boards.getOrPut(r) {
+    private fun board(r: Room?): Board = boards.getOrPut(if (r == null && dark) "dark" else r) {
         if (r != null) Board(g, r.x0, r.y0, r.x1, r.y1, tail = 1, homing = Board(g, r.x0, r.y0, r.x1, r.y1).clock, rests = false)
         else {
             // a road between two rooms: of what is in the rooms there is nothing
@@ -50,8 +50,26 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
             out(g.sheep) { Pair(it.homeX, it.homeY) }; out(g.twins) { Pair(it.homeX, it.homeY) }; out(g.slings) { Pair(it.x, it.y) }; out(g.laps) { Pair(it.x0, it.y0) }
             out(g.portals) { Pair(it.x, it.y) }; out(g.bridges) { Pair(it.x0, it.y0) }; out(g.gates.filter { it.need == 0 }) { Pair(it.x0, it.y0) }
             out(g.seas) { q -> Pair(q.cells[0] % g.map.w, q.cells[0] / g.map.w) }
+            if (dark) all.addAll(g.stars)
             Board(g, 0, 0, g.map.w - 1, g.map.h - 1, without = all.toSet())
         }
+    }
+
+    /** Stars between here and the next room that don't burn yet: he goes from one to the next around their ring, and his plans
+     *  know nothing of their clocks (six of them are far too many states). */
+    private val dark get() = field().any { !it.ch.on }
+    private fun field(): List<Star> {
+        if (g.stars.isEmpty()) return emptyList()
+        val here = g.goalAt(g.ox, g.oy); val to = next()?.let { g.goalAt(it.px, it.py) } ?: 0
+        val from = g.rooms.map { g.goalAt(it.ex, it.ey) }.filter { it >= here }.minOrNull() ?: Int.MAX_VALUE
+        return g.stars.filter { s -> g.rooms.none { it.has(s.x, s.y) } && g.goalAt(s.x, s.y) in to..from }
+    }
+    private fun nextStar(x: Int, y: Int): Star {
+        val f = field(); val n = f.size
+        val off = f.indices.filter { !f[it].on }
+        // beside one that burns; none does: the nearest
+        val best = off.filter { f[(it + 1) % n].on || f[(it + n - 1) % n].on }.ifEmpty { off }
+        return f[best.minByOrNull { abs(f[it].x - x) + abs(f[it].y - y) }!!]
     }
 
     /** Where there are sheep, there are too many states to look at them all. */
@@ -90,7 +108,9 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
         if (g.still > 100 && g.now - thoughtAt > 70) cells.clear()
         if (g.still > 200) {
             // a note of his own lies behind the sheep, which no plan knows: he steps aside
-            val sides = listOf((g.dir + 1) % 4, (g.dir + 3) % 4).filter { g.open(g.ox + dx(it), g.oy + dy(it)) && g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 }
+            // (and if they lie all around him: over them)
+            val both = listOf((g.dir + 1) % 4, (g.dir + 3) % 4).filter { g.open(g.ox + dx(it), g.oy + dy(it)) }
+            val sides = both.filter { g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 }.ifEmpty { both }
             // ... or, with his own notes all around, over them, as the game lets him
             val any = sides.ifEmpty { (1..3).map { (g.dir + it) % 4 }.filter { g.open(g.ox + dx(it), g.oy + dy(it)) } }
             if (any.isNotEmpty()) { turn(any[rnd.nextInt(any.size)]); cells.clear(); return }
@@ -203,12 +223,16 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
         // (no plan knows his notes well enough). He walks away from it once, as anybody would, and begins again
         fun away(k: Int): Solution? {
             fun far(q: IntArray, k: Int) = b.sheep.indices.minOf { abs(b.x(q[b.POS]) - b.x(b.sheepCell(it, q))) + abs(b.y(q[b.POS]) - b.y(b.sheepCell(it, q))) } >= k
-            return search(b, s, 100_000, bad, null) { q -> far(q, k) || far(q, 7) && q[b.POS] != s[b.POS] && far(s, 7) }?.takeIf { it.full }
+            return search(b, s, 100_000, bad, null) { q -> q[b.POS] != s[b.POS] && (far(q, k) || far(q, 7) && far(s, 7)) }?.takeIf { it.full }
         }
         if (r !== trying) { trying = r; tryingSince = g.now }
         if (sol == null && r != null && b.sheep.isNotEmpty() && g.now - tryingSince > 8000) { tryingSince = g.now; sol = away(12) }
+        // the king on his wall has rung the gong too early: out of his sight until it has run down (his rhythm can't be foretold)
+        if (sol == null && r != null && b.rung && g.now > g.sunUntil && b.timed.any { it.runs } && !b.calm(s) && g.gates.any { it.not && !it.passable && r.has(it.x0, it.y0) } && !beyond(b, r, s))
+            sol = search(b, s, 400_000, bad, null) { q -> b.calm(q) }?.takeIf { it.full }
         if (sol == null) {
             if (r != null) sol = go(Riddle(g, r).done(b), 4_000_000)
+            else if (dark) { val q0 = nextStar(x, y).let { b.at(it.x, it.y) }; sol = go({ q -> q[b.POS] == q0 && q0 != s[b.POS] }, 400_000) }
             else {
                 val n = next()
                 sol = if (n != null) { val c = b.at(n.px, n.py); go({ q -> q[b.POS] == c || n.has(b.x(q[b.POS]), b.y(q[b.POS])) && g.goalAt(b.x(q[b.POS]), b.y(q[b.POS])) <= g.goalAt(n.px, n.py) + 1 }, 2_000_000) }
@@ -242,6 +266,12 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
             while (moves.size > m) moves.removeAt(moves.size - 1)
             while (cells.size > m + 1) cells.removeAt(cells.size - 1)
         }
+    }
+
+    /** He is past the gates that shut behind him: no waiting now. */
+    private fun beyond(b: Board, r: Room, s: IntArray): Boolean {
+        val here = g.goalAt(b.x(s[b.POS]), b.y(s[b.POS]))
+        return g.gates.any { it.not && r.has(it.x0, it.y0) && here < g.goalAt(it.x0, it.y0) }
     }
 
     /** No clock runs that would run out meanwhile. */

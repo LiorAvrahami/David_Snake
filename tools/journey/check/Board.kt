@@ -168,6 +168,10 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
     private val idle = BooleanArray(towers.size) { i -> lines[i].all { it.target < 0 } }      // his spears ring nothing
     private fun line(t: Tower, c: Int): Int = (if (dx(t.dir) != 0) y(c) - t.y0 else x(c) - t.x0).coerceIn(0, t.along)
     private fun arena(t: Tower, c: Int) = x(c) in t.ax0..t.ax1 && y(c) in t.ay0..t.ay1
+    /** In state [q] nothing runs down any more, and he is out of the king's sight. */
+    fun calm(q: IntArray) = timed.indices.none { q[T0 + it] > 0 } && towers.none { arena(it, q[POS]) }
+    /** The king on his wall hits something that runs down. */
+    val rung: Boolean get() = idle.any { !it }
 
     // how far it is home for a sheep: over the ground, not through gates nor onto plates; it can swim
     private val homes = sheep.map { s ->

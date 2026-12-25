@@ -92,7 +92,8 @@ def zone(name, sheet, place):
             u0, v0, u1, v1 = [round((q - o) * 4) for q, o in zip((k[0], k[1] - 1, k[2] + 1, k[3] + 1.5), (vx + 0.5, vy + 0.5) * 2)]
             cost[max(0, v0):max(0, v1), max(0, u0):max(0, u1)] += 1
         en, src = w[2].replace("_", " "), (w[3] if len(w) > 3 else "").replace("_", " ")
-        half, less = len(en) * 0.27 + 0.35, len(src) * 0.15 + 0.3
+        he, hsrc = (w[4] if len(w) > 4 and "=" not in w[4] else ""), (w[5] if len(w) > 5 and "=" not in w[5] else "")
+        half, less = max(len(en) * 0.27, len(he) * 0.24) + 0.35, max(len(src) * 0.15, len(hsrc) * 0.14) + 0.3
         best = None
         for top in (0, 0.25, 0.5, H - 2.25):                                     # along the upper edge, or the lower one
             edge = top < 1.6
