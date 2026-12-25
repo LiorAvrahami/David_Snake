@@ -6,7 +6,10 @@ everything goes into one HTML file that can be opened or sent as it is.
     python3 tools/journey/build_web.py --pages
 
 --pages builds it into docs/play, from where GitHub Pages serves it once that
-is committed and pushed.
+is committed and pushed. There, all files of a build but its page lie in a
+folder of their own, and the build that was committed last stays: browsers
+keep a page for ten minutes and more, and an old one must find its own files,
+never newer ones.
 
 Needs the Kotlin 1.9 compiler: kotlinc-js on the PATH, or KOTLIN_HOME."""
 import argparse
@@ -29,15 +32,29 @@ ICON = os.path.join(ROOT, "app", "src", "main", "res", "mipmap-xxxhdpi", "ic_lau
 PAGES = os.path.join(ROOT, "docs", "play")
 
 
-def version(built):
-    """The app's version and a mark of this very build (its files' bytes): a
-    log can only be played again by the game it was played on, and a
-    browser's cache must not mix two of them."""
-    mark = hashlib.sha256(b"".join(built)).hexdigest()[:6]
+def sources():
+    return sorted(glob.glob(os.path.join(GAME, "journey", "*.kt"))) + [
+        os.path.join(GAME, f + ".kt") for f in ("Recognizers", "MlModel", "GameEngine", "LabLog", "InputSession", "Fingers")
+    ] + sorted(glob.glob(os.path.join(WEB, "*.*")))
+
+
+def version(names):
+    """The app's version and a mark of all that this build is made from: a
+    log can only be played again by the game it was played on."""
+    mark = hashlib.sha256()
+    for f in sources() + [os.path.join(ASSETS, n) for n in names]:
+        mark.update(open(f, "rb").read())
     for line in open(os.path.join(ROOT, "app", "build.gradle.kts")):
         if "versionName" in line and '"' in line:
-            return line.split('"')[1].rstrip(".") + ".web." + mark
-    return "web." + mark
+            return line.split('"')[1].rstrip(".") + ".web." + mark.hexdigest()[:6]
+    return "web." + mark.hexdigest()[:6]
+
+
+def published():
+    """The folder of the build that was committed last: browsers may still have its page."""
+    r = subprocess.run(["git", "-C", ROOT, "show", "HEAD:docs/play/index.html"], capture_output=True, text=True)
+    m = re.search(r'AT = "(\w+)/"', r.stdout)
+    return m[1] if m else None
 
 
 def compile_js(work):
@@ -46,9 +63,7 @@ def compile_js(work):
     cmd = tool.split() + ["js"] if tool else [os.path.join(home, "bin", "kotlinc-js") if home else "kotlinc-js"]
     home = home or os.path.dirname(os.path.dirname(os.path.realpath(shutil.which("kotlinc-js") or ".")))
     std = os.path.join(home, "lib", "kotlin-stdlib-js.klib")
-    src = sorted(glob.glob(os.path.join(GAME, "journey", "*.kt"))) + [
-        os.path.join(GAME, f + ".kt") for f in ("Recognizers", "MlModel", "GameEngine", "LabLog", "InputSession", "Fingers")
-    ] + sorted(glob.glob(os.path.join(WEB, "*.kt")))
+    src = [f for f in sources() if f.endswith(".kt")]
     klib, out = os.path.join(work, "klib"), os.path.join(work, "js")
     common = ["-Xir-only", "-libraries", std, "-ir-output-name", "journey"]
     subprocess.run(cmd + common + ["-ir-output-dir", klib, "-Xir-produce-klib-dir"] + src, check=True)
@@ -66,32 +81,42 @@ def main():
     a = ap.parse_args()
     if a.pages == bool(a.out):
         ap.error("either OUT_DIR or --pages")
-    if a.pages:
-        a.out, work = PAGES, tempfile.mkdtemp(prefix="journey-web-")
-    else:
-        work = os.path.join(a.out, ".work")
-    os.makedirs(a.out, exist_ok=True)
-    if not a.pages and os.listdir(a.out) and not os.path.isdir(work):
-        sys.exit(f"{a.out} holds other files (they would be deleted): choose an empty folder")
-    os.makedirs(work, exist_ok=True)
-    js = os.path.join(work, "js", "journey.js") if a.no_compile else compile_js(work)
-    # the compiler lists interfaces in an order of its own each time: the same source shall make the same page
-    code = re.sub(r"(setMetadataFor\([^\[\n]*\[)([^\]\n]*)", lambda m: m[1] + ", ".join(sorted(m[2].split(", "))),
-                  open(js, encoding="utf-8").read())
+    if a.pages and a.no_compile:
+        ap.error("--no-compile needs what an earlier build has left in OUT_DIR")
     page = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
     zones = open(os.path.join(ASSETS, "zones.txt")).read().split()
     names = ["zones.txt", "atlas.txt", "atlas.png"] + [z + ".txt" for z in zones]
     names += sorted(os.path.basename(f) for z in zones for f in glob.glob(os.path.join(ASSETS, z + "_*.png")))
-    mine = version([code.encode(), page.encode()] + [open(os.path.join(ASSETS, n), "rb").read() for n in names])
-    page = page.replace("<script>\n{", f'<script>const VERSION = "{mine}";</script>\n<script>\n{{', 1)
+    mine = version(names)
+    if a.pages:
+        a.out, folder, work = PAGES, mine.split(".")[-1] + "/", tempfile.mkdtemp(prefix="journey-web-")
+    else:
+        folder, work = "", os.path.join(a.out, ".work")
+    os.makedirs(a.out, exist_ok=True)
+    if not a.pages and os.listdir(a.out) and not os.path.isdir(work):
+        sys.exit(f"{a.out} holds other files (they would be deleted): choose an empty folder")
+    os.makedirs(work, exist_ok=True)
+    line = '<script>const VERSION = "web", AT = "";</script>'
+    assert page.count(line) == 1
+    page = page.replace(line, f'<script>const VERSION = "{mine}", AT = "{folder}";</script>')
+    inside, index = os.path.join(a.out, folder), os.path.join(a.out, "index.html")
+    if a.pages:
+        before = published()
+        for d in os.listdir(a.out):
+            if re.fullmatch(r"[0-9a-f]{6}", d) and d not in (folder[:-1], before) and before != folder[:-1]:
+                shutil.rmtree(os.path.join(a.out, d))
+    there = os.path.join(inside, "journey.js")
+    known = bool(folder) and os.path.exists(there)       # the same source again
+    code = open(there if known else os.path.join(work, "js", "journey.js") if a.no_compile else compile_js(work), encoding="utf-8").read()
     for f in glob.glob(os.path.join(a.out, "*.*")):
         os.remove(f)
-    for n in names:
-        shutil.copyfile(os.path.join(ASSETS, n), os.path.join(a.out, n))
+    if not known:
+        os.makedirs(inside, exist_ok=True)
+        for n in names:
+            shutil.copyfile(os.path.join(ASSETS, n), os.path.join(inside, n))
+        open(there, "w", encoding="utf-8").write(code)
     shutil.copyfile(ICON, os.path.join(a.out, "icon.png"))
-    open(os.path.join(a.out, "journey.js"), "w", encoding="utf-8").write(code)
-    open(os.path.join(a.out, "index.html"), "w", encoding="utf-8").write(
-        page.replace('src="journey.js"', f'src="journey.js?v={mine.split(".")[-1]}"'))
+    open(index, "w", encoding="utf-8").write(page.replace('src="journey.js"', f'src="{folder}journey.js"'))
     if a.single:
         files = {}
         for n in names:
@@ -100,10 +125,9 @@ def main():
         inline = "<script>window.FILES = " + json.dumps(files, ensure_ascii=False).replace("</", "<\\/") + ";</script>\n"
         one = page.replace('<script src="journey.js"></script>', inline + "<script>" + code.replace("</script", "<\\/script") + "</script>")
         open(a.single, "w", encoding="utf-8").write(one)
-    size = sum(os.path.getsize(f) for f in glob.glob(os.path.join(a.out, "*.*")))
-    print(f"{len(names) + 3} files, {size / 1e6:.2f} MB in {a.out}: {mine}")
     if a.pages:
         shutil.rmtree(work)
+    print(f"{mine} in {a.out}")
 
 
 if __name__ == "__main__":

@@ -103,19 +103,19 @@ if (typeof Math.imul === 'undefined') {
   setMetadataFor(AbstractMap, 'AbstractMap', classMeta, VOID, [Map_0]);
   setMetadataFor(AbstractMutableMap, 'AbstractMutableMap', classMeta, AbstractMap, [AbstractMap, Map_0]);
   setMetadataFor(Set, 'Set', interfaceMeta, VOID, [Collection]);
-  setMetadataFor(AbstractMutableSet, 'AbstractMutableSet', classMeta, AbstractMutableCollection, [AbstractMutableCollection, Collection, MutableIterable, Set]);
+  setMetadataFor(AbstractMutableSet, 'AbstractMutableSet', classMeta, AbstractMutableCollection, [AbstractMutableCollection, Set, Collection, MutableIterable]);
   setMetadataFor(Companion, 'Companion', objectMeta);
   setMetadataFor(ArrayList, 'ArrayList', classMeta, AbstractMutableList, [AbstractMutableList, Collection, List, MutableIterable, RandomAccess], ArrayList_init_$Create$);
   setMetadataFor(HashMap, 'HashMap', classMeta, AbstractMutableMap, [AbstractMutableMap, Map_0], HashMap_init_$Create$);
-  setMetadataFor(HashMapKeys, 'HashMapKeys', classMeta, AbstractMutableSet, [AbstractMutableSet, Collection, MutableIterable, Set]);
-  setMetadataFor(HashMapValues, 'HashMapValues', classMeta, AbstractMutableCollection, [AbstractMutableCollection, Collection, MutableIterable]);
-  setMetadataFor(HashMapEntrySetBase, 'HashMapEntrySetBase', classMeta, AbstractMutableSet, [AbstractMutableSet, Collection, MutableIterable, Set]);
+  setMetadataFor(HashMapKeys, 'HashMapKeys', classMeta, AbstractMutableSet, [Set, Collection, MutableIterable, AbstractMutableSet]);
+  setMetadataFor(HashMapValues, 'HashMapValues', classMeta, AbstractMutableCollection, [Collection, MutableIterable, AbstractMutableCollection]);
+  setMetadataFor(HashMapEntrySetBase, 'HashMapEntrySetBase', classMeta, AbstractMutableSet, [Set, Collection, MutableIterable, AbstractMutableSet]);
   setMetadataFor(HashMapEntrySet, 'HashMapEntrySet', classMeta, HashMapEntrySetBase);
   setMetadataFor(HashMapKeysDefault$iterator$1, VOID, classMeta);
   setMetadataFor(HashMapKeysDefault, 'HashMapKeysDefault', classMeta, AbstractMutableSet);
   setMetadataFor(HashMapValuesDefault$iterator$1, VOID, classMeta);
   setMetadataFor(HashMapValuesDefault, 'HashMapValuesDefault', classMeta, AbstractMutableCollection);
-  setMetadataFor(HashSet, 'HashSet', classMeta, AbstractMutableSet, [AbstractMutableSet, Collection, MutableIterable, Set], HashSet_init_$Create$);
+  setMetadataFor(HashSet, 'HashSet', classMeta, AbstractMutableSet, [AbstractMutableSet, Set, Collection, MutableIterable], HashSet_init_$Create$);
   setMetadataFor(Companion_0, 'Companion', objectMeta);
   setMetadataFor(Itr, 'Itr', classMeta);
   setMetadataFor(KeysItr, 'KeysItr', classMeta, Itr);
@@ -162,12 +162,12 @@ if (typeof Math.imul === 'undefined') {
   setMetadataFor(InternalMap, 'InternalMap', interfaceMeta);
   setMetadataFor(InternalHashMap, 'InternalHashMap', classMeta, VOID, [InternalMap], InternalHashMap_init_$Create$);
   setMetadataFor(LinkedHashMap, 'LinkedHashMap', classMeta, HashMap, [HashMap, Map_0], LinkedHashMap_init_$Create$);
-  setMetadataFor(LinkedHashSet, 'LinkedHashSet', classMeta, HashSet, [Collection, HashSet, MutableIterable, Set], LinkedHashSet_init_$Create$);
+  setMetadataFor(LinkedHashSet, 'LinkedHashSet', classMeta, HashSet, [HashSet, Set, Collection, MutableIterable], LinkedHashSet_init_$Create$);
   setMetadataFor(StringBuilder, 'StringBuilder', classMeta, VOID, [CharSequence], StringBuilder_init_$Create$_0);
   setMetadataFor(Companion_1, 'Companion', objectMeta);
   setMetadataFor(Regex, 'Regex', classMeta);
   setMetadataFor(MatchGroup, 'MatchGroup', classMeta);
-  setMetadataFor(findNext$1$groups$1, VOID, classMeta, AbstractCollection, [AbstractCollection, Collection]);
+  setMetadataFor(findNext$1$groups$1, VOID, classMeta, AbstractCollection, [Collection, AbstractCollection]);
   setMetadataFor(AbstractList, 'AbstractList', classMeta, AbstractCollection, [AbstractCollection, List]);
   setMetadataFor(findNext$1$groupValues$1, VOID, classMeta, AbstractList);
   setMetadataFor(findNext$1, VOID, classMeta);
@@ -212,6 +212,11 @@ if (typeof Math.imul === 'undefined') {
   setMetadataFor(IntIterator, 'IntIterator', classMeta);
   setMetadataFor(TransformingSequence$iterator$1, VOID, classMeta);
   setMetadataFor(TransformingSequence, 'TransformingSequence', classMeta);
+  setMetadataFor(TakeWhileSequence$iterator$1, VOID, classMeta);
+  setMetadataFor(TakeWhileSequence, 'TakeWhileSequence', classMeta);
+  setMetadataFor(EmptySequence, 'EmptySequence', objectMeta);
+  setMetadataFor(GeneratorSequence$iterator$1, VOID, classMeta);
+  setMetadataFor(GeneratorSequence, 'GeneratorSequence', classMeta);
   setMetadataFor(EmptySet, 'EmptySet', objectMeta, VOID, [Set]);
   setMetadataFor(Random, 'Random', classMeta);
   setMetadataFor(Default, 'Default', objectMeta, Random);
@@ -2662,12 +2667,29 @@ if (typeof Math.imul === 'undefined') {
       return maximumValue;
     return _this__u8e3s4;
   }
-  function asIterable(_this__u8e3s4) {
-    // Inline function 'kotlin.collections.Iterable' call
-    return new _no_name_provided__qut3iv_0(_this__u8e3s4);
+  function toList_1(_this__u8e3s4) {
+    var it = _this__u8e3s4.iterator_jk1svi_k$();
+    if (!it.hasNext_bitz1p_k$())
+      return emptyList();
+    var element = it.next_20eer_k$();
+    if (!it.hasNext_bitz1p_k$())
+      return listOf(element);
+    var dst = ArrayList_init_$Create$();
+    dst.add_utx5q5_k$(element);
+    while (it.hasNext_bitz1p_k$()) {
+      dst.add_utx5q5_k$(it.next_20eer_k$());
+    }
+    return dst;
   }
   function map(_this__u8e3s4, transform) {
     return new TransformingSequence(_this__u8e3s4, transform);
+  }
+  function takeWhile(_this__u8e3s4, predicate) {
+    return new TakeWhileSequence(_this__u8e3s4, predicate);
+  }
+  function asIterable(_this__u8e3s4) {
+    // Inline function 'kotlin.collections.Iterable' call
+    return new _no_name_provided__qut3iv_0(_this__u8e3s4);
   }
   function _no_name_provided__qut3iv_0($this_asIterable) {
     this.$this_asIterable_1 = $this_asIterable;
@@ -5480,6 +5502,15 @@ if (typeof Math.imul === 'undefined') {
   protoOf(IntIterator).next_20eer_k$ = function () {
     return this.nextInt_ujorgc_k$();
   };
+  function generateSequence(seed, nextFunction) {
+    var tmp;
+    if (seed == null) {
+      tmp = EmptySequence_instance;
+    } else {
+      tmp = new GeneratorSequence(generateSequence$lambda(seed), nextFunction);
+    }
+    return tmp;
+  }
   function TransformingSequence$iterator$1(this$0) {
     this.this$0__1 = this$0;
     this.iterator_1 = this$0.sequence_1.iterator_jk1svi_k$();
@@ -5497,6 +5528,95 @@ if (typeof Math.imul === 'undefined') {
   protoOf(TransformingSequence).iterator_jk1svi_k$ = function () {
     return new TransformingSequence$iterator$1(this);
   };
+  function calcNext($this) {
+    if ($this.iterator_1.hasNext_bitz1p_k$()) {
+      var item = $this.iterator_1.next_20eer_k$();
+      if ($this.this$0__1.predicate_1(item)) {
+        $this.nextState_1 = 1;
+        $this.nextItem_1 = item;
+        return Unit_instance;
+      }
+    }
+    $this.nextState_1 = 0;
+  }
+  function TakeWhileSequence$iterator$1(this$0) {
+    this.this$0__1 = this$0;
+    this.iterator_1 = this$0.sequence_1.iterator_jk1svi_k$();
+    this.nextState_1 = -1;
+    this.nextItem_1 = null;
+  }
+  protoOf(TakeWhileSequence$iterator$1).next_20eer_k$ = function () {
+    if (this.nextState_1 === -1) {
+      calcNext(this);
+    }
+    if (this.nextState_1 === 0)
+      throw NoSuchElementException_init_$Create$();
+    var tmp = this.nextItem_1;
+    var result = (tmp == null ? true : !(tmp == null)) ? tmp : THROW_CCE();
+    this.nextItem_1 = null;
+    this.nextState_1 = -1;
+    return result;
+  };
+  protoOf(TakeWhileSequence$iterator$1).hasNext_bitz1p_k$ = function () {
+    if (this.nextState_1 === -1) {
+      calcNext(this);
+    }
+    return this.nextState_1 === 1;
+  };
+  function TakeWhileSequence(sequence, predicate) {
+    this.sequence_1 = sequence;
+    this.predicate_1 = predicate;
+  }
+  protoOf(TakeWhileSequence).iterator_jk1svi_k$ = function () {
+    return new TakeWhileSequence$iterator$1(this);
+  };
+  function EmptySequence() {
+  }
+  protoOf(EmptySequence).iterator_jk1svi_k$ = function () {
+    return EmptyIterator_instance;
+  };
+  var EmptySequence_instance;
+  function EmptySequence_getInstance() {
+    return EmptySequence_instance;
+  }
+  function calcNext_0($this) {
+    $this.nextItem_1 = $this.nextState_1 === -2 ? $this.this$0__1.getInitialValue_1() : $this.this$0__1.getNextValue_1(ensureNotNull($this.nextItem_1));
+    $this.nextState_1 = $this.nextItem_1 == null ? 0 : 1;
+  }
+  function GeneratorSequence$iterator$1(this$0) {
+    this.this$0__1 = this$0;
+    this.nextItem_1 = null;
+    this.nextState_1 = -2;
+  }
+  protoOf(GeneratorSequence$iterator$1).next_20eer_k$ = function () {
+    if (this.nextState_1 < 0) {
+      calcNext_0(this);
+    }
+    if (this.nextState_1 === 0)
+      throw NoSuchElementException_init_$Create$();
+    var tmp = this.nextItem_1;
+    var result = !(tmp == null) ? tmp : THROW_CCE();
+    this.nextState_1 = -1;
+    return result;
+  };
+  protoOf(GeneratorSequence$iterator$1).hasNext_bitz1p_k$ = function () {
+    if (this.nextState_1 < 0) {
+      calcNext_0(this);
+    }
+    return this.nextState_1 === 1;
+  };
+  function GeneratorSequence(getInitialValue, getNextValue) {
+    this.getInitialValue_1 = getInitialValue;
+    this.getNextValue_1 = getNextValue;
+  }
+  protoOf(GeneratorSequence).iterator_jk1svi_k$ = function () {
+    return new GeneratorSequence$iterator$1(this);
+  };
+  function generateSequence$lambda($seed) {
+    return function () {
+      return $seed;
+    };
+  }
   function EmptySet() {
     EmptySet_instance = this;
     this.serialVersionUID_1 = new Long(1993859828, 793161749);
@@ -6269,7 +6389,7 @@ if (typeof Math.imul === 'undefined') {
     }
     return tmp;
   }
-  function calcNext($this) {
+  function calcNext_1($this) {
     if ($this.nextSearchIndex_1 < 0) {
       $this.nextState_1 = 0;
       $this.nextItem_1 = null;
@@ -6316,7 +6436,7 @@ if (typeof Math.imul === 'undefined') {
   }
   protoOf(DelimitedRangesSequence$iterator$1).next_20eer_k$ = function () {
     if (this.nextState_1 === -1) {
-      calcNext(this);
+      calcNext_1(this);
     }
     if (this.nextState_1 === 0)
       throw NoSuchElementException_init_$Create$();
@@ -6328,7 +6448,7 @@ if (typeof Math.imul === 'undefined') {
   };
   protoOf(DelimitedRangesSequence$iterator$1).hasNext_bitz1p_k$ = function () {
     if (this.nextState_1 === -1) {
-      calcNext(this);
+      calcNext_1(this);
     }
     return this.nextState_1 === 1;
   };
@@ -15604,7 +15724,7 @@ if (typeof Math.imul === 'undefined') {
       return this$0.game_1.map_1.sliceName_xeut1h_k$(i);
     };
   }
-  function Show(canvas, atlas, places, zones, url, log, nth) {
+  function Show(canvas, atlas, places, zones, picture, log, nth) {
     this.canvas_1 = canvas;
     this.zones_1 = zones;
     this.log_1 = log;
@@ -15614,7 +15734,7 @@ if (typeof Math.imul === 'undefined') {
     this.scene_1 = new Scene(this.game_1);
     var tmp = this;
     // Inline function 'kotlin.also' call
-    var this_0 = new CanvasGfx(this.canvas_1.getContext('2d'), atlas, places, url);
+    var this_0 = new CanvasGfx(this.canvas_1.getContext('2d'), atlas, places, picture);
     // Inline function 'kotlin.contracts.contract' call
     // Inline function 'com.davidsnake.game.web.Show.gfx.<anonymous>' call
     var tmp_0 = this_0;
@@ -15723,6 +15843,20 @@ if (typeof Math.imul === 'undefined') {
       return Unit_instance;
     };
   }
+  function Run$scenery$lambda(it) {
+    return it + 1 | 0;
+  }
+  function Run$scenery$lambda_0(this$0) {
+    return function (it) {
+      return this$0.run_1.game_1.map_1.sliceName_xeut1h_k$(it);
+    };
+  }
+  function Run$scenery$lambda_1(it) {
+    return !(it == null);
+  }
+  function Run$scenery$lambda_2(it) {
+    return ensureNotNull(it);
+  }
   function Run$fingers$lambda(this$0) {
     return function (t, x, y) {
       this$0.run_1.down_1vktzk_k$(t, x, y);
@@ -15744,7 +15878,7 @@ if (typeof Math.imul === 'undefined') {
   function Run$skip$lambda(it) {
     return Unit_instance;
   }
-  function Run(canvas, atlas, places, zones, url, seed, aspect, at, how, version, wall, hebrew) {
+  function Run(canvas, atlas, places, zones, picture, seed, aspect, at, how, version, wall, hebrew) {
     this.canvas_1 = canvas;
     this.lines_1 = ArrayList_init_$Create$();
     var tmp = this;
@@ -15753,7 +15887,7 @@ if (typeof Math.imul === 'undefined') {
     tmp.run_1 = new JourneySession(tmp_0, seed, aspect, at, tmp_1, version, wall, Run$run$lambda(this));
     var tmp_2 = this;
     // Inline function 'kotlin.also' call
-    var this_0 = new CanvasGfx(this.canvas_1.getContext('2d'), atlas, places, url);
+    var this_0 = new CanvasGfx(this.canvas_1.getContext('2d'), atlas, places, picture);
     // Inline function 'kotlin.contracts.contract' call
     // Inline function 'com.davidsnake.game.web.Run.gfx.<anonymous>' call
     var tmp_3 = this_0;
@@ -15821,6 +15955,14 @@ if (typeof Math.imul === 'undefined') {
       return this.gfx_1.box_6fpasd_k$(0.0, 0.0, w, h, -5846288);
     }
     this.run_1.scene_1.draw_hmyuoq_k$(this.gfx_1, w, h, this.run_1.get_part_wos8qk_k$());
+  };
+  protoOf(Run).scenery = function () {
+    // Inline function 'kotlin.collections.toTypedArray' call
+    var tmp = generateSequence(0, Run$scenery$lambda);
+    var tmp_0 = map(tmp, Run$scenery$lambda_0(this));
+    var tmp_1 = takeWhile(tmp_0, Run$scenery$lambda_1);
+    var this_0 = toList_1(map(tmp_1, Run$scenery$lambda_2));
+    return copyToArray(this_0);
   };
   protoOf(Run).ready = function () {
     var a = this.run_1.game_1.camera_1.left_7c74x_k$(1.0);
@@ -15990,21 +16132,31 @@ if (typeof Math.imul === 'undefined') {
       tmp = tmp0_elvis_lhs;
     }
     var name = tmp;
-    var from = $this.url_1(name);
+    var from = $this.picture_1(name);
     var im = new Image();
     // Inline function 'kotlin.collections.set' call
     $this.slices_1.put_4fpzoq_k$(i, im);
     var again = CanvasGfx$load$lambda($this, i, im);
     var put = CanvasGfx$load$lambda_0($this, i, im);
-    if ($this.bitmaps_1 ? !startsWith(from, 'data:') : false) {
-      fetch(from).then(CanvasGfx$load$lambda_1).then(CanvasGfx$load$lambda_2).then(put, again);
+    var tmp_0;
+    if (!(!(from == null) ? typeof from === 'string' : false)) {
+      tmp_0 = $this.bitmaps_1;
+    } else {
+      tmp_0 = false;
+    }
+    if (tmp_0) {
+      from.then(CanvasGfx$load$lambda_1).then(put, again);
       return im;
     }
     im.onerror = again;
     if ($this.bitmaps_1) {
-      im.onload = CanvasGfx$load$lambda_3(im, put, again);
+      im.onload = CanvasGfx$load$lambda_2(im, put, again);
     }
-    im.src = from;
+    if (!(from == null) ? typeof from === 'string' : false)
+      im.src = from;
+    else {
+      from.then(CanvasGfx$load$lambda_3(im), again);
+    }
     return im;
   }
   function loaded($this, im) {
@@ -16037,21 +16189,24 @@ if (typeof Math.imul === 'undefined') {
       return tmp;
     };
   }
-  function CanvasGfx$load$lambda_1(r) {
-    return r.ok ? r.blob() : Promise.reject(r.status);
-  }
-  function CanvasGfx$load$lambda_2(b) {
+  function CanvasGfx$load$lambda_1(b) {
     return createImageBitmap(b);
   }
-  function CanvasGfx$load$lambda_3($im, $put, $again) {
+  function CanvasGfx$load$lambda_2($im, $put, $again) {
     return function () {
       return createImageBitmap($im).then($put, $again);
     };
   }
-  function CanvasGfx(c, atlas, places, url) {
+  function CanvasGfx$load$lambda_3($im) {
+    return function (b) {
+      $im.src = URL.createObjectURL(b);
+      return null;
+    };
+  }
+  function CanvasGfx(c, atlas, places, picture) {
     this.c_1 = c;
     this.atlas_1 = atlas;
-    this.url_1 = url;
+    this.picture_1 = picture;
     this.place_1 = HashMap_init_$Create$();
     this.slices_1 = HashMap_init_$Create$();
     var tmp0_iterator = split(places, charArrayOf([_Char___init__impl__6a9atx(10)])).iterator_jk1svi_k$();
@@ -16274,6 +16429,7 @@ if (typeof Math.imul === 'undefined') {
   Companion_instance_6 = new Companion_6();
   Companion_instance_7 = new Companion_7();
   EmptyIterator_instance = new EmptyIterator();
+  EmptySequence_instance = new EmptySequence();
   Companion_instance_11 = new Companion_11();
   Companion_instance_12 = new Companion_12();
   Companion_instance_14 = new Companion_14();

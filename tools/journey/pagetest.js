@@ -236,10 +236,17 @@ async function odd(b) {
   await d.p.keyboard.press('Escape');
   await d.p.keyboard.press('Escape');
   await d.p.waitForFunction(() => !document.getElementById('bar').hidden);
-  await d.p.evaluate(() => { run.ready = () => false; });
-  const said = await d.p.waitForFunction(() => document.getElementById('say').textContent === 'Loading', null, { timeout: 4000 }).then(() => true, () => false);
-  const t0 = await d.now(); await d.p.evaluate(() => { delete run.ready; }); await d.p.waitForTimeout(200);
-  expect('waiting for scenery is told, and then it goes on', [true, true], [said, await d.now() > t0]);
+  // before he has set off a long wait for scenery just ends, later it ends in the pause: who has waited looks elsewhere by now
+  const hang = async () => {
+    await d.p.evaluate(() => { run.ready = () => false; });
+    const told = await d.p.waitForFunction(() => document.getElementById('say').textContent === 'Loading' && !document.getElementById('say').hidden, null, { timeout: 4000 }).then(() => true, () => false);
+    await d.p.evaluate(() => { delete run.ready; }); await d.p.waitForTimeout(200);
+    return [told, await title(d), await d.p.evaluate(() => document.getElementById('say').hidden)];
+  };
+  await d.p.keyboard.press('ArrowDown');
+  expect('waiting for scenery is told, and he rests after it', [true, 'Paused', true], await hang());
+  await d.p.click('#more button:has-text("Back to the start")'); await d.p.waitForTimeout(500);
+  expect('... but not before he has set off', [true, 'playing', true], await hang());
   await d.c.close();
 
   // three long runs kept from before: of what is copied, the oldest strokes stay out
@@ -258,15 +265,158 @@ async function odd(b) {
     await p.addInitScript(() => { for (const k of ['innerWidth', 'innerHeight']) { const f = Object.getOwnPropertyDescriptor(window, k).get; Object.defineProperty(window, k, { configurable: true, get: () => window.shown ? f.call(window) : 0 }); } setTimeout(() => { window.shown = true; dispatchEvent(new Event('resize')); }, 900); });
   });
   await n.p.waitForTimeout(200);
-  expect('a picture that failed to load is asked for again', 2, lost);
+  expect('a picture that failed to load is asked for again', true, lost > 1);
   expect('a frame shown late gets its picture', [914, 411], await n.p.locator('#stage').boundingBox().then(b => [b.width, b.height].map(Math.round)));
   await n.c.close();
+  // all the scenery comes beside the game: then the network may fail for good
+  const o = await open(b, 914, 411, false);
+  const came = await o.p.waitForFunction(() => performance.getEntriesByType('resource').filter(e => /_\d+\.png/.test(e.name) && e.responseEnd > 0).length >= run.scenery().length, null, { timeout: 8000 }).then(() => true, () => false);
+  await o.p.waitForTimeout(200); await o.c.setOffline(true);
+  await o.p.click('#more button:has-text("Over the rainbow")');
+  const plays = await o.p.waitForFunction(() => run.ready() && !document.getElementById('bar').hidden, null, { timeout: 4000 }).then(() => true, () => false);
+  expect('without network, he still gets to the last world', [true, true], [came, plays]);
+  await o.c.close();
   const f = await b.newPage();
   await f.route('**/sky.txt*', route => route.fulfill({ status: 503, body: 'busy' }));
   await f.goto(`http://localhost:${srv.address().port}/`);
   await f.waitForFunction(() => !document.getElementById('play').disabled);
   expect('a file that is missing is told', 'Loading failed. Try again', await f.textContent('#play'));
   await f.close();
+}
+
+/** What goes on around a phone's game: Back, turning, other apps, a thumb that rests on the glass, and all of it while things still load. */
+async function around(b) {
+  const refuse = p => p.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('refused')); });
+  const where = p => p.evaluate(() => ['menu', 'tune', 'bar'].filter(id => !document.getElementById(id).hidden).join() + ' ' + document.getElementById('title').textContent);
+  const inside = p => p.evaluate(() => { const r = document.getElementById('play').getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+  // no full screen: Back pauses instead of leaving, and leaves from the pause
+  const g = await open(b, 412, 915, true, async p => { await refuse(p); await p.goto('about:blank'); }), p = g.p;
+  await p.tap('#play'); await p.waitForFunction(() => !document.getElementById('bar').hidden);
+  // turned before the first swipe: the run gets the new shape; after it, it keeps its own
+  await p.setViewportSize({ width: 800, height: 360 }); await p.waitForTimeout(300);
+  expect('turned before he sets off: the picture fills the new shape', [true, 'bar', 1], await p.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return [Math.abs(r.width - 800) < 2 && Math.abs(r.height - 360) < 2, ['menu', 'tune', 'bar'].filter(id => !document.getElementById(id).hidden).join(), run.log().split('"k":"run"').length - 1]; }));
+  await p.waitForTimeout(300);
+  await g.swipe('up', 400, 200); await p.waitForTimeout(100);
+  await p.setViewportSize({ width: 360, height: 800 }); await p.waitForTimeout(300); await p.setViewportSize({ width: 900, height: 360 }); await p.waitForTimeout(300);
+  expect('turned later, the run goes on', [true, true], await p.evaluate(() => [run.log().includes('"k":"turn"'), Math.abs(run.aspect - 800 / 360) < 0.02]));
+  await p.evaluate(() => history.back()); await p.waitForTimeout(300);
+  expect('Back in the game pauses it', 'menu Paused', await where(p));
+  await p.click('#play'); await p.waitForTimeout(500); await p.click('#pause'); await p.waitForTimeout(500);
+  await p.click('#play'); await p.waitForTimeout(500); await p.evaluate(() => history.back()); await p.waitForTimeout(300);
+  expect('... also after a pause by the button', 'menu Paused', await where(p));
+  await p.click('#more button:has-text("Camera and rules")'); await p.waitForTimeout(60); await p.click('#close'); await p.click('#more button:has-text("Camera and rules")'); await p.waitForTimeout(400);
+  expect('settings opened again at once stay open', 'tune', (await where(p)).split(' ')[0]);
+  await p.evaluate(() => history.back()); await p.waitForTimeout(300);
+  expect('... and Back closes them', 'menu Paused', await where(p));
+  await p.goBack().catch(() => {}); await p.waitForTimeout(200);
+  expect('Back from the pause leaves the page', 'about:blank', p.url());
+  await g.c.close();
+  // to another app while the game waits for the full screen
+  const a = await open(b, 915, 412, true);
+  await a.p.evaluate(() => { document.getElementById('play').click(); Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await a.p.waitForTimeout(1200);
+  expect('away before the game had begun: it waits', 'menu Paused', await where(a.p));
+  await a.c.close();
+  // one thumb rests on the glass, the other one taps
+  for (const [w, h] of [[915, 412], [412, 915]]) {
+    const t = await open(b, w, h, true), q = t.p, up = h > w;
+    const mid = async s => { const r = await q.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const rest = [1, ...(up ? [200, 50] : [50, 200])], tap = async s => { const at = await mid(s); await t.touch('touchStart', [rest, [2, ...at]]); await t.touch('touchEnd', [[2, ...at]], 60); await q.waitForTimeout(900); };
+    await t.touch('touchStart', [rest]);
+    const seen = []; for (const s of ['#play', '#pause', '#more button:has-text("Camera and rules")', '#knobs button:has-text("Loose box")', '#close', '#more button:has-text("Camera and rules")', '#done']) { await tap(s); seen.push((await where(q)).split(' ')[0]); }
+    expect(`${w}x${h}: every button heeds the second finger`, ['bar', 'menu', 'tune', 'tune', 'menu', 'tune', 'bar'], seen);
+    expect(`${w}x${h}: ... once`, 'wall=3 camera=2', await q.evaluate(() => localStorage.getItem('journey-set').split(' ').sort().reverse().join(' ')));
+    await t.c.close();
+  }
+  for (const [w, h] of [[915, 412], [412, 915]]) {
+    const t = await open(b, w, h, true), q = t.p, up = h > w, how = `${w}x${h}`;
+    const mid = async s => { const r = await q.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const tap = async (s, ms, held = []) => { const at = await mid(s); await t.touch('touchStart', [...held, [2, ...at]]); await t.touch('touchEnd', [[2, ...at]], 60); await q.waitForTimeout(ms); };
+    // the thumb that steers stays on the glass, while the other one pauses and opens the settings: lifting it closes nothing
+    const rest = [1, ...(up ? [200, 60] : [60, 200])];
+    await tap('#play', 900); await t.touch('touchStart', [rest]); await tap('#pause', 500, [rest]); await tap('#more button:has-text("Camera and rules")', 500, [rest]);
+    await t.touch('touchEnd', [rest]); await q.waitForTimeout(200);
+    expect(`${how}: a thumb lifted from the picture closes nothing`, 'tune Paused', await where(q));
+    // right after a flick through the settings the browser hears no tap, but the ways out do
+    const seen = [];
+    for (const s of ['#close', '#done']) for (const ms of [40, 150, 350]) {
+      if ((await where(q)).startsWith('bar')) await tap('#pause', 500);
+      if ((await where(q)).startsWith('menu')) await tap('#more button:has-text("Camera and rules")', 500);
+      const [x, y] = await mid('#knobs'), to = i => [[5, x + (up ? 15 * i : 0), y - (up ? 0 : 15 * i)]];
+      await t.touch('touchStart', to(0)); for (let i = 1; i <= 6; i++) await t.touch('touchMove', to(i)); await t.touch('touchEnd', to(6));
+      await q.waitForTimeout(ms); await tap(s, s === '#done' ? 900 : 200); seen.push((await where(q)).split(' ')[0]);
+    }
+    expect(`${how}: right after a flick the cross and Go on answer`, ['menu', 'menu', 'menu', 'bar', 'bar', 'bar'], seen);
+    await t.c.close();
+  }
+  // Go on, and at once a swipe from the very same place: it steers
+  for (const [w, h] of [[915, 412], [412, 915]]) {
+    const t = await open(b, w, h, true, refuse), q = t.p, seen = [];
+    const mid = async s => { const r = await q.locator(s).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const tap = async (s, ms) => { const at = await mid(s); await t.touch('touchStart', [[2, ...at]]); await t.touch('touchEnd', [[2, ...at]], 60); await q.waitForTimeout(ms); return at; };
+    await tap('#play', 500);
+    // (which way he is to turn, on the glass: the picture may lie on its side)
+    for (const [ms, d] of h > w ? [[30, 'right'], [90, 'down'], [160, 'left']] : [[30, 'down'], [90, 'left'], [160, 'up']]) {
+      await tap('#pause', 500); const n = (await t.turns()).length; const at = await tap('#play', ms); await t.swipe(d, ...at); await q.waitForTimeout(80); seen.push((await t.turns()).length > n);
+    }
+    expect(`${w}x${h}: a swipe right after Go on steers`, [true, true, true], seen);
+    await t.c.close();
+  }
+  // keys in the settings press what has the focus; held down, Enter does not run through what comes up
+  const y = await open(b, 1280, 720, false), key = k => y.p.keyboard.press(k), focus = () => y.p.evaluate(() => (document.activeElement.textContent || document.activeElement.id).trim());
+  await y.p.click('#play'); await y.p.waitForTimeout(500); await key('Space'); await y.p.waitForTimeout(450);
+  await y.p.focus('#more button:has-text("Camera and rules")'); for (let i = 0; i < 4; i++) await y.p.keyboard.down('Enter'); await y.p.keyboard.up('Enter'); await y.p.waitForTimeout(100);
+  expect('Enter, held down, opens the settings and no more', 'tune Paused', await where(y.p));
+  await key('Tab'); await key('Tab'); await key('Tab'); await key('Tab'); await key('Tab');
+  const glide = await focus(); await key('Space');
+  expect('Space chooses what the keyboard has gone to, and stays there', ['Glide', 'camera=3', 'Glide', 'tune Paused'], [glide, await y.p.evaluate(() => localStorage.getItem('journey-set').split(' ')[0]), await focus(), await where(y.p)]);
+  for (let i = 0; i < 4; i++) await key('Shift+Tab');
+  await key('Space'); await y.p.waitForTimeout(100);
+  expect('... and on the cross it leads to the menu', 'menu Paused', await where(y.p));
+  await y.p.click('#more button:has-text("Camera and rules")'); await y.p.waitForTimeout(450); await y.p.click('#knobs button:has-text("Loose box")'); await key('Space'); await y.p.waitForTimeout(500);
+  expect('after a click with the mouse it goes on with the game', 'bar Paused', await where(y.p));
+  await y.c.close();
+  // turned while it loads, and after that has failed
+  for (const fails of [false, true]) {
+    const c = await b.newContext({ viewport: { width: 412, height: 787 }, hasTouch: true, isMobile: true }), l = await c.newPage(); l.setDefaultTimeout(8000);
+    let on = () => {}; const held = new Promise(k => { on = k; });
+    await l.route('**/sky.txt*', async r => { await held; fails ? r.fulfill({ status: 404, body: '' }) : r.continue(); });
+    await l.goto(`http://localhost:${srv.address().port}/`);
+    const first = await inside(l); await l.setViewportSize({ width: 787, height: 350 }); await l.waitForTimeout(150); const second = await inside(l);
+    on(); await l.waitForFunction(() => !document.getElementById('play').disabled); await l.setViewportSize({ width: 412, height: 787 }); await l.waitForTimeout(250);
+    expect(`turned while loading${fails ? ', which fails' : ''}: the button stays in sight`, [true, true, true, fails ? 'Loading failed. Try again' : 'Play'], [first, second, await inside(l), await l.textContent('#play')]);
+    await c.close();
+  }
+  // copying is refused: the box to copy from by hand is one, in sight, and may be held
+  const k = await open(b, 740, 300, true, p => p.addInitScript(() => { localStorage.setItem('journey-log', '{"k":"run"}'); navigator.clipboard.writeText = () => Promise.reject(new Error('no')); document.execCommand = () => false; }));
+  for (let i = 0; i < 2; i++) { await k.p.locator('#more button:has-text("Copy the test log")').click(); await k.p.waitForTimeout(150); }
+  expect('no copying: one box, in sight, that can be held', [1, true, true], await k.p.evaluate(() => { const l = document.querySelectorAll('textarea'), r = l[0].getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return [l.length, e === l[0], l[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))]; }));
+  expect('the menu tells the version', true, await k.p.evaluate(() => { const v = VERSION.split('.'); return document.getElementById('more').textContent.includes(v[v.length - 1]); }));
+  await k.c.close();
+}
+
+/** The site has a newer version than the page: the first menu takes it, a game doesn't. */
+async function newer(b) {
+  const old = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), body = old.replace(/const VERSION = "(.*?)"/, 'const VERSION = "$1x"');
+  // [stale]: whatever is asked for the page itself, an old one comes from some cache
+  const visit = async (stale, act) => {
+    const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); p.setDefaultTimeout(8000);
+    let on = false, loads = 0; p.on('load', () => loads++);
+    await p.route(u => u.pathname === '/', r => r.fulfill({ contentType: 'text/html', body: on && !(stale && r.request().isNavigationRequest()) ? body : old }));
+    const ready = () => p.waitForFunction(() => window.run && !document.getElementById('play').disabled);
+    const back = () => p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await p.goto(`http://localhost:${srv.address().port}/`); await ready(); await p.waitForTimeout(300);
+    const r = [loads]; on = true;
+    await act(p, back); await p.waitForTimeout(700); await ready(); r.push(loads, (await p.evaluate(() => VERSION)).endsWith('x'));
+    await back(); await p.waitForTimeout(500); r.push(loads);
+    await c.close(); return r;
+  };
+  expect('a new version is there when the player returns to the first menu: it is taken, once', [1, 2, true, 2], await visit(false, (p, back) => back()));
+  expect('... and an old page from a cache makes no endless loading', [1, 2, false, 2], await visit(true, (p, back) => back()));
+  expect('a paused game goes on in its version', [1, 1, false, 1], await visit(false, async (p, back) => {
+    await p.click('#play'); await p.waitForFunction(() => !document.getElementById('bar').hidden); await p.keyboard.press('Space'); await back();
+  }));
 }
 
 /** The settings on a phone, with fingers only: they scroll, the sliders slide,
@@ -306,7 +456,17 @@ async function settings(b, w, h) {
   const [at, end] = await top();
   expect(`${how}: it scrolls to its end`, true, end > 0 && Math.abs(at - end) <= 1);
   expect(`${how}: there too the ways out are in sight`, [true, true], await seen());
-  await p.tap('#knobs button:has-text("Deadly")', { force: true }).catch(() => {});
+  // flicked to its end the list rests, and the next tap counts
+  const flick = async dy => { const [x, y] = await middle('#knobs'), [gx, gy] = upright ? [-dy, 0] : [0, dy], ev = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+    await ev('touchStart', [{ x, y }]); for (let i = 1; i <= 6; i++) { await ev('touchMove', [{ x: x + gx * i / 6, y: y + gy * i / 6 }]); await p.waitForTimeout(8); } await ev('touchEnd', []); };
+  const kept = () => p.evaluate(() => localStorage.getItem('journey-set')), touch = async (x, y) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(60); };
+  await flick(-120); await p.waitForTimeout(350);
+  const many = '#knobs button:has-text("Many")', w0 = await kept();
+  await touch(...await middle(many));
+  expect(`${how}: at the end of the list the first tap counts`, true, await kept() !== w0);
+  await p.locator('#knobs button:has-text("Deadly")').scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+  await p.tap('#knobs button:has-text("Deadly")');
+  expect(`${how}: a tap on a choice makes it`, true, (await kept()).includes('wall=2'));
   if (shots) await p.screenshot({ path: path.join(shots, `settings_${how}.png`) });
   // each way out
   await p.tap('#close'); await p.waitForTimeout(150);
@@ -320,10 +480,37 @@ async function settings(b, w, h) {
   expect(`${how}: the game still rests`, 'Paused', await p.textContent('#title'));
   await enter(); await p.tap('#done'); await p.waitForTimeout(1200);
   expect(`${how}: Go on goes on`, 'bar', await where());
+  // a double tap: its second half does nothing on the screen that the first has brought up
+  await p.tap('#pause'); await p.waitForTimeout(500); await enter(); await p.waitForTimeout(500);
+  const twice = async (x, y) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(110); await p.touchscreen.tap(x, y); await p.waitForTimeout(900); };
+  const under = await p.evaluate(() => { const t = document.getElementById('tune'), m = document.getElementById('menu'); t.style.visibility = 'hidden'; m.hidden = false;   // a menu button that will come up beside the panel
+    const l = t.getBoundingClientRect(), b = [...m.querySelectorAll('button')].map(b => b.getBoundingClientRect()).find(r => innerHeight > innerWidth ? r.bottom < l.top - 4 : r.right < l.left - 4); t.style.visibility = ''; m.hidden = true; return b ? [b.x + b.width / 2, b.y + b.height / 2] : null; });
+  if (under) { await twice(...under); expect(`${how}: a double tap on the picture only closes the settings`, ['menu', 'Paused'], [await where(), await p.textContent('#title')]); await enter(); await p.waitForTimeout(500); }
+  await twice(...await middle('#done'));
+  expect(`${how}: a double tap on Go on goes on, and presses neither pause nor sound`, ['bar', null], [await where(), await p.evaluate(() => localStorage.getItem('journey-mute'))]);
   // before the first game
   await p.reload(); await p.waitForFunction(() => window.run && window.run.ready() && !document.getElementById('play').disabled, null, { timeout: 20000 });
   await enter(); await p.tap('#done'); await p.waitForTimeout(150);
   expect(`${how}: Done leads back to the first menu`, ['menu', "David's escape"], [await where(), await p.textContent('#title')]);
+  // a tap that stops a rolling list does nothing else, wherever it comes down (these touches have times of their own: a slow computer would make slow flicks)
+  await p.click('#more button:has-text("Camera and rules")');
+  const w1 = await kept(), [mx, my] = await middle('#knobs'); let rolled = 0;
+  for (let n = 0; n < 5; n++) {
+    await p.evaluate(() => { document.getElementById('knobs').scrollTop = 0; }); await p.waitForTimeout(250);
+    const to = i => [[5, mx + (upright ? 9 * i : 0), my - (upright ? 0 : 9 * i)]];
+    await g.touch('touchStart', to(0)); for (let i = 1; i <= 6; i++) await g.touch('touchMove', to(i)); await g.touch('touchEnd', to(6));
+    const [moving, sx, sy] = await p.evaluate(up => new Promise(k => {
+      const l = document.getElementById('knobs'), a = l.scrollTop, box = l.getBoundingClientRect();
+      setTimeout(() => {                                  // near the far end of a slider that is well in sight
+        const r = [...l.querySelectorAll('input')].map(i => i.getBoundingClientRect()).find(r => up ? r.left > box.left + 20 && r.right < box.right - 40 : r.bottom < box.bottom - 20 && r.top > box.top + 40);
+        k([l.scrollTop !== a, ...(!r ? [0, 0] : up ? [r.x + r.width / 2, r.y + r.height * 0.9] : [r.x + r.width * 0.9, r.y + r.height / 2])]);
+      }, 60);
+    }), upright);
+    if (!moving || !sx) continue;
+    rolled++;
+    await g.touch('touchStart', [[6, sx, sy]]); await g.touch('touchEnd', [[6, sx, sy]], 60); await p.waitForTimeout(40);
+  }
+  expect(`${how}: a tap that stops the rolling list changes nothing`, [true, w1], [rolled > 2, await kept()]);
   await g.c.close();
 }
 
@@ -386,7 +573,7 @@ async function sounds(b) {
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const lying = b => settings(b, 915, 412), standing = b => settings(b, 412, 915), small = b => settings(b, 740, 300), bars = b => settings(b, 360, 640);
-  await Promise.all([phone, upright, desk, odd, again, places, sounds, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, odd, again, places, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

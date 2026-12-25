@@ -21,6 +21,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.random.Random
 
 /** The journey on the screen: runs one [JourneySession] on the display's
@@ -52,8 +53,11 @@ class JourneyView(context: Context, private val version: String, private val spe
         }
     /** A lamp further on than any before was lit. */
     var onLamp: (Int) -> Unit = {}
-    /** The picture was tapped while the game rests. */
-    var onTap: () -> Unit = {}
+    /** The picture was tapped while the game rests; when the finger came down (uptime). */
+    var onTap: (Long) -> Unit = {}
+    private var downX = 0f
+    private var downY = 0f
+    private var tap = false
     /** The run was won, and its end card has been up for a while. */
     var onWon: () -> Unit = {}
     private var best = -1
@@ -169,9 +173,15 @@ class JourneyView(context: Context, private val version: String, private val spe
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (!playing) {
-            if (e.actionMasked == MotionEvent.ACTION_UP) onTap()
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { tap = true; downX = e.x; downY = e.y }
+                MotionEvent.ACTION_MOVE -> if (hypot(e.x - downX, e.y - downY) > 12 * density) tap = false
+                MotionEvent.ACTION_UP -> if (tap) { tap = false; onTap(e.downTime) }
+                else -> tap = false
+            }
             return true
         }
+        tap = false
         val t = e.eventTime
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {

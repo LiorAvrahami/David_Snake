@@ -21,7 +21,9 @@ private fun css(c: Int): String {
 }
 
 /** Canvas and images come as plain JavaScript objects, so no DOM library is needed. */
-private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val url: (String) -> String) : Gfx {
+private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
+                        /** A picture of the scenery: its address, or a promise of the file, a Blob. */
+                        val picture: (String) -> dynamic) : Gfx {
     private val place = HashMap<String, DoubleArray>()
     private val slices = HashMap<Int, dynamic>()
     lateinit var sliceName: (Int) -> String?
@@ -51,20 +53,19 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
     private fun load(i: Int): dynamic {
         if (i in slices) return slices[i]
         val name = sliceName(i) ?: return null
-        val from = url(name)
+        val from = picture(name)
         val im = js("new Image()")
         slices[i] = im
         val again = { js("setTimeout")({ if (slices[i] === im) slices.remove(i) }, 1000) }       // keep() asks for it once more
         val put = { b: dynamic -> if (slices[i] === im) slices[i] = b else b.close() }
-        if (bitmaps && !from.startsWith("data:")) {
+        if (from !is String && bitmaps) {
             // only a blob is unpacked beside the game: of an image, createImageBitmap would do it right here
-            js("fetch")(from).then({ r: dynamic -> if (r.ok) r.blob() else js("Promise").reject(r.status) })
-                .then({ b: dynamic -> js("createImageBitmap")(b) }).then(put, again)
+            from.then({ b: dynamic -> js("createImageBitmap")(b) }).then(put, again)
             return im
         }
         im.onerror = again
         if (bitmaps) im.onload = { js("createImageBitmap")(im).then(put, again) }
-        im.src = from
+        if (from is String) im.src = from else from.then({ b: dynamic -> im.src = js("URL").createObjectURL(b); null }, again)
         return im
     }
 
@@ -133,12 +134,12 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String, val 
 
 /** Plays the [nth] run of a log again (film.js): the picture at any tick. */
 @JsExport
-class Show(private val canvas: dynamic, atlas: dynamic, places: String, private val zones: Array<String>, url: (String) -> String,
+class Show(private val canvas: dynamic, atlas: dynamic, places: String, private val zones: Array<String>, picture: (String) -> dynamic,
            private val log: String, private val nth: Int) {
     private val replay = Replay(zones.toList(), log.split('\n'), nth)
     private val game = replay.game
     private val scene = Scene(game)
-    private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also { it.sliceName = { i -> game.map.sliceName(i) } }
+    private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, picture).also { it.sliceName = { i -> game.map.sliceName(i) } }
     val end: Int = replay.end
     val strange: Boolean = replay.strange
 
@@ -178,10 +179,10 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
 /** One run, as index.html sees it. */
 @JsExport
 class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Array<String>,
-          url: (String) -> String, seed: Int, aspect: Double, at: Int, how: String, version: String, wall: String, hebrew: Boolean) {
+          picture: (String) -> dynamic, seed: Int, aspect: Double, at: Int, how: String, version: String, wall: String, hebrew: Boolean) {
     private val lines = ArrayList<String>()
     private val run = JourneySession(zones.toList(), seed, aspect, at, Settings.of(how), version, wall) { lines.add(it) }
-    private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, url).also {
+    private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, picture).also {
         it.sliceName = { i -> run.game.map.sliceName(i) }
     }
     private val heard = ArrayList<Sounds.Play>()
@@ -205,6 +206,9 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
         if (run.game.now == 0 && !gfx.ready(maxOf(0, i0), i1)) return gfx.box(0f, 0f, w, h, Scene.BLUE)
         run.scene.draw(gfx, w, h, run.part)
     }
+
+    /** The names of all the pictures of the scenery, in the order of the way. */
+    fun scenery(): Array<String> = generateSequence(0) { it + 1 }.map { run.game.map.sliceName(it) }.takeWhile { it != null }.map { it!! }.toList().toTypedArray()
 
     /** The scenery in view has been loaded. */
     fun ready(): Boolean {

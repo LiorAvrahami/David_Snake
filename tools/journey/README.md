@@ -155,8 +155,11 @@ less sure than a person usually is (320 and 85). `WEB` is a folder that
 `python3 tools/journey/build_web.py FOLDER` has filled.
 
 Last of all, `python3 tools/journey/build_web.py --pages` builds the page into
-`docs/play`; committed and pushed, it is what GitHub Pages serves. The same
-source always makes the same files.
+`docs/play`; committed and pushed, it is what GitHub Pages serves. The files
+of a build lie in a folder named after its mark (the same source has the same
+mark; the menu shows it), and the folder of the last commit stays beside it,
+for the pages that browsers still have. A page that stands in its first menu
+takes a newer version by itself.
 
 A log is a seed and the turns that were made, so it can only be filmed on the
 zones it was played on; `film.js` warns when they are others (`ASSETS=` takes

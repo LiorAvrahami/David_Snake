@@ -37,7 +37,8 @@ p{margin:0 0 12px}
 #knobs h2{font-size:18px;line-height:1.2;margin:10px 0 4px}
 #knobs h2:first-child{margin-top:0}
 .turned #menu,.turned #knobs{touch-action:none}                 /* see "a finger on the panels" */
-@media (pointer:coarse){#knobs input{pointer-events:none}}
+@media (any-pointer:coarse){#knobs input{pointer-events:none}}
+@media (pointer:coarse){#keys{display:none}}
 .pick{display:flex;flex-wrap:wrap;gap:6px}
 .pick button{font-size:15px;padding:3px 10px;min-height:38px}
 .pick button[aria-pressed=true]{background:#1d2c44;color:#fff}
@@ -61,7 +62,7 @@ p{margin:0 0 12px}
   </div>
   <div id="menu">
     <h1 id="title">David's escape</h1>
-    <p id="how">Swipe anywhere to turn. On a computer: arrow keys, and Space to pause.</p>
+    <p id="how">Swipe anywhere to turn.<span id="keys"> On a computer: arrow keys, and Space to pause.</span></p>
     <button id="play" disabled>Loading</button>
     <div id="more"></div>
   </div>
@@ -71,24 +72,14 @@ p{margin:0 0 12px}
   </div>
   <div id="say" role="status" hidden></div>
 </div>
-<script src="journey.js"></script>
+<script>const VERSION = "web", AT = "";</script>
 <script>
-{
-const $ = id => document.getElementById(id);
-const broken = () => { const b = $('play'); b.disabled = false; b.textContent = 'Loading failed. Try again'; b.onclick = () => location.reload(); };
-if (!window.journey) broken();
-const game = window.journey.com.davidsnake.game.web;
-const FILES = window.FILES || null;                     // everything inlined (single-file build)
-const V = '?v=' + VERSION.split('.').pop();             // a new build's files are new ones to the browser's cache too
-const url = name => FILES ? FILES[name + '.png'] : name + '.png' + V;
-const text = async name => { if (FILES) return FILES[name]; const r = await fetch(name + V); if (!r.ok) throw new Error(name + ' ' + r.status); return r.text(); };
-const params = new URLSearchParams(location.search);
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-                set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+// What the page does before the game itself has come (build_web.py writes the line above:
+// this build's version, and the folder with its files).
+const $ = id => document.getElementById(id), stage = $('stage'), view = $('view');
 
 // ------------------------------------------------------------- the screen
 
-const stage = $('stage'), view = $('view');
 let W = 1, H = 1, turned = false;
 // a run keeps the shape it was started in; a new one takes the window's, within reason
 const upright = () => innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;      // a phone can be turned, a monitor can't
@@ -105,6 +96,61 @@ function fit(aspect) {
   view.width = Math.round(W * k); view.height = Math.round(H * k);
 }
 const at = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+fit(shape());
+addEventListener('resize', () => fit(window.run ? run.aspect : shape()));
+
+// -------------------------------------------------------- the newest version
+
+/** The site gets new versions: the first menu takes one by itself, also on a page that was left open for days. */
+async function renew() {
+  const idle = () => !window.FILES && !document.hidden && !$('menu').hidden && !stage.classList.contains('paused');
+  if (!idle()) return;
+  const page = await fetch(location.pathname, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
+  const [, v] = /const VERSION = "(.*?)"/.exec(page) || [];
+  if (!v || v === VERSION || !idle()) return;
+  try { if (sessionStorage.getItem('journey-renewed') === v) return; sessionStorage.setItem('journey-renewed', v); } catch { return; }      // once, whatever comes
+  location.reload();
+}
+/** Something has not come: perhaps because this version is gone. */
+function broken() {
+  const b = $('play'); b.disabled = false; b.textContent = 'Loading failed. Try again'; b.onclick = () => location.reload();
+  renew();
+}
+</script>
+<script src="journey.js"></script>
+<script>
+{
+if (!window.journey) broken();
+const game = window.journey.com.davidsnake.game.web;
+const FILES = window.FILES || null;                     // everything inlined (single-file build)
+const params = new URLSearchParams(location.search);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// -------------------------------------------------------------- the files
+
+/** A file of this build. In a folder of the build's own it never changes, so the browser need not ask whether
+ *  its copy is still good. What doesn't come in [s] seconds is given up, to be asked for once more. */
+const get = (name, s) => fetch(AT + name, { cache: AT ? 'force-cache' : 'default', signal: AbortSignal.timeout ? AbortSignal.timeout(s * 1000) : undefined })
+  .then(r => r.ok ? r : Promise.reject(new Error(name + ' ' + r.status)));
+const text = async name => FILES ? FILES[name] : (await get(name, 90)).text();
+/** A picture of the scenery, for the game: its address, or a promise of the file. What has come stays. */
+const here = {};
+const picture = name => FILES ? FILES[name + '.png'] : here[name] = here[name] || get(name + '.png', 20).then(r => r.blob()).catch(e => { delete here[name]; throw e; });
+/** All the scenery is fetched beside the game: from then on it needs no network. */
+async function ahead() {
+  if (FILES) return;
+  while (!run.ready()) await wait(200);
+  for (let round = 0, ok = false; !ok && round < 30; round++) {
+    ok = true;
+    for (const n of run.scenery()) {
+      const known = n in here;
+      await picture(n).catch(() => { ok = false; return wait(3000); });
+      if (playing && !known) await wait(900);               // a weak phone has a game to draw
+    }
+  }
+}
 
 // ------------------------------------------------------------- the sounds
 
@@ -140,6 +186,8 @@ function showMute() { $('waves').style.display = muted ? 'none' : ''; }
 
 // --------------------------------------------------------------- the runs
 
+let came = -1e9;                                          // when the menu, the panel or the game last took over the screen
+let began = -1;                                           // the lamp where the run began
 let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null, best = -1;
 let trying = false;                                       // begun with "jump to": the checkpoints of such a run are not remembered
 
@@ -162,10 +210,11 @@ const shown = k => +(+set[k.id]).toFixed(2) + (k.unit === '%' ? '%' : k.unit ? '
 /** The panel with the views and the rules, beside the picture, which follows at once.
  *  Its way out is always in sight; Escape, a tap on the picture and the phone's Back lead out as well. */
 function tune() {
-  const box = $('knobs'), opened = $('tune').hidden, from = opened ? 0 : box.scrollTop;
+  const box = $('knobs'), opened = $('tune').hidden, from = opened ? 0 : box.scrollTop, all = () => [...box.querySelectorAll('button, input')];
+  const key = all().findIndex(e => e.matches(':focus-visible'));      // chosen with the keyboard, which goes on from there
   box.textContent = ''; $('tune').hidden = false; $('menu').hidden = true;
   $('done').textContent = paused ? 'Go on' : 'Done';
-  if (opened) { $('done').focus(); try { history.pushState({ tune: true }, ''); } catch { } }
+  if (opened) { came = performance.now(); drag = null; $('done').focus(); hold(); }
   const el = (tag, text, to = box) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; };
   const row = k => {
     if (k.words.length) {
@@ -184,43 +233,65 @@ function tune() {
   const end = el('div'); end.className = 'pick'; end.style.marginTop = '14px';
   el('button', 'As it was', end).onclick = () => { for (const k of KNOBS) set[k.id] = k.std; change('camera', set.camera); tune(); };
   box.scrollTop = from;
+  if (key >= 0) all()[key].focus();
 }
-function untune() {
-  if ($('tune').hidden) return;
-  $('tune').hidden = true;
-  if (history.state && history.state.tune) history.back();       // what Back would have closed is closed
-}
-const back = () => { if (!$('tune').hidden) menu(paused); };
+/** One step back: from the settings to the menu, from the game to its pause. */
+const back = () => { if (!$('tune').hidden) menu(paused); else if (playing) menu(true); };
 $('done').onclick = () => paused ? go(null) : menu(false);
 $('close').onclick = back;
-addEventListener('popstate', back);
-view.addEventListener('click', back);
+view.addEventListener('click', () => { if (!playing) back(); });
+
+// The phone's Back makes that step instead of leaving the page: while there is one to make, the
+// page keeps an entry of its own on top of the browser's history, and takes it away again after.
+let leaving = 0;
+function hold() {
+  if (leaving || history.state && history.state.held) return;
+  try { history.pushState({ held: true }, ''); } catch { }
+}
+function release() {
+  if (leaving || !(history.state && history.state.held)) return;
+  leaving = setTimeout(() => { leaving = 0; }, 1000);
+  history.back();
+}
+addEventListener('popstate', e => {
+  if (e.state && e.state.held) return;
+  if (!leaving) return back();
+  clearTimeout(leaving); leaving = 0;                     // this was release()
+  if (playing || !$('tune').hidden) hold();
+});
+
 const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
 const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
 function fresh(lamp) {
   if (run && run.played) { run.end('left'); logs.push(run.log()); }
+  began = lamp;
   const aspect = shape(); fit(aspect);
   const seed = params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0;
-  run = new game.Run(view, files.atlas, files.places, files.zones, url, seed, aspect, lamp, setting(), VERSION, new Date().toISOString().slice(0, 19), false);
+  run = new game.Run(view, files.atlas, files.places, files.zones, picture, seed, aspect, lamp, setting(), VERSION, new Date().toISOString().slice(0, 19), false);
   window.run = run;
 }
 
 /** Starts a run at a lamp (-1: the beginning), or goes on with the paused one (null). */
 async function go(lamp) {
   sound();
-  $('menu').hidden = true; untune();
+  $('menu').hidden = $('tune').hidden = true;
   await full();
   if (lamp !== null) fresh(lamp);
   $('bar').hidden = false;
-  playing = true; paused = false; run.played = true; last = since = performance.now();
+  playing = true; paused = false; run.played = true; came = last = since = performance.now();
+  waited = 0;
+  hold();
+  if (document.hidden) menu(true);                       // gone to another app meanwhile
 }
 
 function menu(pause) {
-  playing = false; paused = pause;
+  playing = false; paused = pause; came = performance.now();
   run.cancel(performance.now());
   store.set('journey-log', allLogs().slice(-2e6));
-  $('menu').hidden = false; $('bar').hidden = true; untune();
+  $('menu').hidden = false; $('bar').hidden = $('tune').hidden = true;
+  stage.classList.toggle('paused', paused);
+  release();
   $('title').textContent = paused ? 'Paused' : "David's escape";
   $('how').hidden = paused;
   $('play').textContent = paused ? 'Go on' : 'Play';
@@ -231,17 +302,19 @@ function menu(pause) {
   if (!paused && best >= 0) add('Continue', () => { trying = false; go(best); });
   if (paused) add('Back to the start', () => { trying = false; go(-1); });
   add('Camera and rules', tune);
-  if (paused || logs.length) add('Copy the test log', async () => {
+  const copy = (paused || logs.length) && add('Copy the test log', async () => {
     // it is to be pasted into a chat: of a long one the oldest strokes of the finger stay out (a replay needs only the turns)
     let all = allLogs(), over = all.length - 4e5;
     if (over > 0) all = all.split('\n').filter(l => over <= 0 || !l.startsWith('{"k":"stroke"') || (over -= l.length + 1, false)).join('\n').slice(-4e5);
     const done = () => say('Copied. Paste it to Claude.');
+    for (const b of more.querySelectorAll('textarea')) b.remove();
     try { await navigator.clipboard.writeText(all); return done(); } catch { }
-    const box = document.createElement('textarea'); box.value = all; box.readOnly = true; more.append(box); box.select();
-    if (document.execCommand('copy')) { box.remove(); done(); } else say('Copy it from the box by hand.');
+    const box = document.createElement('textarea'); box.value = all; box.readOnly = true; copy.after(box); box.select();
+    if (document.execCommand('copy')) { box.remove(); done(); } else { box.scrollIntoView({ block: 'center' }); say('Copy it from the box by hand.'); }
   });
   const t = document.createElement('small'); t.textContent = 'For testing, jump to:'; more.append(t);
   for (const [lamp, , title] of run.chapters()) add(title, () => { trying = true; go(lamp); });
+  const v = document.createElement('small'); v.textContent = 'Version ' + VERSION.replace('.web.', ' '); more.append(v);
   $('play').focus();                                       // Space and Enter press it
 }
 
@@ -249,28 +322,33 @@ function menu(pause) {
 async function full() {
   const root = document.documentElement;
   if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement || !root.requestFullscreen) return;
-  const wait = ms => new Promise(r => setTimeout(r, ms));
   try {
     await Promise.race([root.requestFullscreen(), wait(700)]);
     if (screen.orientation && screen.orientation.lock) await Promise.race([screen.orientation.lock('landscape'), wait(700)]);
   } catch { }
-  await wait(120);                                      // the window's new size has arrived
+  if (document.fullscreenElement) await wait(120);      // the window's new size has arrived
 }
 
 let sayT = 0;
 function say(s) { $('say').textContent = s; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => $('say').hidden = true, 1800); }
 
+const still = () => !run.log().includes('"k":"turn"');     // David has not set off yet
 function frame(now) {
   requestAnimationFrame(frame);
   if (!run) return;
   if (playing && !run.ready()) {                         // the next piece of scenery is still on its way
-    if ((waited += now - last) > 1000) { waited = 0; say('Loading'); }
+    const t = waited; waited += now - last;
+    if (waited > 1000 && t % 1500 > waited % 1500 || t <= 1000 && waited > 1000) say('Loading');
   } else if (playing) {
-    waited = 0;
-    play(run.frame(now - last));
-    if (run.marks > (run.said || 0)) { run.said = run.marks; say('Marked'); }
-    if (!trying && run.lamp > best) { best = run.lamp; store.set('journey-place', run.place); }
-    if (run.won > 9) { if (!trying) { best = -1; store.set('journey-place', ''); } trying = false; fresh(-1); menu(false); }
+    const long = waited > 1000; waited = 0;
+    if (long) $('say').hidden = true;
+    if (long && !still()) menu(true);                    // who has waited for so long looks elsewhere by now
+    else {
+      play(run.frame(now - last));
+      if (run.marks > (run.said || 0)) { run.said = run.marks; say('Marked'); }
+      if (!trying && run.lamp > best) { best = run.lamp; store.set('journey-place', run.place); }
+      if (run.won > 9) { if (!trying) { best = -1; store.set('journey-place', ''); } trying = false; fresh(-1); menu(false); }
+    }
   }
   last = now;
   run.draw();
@@ -291,7 +369,34 @@ stage.addEventListener('pointermove', e => {
 });
 stage.addEventListener('pointerup', e => { if (playing) run.up(e.pointerId, e.timeStamp, ...at(e)); });
 stage.addEventListener('pointercancel', e => { if (playing) run.cancel(e.timeStamp); });
-addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => { if (e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
+
+// A touch presses the button on which it goes down and up. The page does that itself, for the browser makes no
+// click of a second finger (who holds a phone flat rests one thumb on the glass), nor for a moment after a list
+// was flicked. The second half of a double tap presses nothing: it would hit what the first has just brought up.
+const touches = new Map();
+let tapped = [0, 0, -1e9], lifted = -1e9;
+const twice = e => {
+  const [x, y, t] = tapped, now = performance.now();
+  tapped = [e.clientX, e.clientY, now];
+  return now - came < 400 && now - t < 500 && Math.hypot(e.clientX - x, e.clientY - y) < 40;
+};
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') touches.set(e.pointerId, [e.target === view ? view : e.target.closest('button'), e.clientX, e.clientY, performance.now()]);
+});
+addEventListener('pointercancel', e => touches.delete(e.pointerId));
+addEventListener('pointerup', e => {
+  const [b, x, y, t] = touches.get(e.pointerId) || []; touches.delete(e.pointerId);
+  if (!b) return;
+  lifted = performance.now();
+  if (t < came || Math.hypot(e.clientX - x, e.clientY - y) > 20 || !b.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+  if (!(stopped && b.closest('#menu, #knobs')) && !twice(e)) b.click();
+});
+addEventListener('click', e => {
+  if (!e.detail || e.target !== view && !e.target.closest('button')) return;                                  // from the lines above, or from a key
+  const finger = e.pointerType ? e.pointerType !== 'mouse' : performance.now() - lifted < 700;
+  if (finger || twice(e)) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 // A finger on the panels. While the picture lies on its side the browser would neither scroll
 // them nor move their sliders; and at any time its sliders jump at a touch that only scrolls by.
@@ -299,10 +404,12 @@ addEventListener('contextmenu', e => e.preventDefault());
 // way it scrolls, as the browser does it when the picture stands upright.
 let drag = null, stopped = false;
 for (const box of [$('menu'), $('knobs')]) {
-  box.addEventListener('click', e => { if (stopped) e.stopPropagation(); stopped = false; }, true);          // a tap that stops a rolling list presses nothing
+  let moved = -1e9;
+  box.addEventListener('scroll', () => { moved = performance.now(); });
   box.addEventListener('pointerdown', e => {
     if (drag && drag.on) return;                          // one finger is enough
-    stopped = !!drag; drag = null;                        // a list that still rolls stops
+    drag = null;                                          // a list that still rolls stops,
+    stopped = e.pointerType !== 'mouse' && performance.now() - moved < 100;       // and a tap that stops it does nothing else
     const under = i => { const r = i.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
     const slider = e.target.type !== 'range' && [...box.querySelectorAll('input')].find(under);
     if (!slider && (!turned || e.pointerType === 'mouse')) return;
@@ -319,7 +426,10 @@ function slide({ slider }, e) {
 addEventListener('pointermove', e => {
   const d = drag; if (!d || !d.on || e.pointerId !== d.id) return;
   const [x, y] = at(e);
-  if (!d.how && Math.hypot(x - d.x, y - d.y) > 8) d.how = d.slider && Math.abs(x - d.x) > Math.abs(y - d.y) ? 'slide' : 'scroll';
+  if (!d.how && Math.hypot(x - d.x, y - d.y) > 8) {
+    d.how = d.slider && Math.abs(x - d.x) > Math.abs(y - d.y) ? 'slide' : 'scroll';
+    touches.delete(d.id);                                 // no tap any more
+  }
   if (d.how === 'slide') slide(d, e);
   else if (d.how && !turned) drag = null;                 // the browser scrolls
   else if (d.how) { d.box.scrollTop = d.top + d.y - y; d.trail.push([e.timeStamp, y]); while (e.timeStamp - d.trail[0][0] > 90) d.trail.shift(); }
@@ -327,25 +437,29 @@ addEventListener('pointermove', e => {
 addEventListener('pointerup', e => {
   const d = drag; if (!d || !d.on || e.pointerId !== d.id) return;
   d.on = false;
-  if (!d.how && d.slider) slide(d, e);                    // a tap beside the thumb
+  if (!d.how && d.slider && !stopped) slide(d, e);        // a tap beside the thumb
   if (d.how !== 'scroll') { drag = null; return; }
   const [t0, y0] = d.trail[0], [t1, y1] = d.trail[d.trail.length - 1];
   let v = e.timeStamp - t1 < 60 && t1 > t0 ? (y0 - y1) / (t1 - t0) : 0, top = d.box.scrollTop, last = performance.now();
   requestAnimationFrame(function roll(now) {              // it rolls on for a moment
-    if (drag !== d || Math.abs(v) < 0.03) { if (drag === d) drag = null; return; }
+    if (drag !== d || Math.abs(v) < 0.1) { if (drag === d) drag = null; return; }
     d.box.scrollTop = top += v * (now - last); v *= Math.exp((last - now) / 325); last = now;
+    if (Math.abs(d.box.scrollTop - top) > 1) v = 0;       // the list's end
     requestAnimationFrame(roll);
   });
 });
 addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
 
+let ours = false;                                         // a Space that is not for the button in focus
 const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
 addEventListener('keydown', e => {
   if (e.target.type === 'range' && e.code.startsWith('Arrow')) return;                                                       // a slider moves
+  if (e.code === 'Enter' && e.repeat) return e.preventDefault();                                                             // held, it would press what comes up next
   if (e.code in KEYS) { e.preventDefault(); if (playing && !e.repeat) run.key(KEYS[e.code]); }
   else if (e.code === 'Space' || e.code === 'Escape' || e.code === 'KeyP') {
-    if (e.code === 'Space' && !playing && !paused && e.target.closest && e.target.closest('button, input')) return;        // there it presses the button
-    e.preventDefault();
+    const b = !playing && e.target.closest && e.target.closest('button');
+    if (e.code === 'Space' && b && ($('tune').hidden ? !paused : b.matches(':focus-visible'))) return;                     // there it presses the button
+    e.preventDefault(); ours = e.code === 'Space';
     if (e.repeat) return;
     if (playing) menu(true); else if (e.code === 'Escape' && !$('tune').hidden) back(); else if (paused) go(null);
     else if (e.code === 'Space') $('tune').hidden ? $('play').click() : back();
@@ -354,32 +468,39 @@ addEventListener('keydown', e => {
     change('camera', i); say(KNOBS[0].words[i]);
   }
 });
-addEventListener('keyup', e => { if (e.code === 'Space' && (playing || paused)) e.preventDefault(); });                    // a button in focus would be pressed as well
+addEventListener('keyup', e => { if (e.code === 'Space' && ours) { ours = false; e.preventDefault(); } });                 // a button in focus would be pressed as well
 $('mute').onclick = () => { muted = !muted; store.set('journey-mute', muted ? 1 : 0); if (out) out.gain.value = muted ? 0 : 0.55; showMute(); };
 $('pause').onclick = () => { if (playing) menu(true); };
-for (const id of ['pause', 'mute']) $(id).onpointerdown = e => { if (e.pointerType === 'touch' && !e.isPrimary) $(id).onclick(); };   // a second finger makes no click
-document.addEventListener('visibilitychange', () => { if (document.hidden && playing) menu(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renew(); else if (playing) menu(true); });
 addEventListener('blur', () => { if (playing && performance.now() - since > 500) menu(true); });      // going full screen may take the focus for a moment
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) playing ? menu(true) : back(); });       // so does the phone's Back
+// turned in the menu, or before he has set off (where there is no full screen): a run of the new shape
 let fitT = 0;
 addEventListener('resize', () => {
-  if (!run) return;
-  fit(run.aspect);
-  if (!playing && !paused && Math.abs(shape() - run.aspect) > 0.01) { clearTimeout(fitT); fitT = setTimeout(() => { if (!playing && !paused) fresh(-1); }, 60); }
+  const other = () => run && !paused && Math.abs(shape() - run.aspect) > 0.01;
+  if (!other()) return;
+  clearTimeout(fitT);
+  fitT = setTimeout(() => {
+    if (!other() || playing && !still()) return;
+    const on = playing; run.played = false;
+    fresh(on ? began : -1);
+    run.played = on;
+  }, 60);
 });
 
 (async () => {
-  fit(shape()); showMute();
+  showMute();
   const list = (params.get('zones') || await text('zones.txt')).trim().split(/[\s,]+/);
-  const atlas = new Image(); atlas.src = url('atlas');
-  const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), atlas.decode()]);
+  const atlas = new Image(), sprites = FILES ? FILES['atlas.png'] : get('atlas.png', 90).then(r => r.blob()).then(b => URL.createObjectURL(b));
+  const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), Promise.resolve(sprites).then(u => { atlas.src = u; return atlas.decode(); })]);
   files = { atlas, places, zones: zones.slice(0, list.length) };
-  window.show = (log, nth = 0) => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, url, log, nth); };
+  window.show = (log, nth = 0) => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, picture, log, nth); };
   const lamp = params.has('at') ? +params.get('at') : -1;
   fresh(lamp);
   best = run.lampNamed(store.get('journey-place') ?? store.get('journey-lamp') ?? '');          // the furthest place (the first versions kept a number)
   if (params.has('go')) go(null); else menu(false);
   requestAnimationFrame(frame);
+  renew(); ahead();
 })().catch(e => { console.error(e); broken(); });
 }
 </script>

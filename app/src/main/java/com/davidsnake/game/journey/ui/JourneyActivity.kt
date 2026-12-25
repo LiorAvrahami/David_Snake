@@ -5,12 +5,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -25,6 +27,7 @@ import com.davidsnake.game.R
 import com.davidsnake.game.journey.JourneyGame
 import com.davidsnake.game.journey.Knob
 import com.davidsnake.game.journey.Settings
+import kotlin.math.hypot
 
 /** David's escape: the journey, full screen, with its menu over it. All UI
  *  is built in code, as on the classic's screen. Every run is recorded for
@@ -100,7 +103,7 @@ class JourneyActivity : Activity() {
             isClickable = true                      // a tap between its buttons is none on the picture
             visibility = View.GONE
         }
-        view.onTap = { if (tuning.visibility == View.VISIBLE) menu() }
+        view.onTap = { down -> if (tuning.visibility == View.VISIBLE && down > came) menu() }     // not a thumb that has rested there since before
         root.addView(tuning, FrameLayout.LayoutParams(dp(430), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT).apply { setMargins(dp(8), dp(8), dp(8), dp(8)) })
         setContentView(root)
         fresh(-1)
@@ -135,6 +138,7 @@ class JourneyActivity : Activity() {
     }
 
     private fun go() {
+        came = SystemClock.uptimeMillis()
         if (!inFile) {
             lab.beginGame(lab.nextGameNo())
             lab.line(log.trimEnd().toString())
@@ -149,6 +153,7 @@ class JourneyActivity : Activity() {
 
     /** The menu over the resting game: to begin with, on pause, and at the end. */
     private fun menu() {
+        came = SystemClock.uptimeMillis()
         view.playing = false
         bar.visibility = View.GONE
         tuning.visibility = View.GONE
@@ -188,7 +193,9 @@ class JourneyActivity : Activity() {
      *  Out of it lead its two buttons, always in sight, Back, and a tap on the picture. */
     private fun tune() {
         val hebrew = view.run?.scene?.hebrew ?: false
-        val at = if (tuning.visibility == View.VISIBLE) knobs.scrollY else 0
+        val opened = tuning.visibility != View.VISIBLE
+        val at = if (opened) 0 else knobs.scrollY
+        if (opened) came = SystemClock.uptimeMillis()
         val side = if (hebrew) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         val head = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -292,6 +299,23 @@ class JourneyActivity : Activity() {
         view.close()
         speaker.close()
         super.onDestroy()
+    }
+
+    // The second half of a double tap would press what the first has just brought up under the finger. (On
+    // the running game that is only the bar: who taps Go on and swipes from the same place at once, steers.)
+    private var came = 0L                   // when the menu, the settings or the game last took over the screen
+    private var upAt = 0L
+    private var upX = 0f
+    private var upY = 0f
+    private var deaf = false
+
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> deaf = e.eventTime - came < 400 && e.eventTime - upAt < 400 && hypot(e.x - upX, e.y - upY) < dp(40) &&
+                (!view.playing || Rect().let { bar.getGlobalVisibleRect(it) && it.contains(e.x.toInt(), e.y.toInt()) })
+            MotionEvent.ACTION_UP -> { upAt = e.eventTime; upX = e.x; upY = e.y }
+        }
+        return deaf || super.dispatchTouchEvent(e)
     }
 
     @Deprecated("Deprecated in Java")
