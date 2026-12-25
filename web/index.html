@@ -147,7 +147,7 @@ const picture = name => FILES ? FILES[name + '.png'] : here[name] = here[name] |
 /** All the scenery is fetched beside the game: from then on it needs no network. */
 async function ahead() {
   if (FILES) return;
-  while (!run.ready()) await wait(200);
+  while (run && !run.ready()) await wait(200);
   for (let round = 0, ok = false; !ok && round < 30; round++) {
     ok = true;
     for (const n of run.scenery()) {
@@ -212,13 +212,14 @@ function keep() {
 // "time=0.6 wait=1 ...", as Settings.kt reads it; what was changed is remembered
 const KNOBS = game.knobs().map(([id, group, label, std, min, max, step, unit, words]) => ({ id, group, label, std, min, max, step, unit, words }));
 const set = Object.fromEntries(KNOBS.map(k => [k.id, k.std]));
-for (const w of (params.get('set') || store.get('journey-set') || '').split(/[ ,]+/)) {
+// (version two had other settings under some of the same names: it kept them as journey-set)
+for (const w of (params.get('set') || store.get('journey-set3') || '').split(/[ ,]+/)) {
   const [id, v] = w.split('='); if (id in set && v !== '' && isFinite(v)) set[id] = +v;
 }
 const setting = () => KNOBS.map(k => k.id + '=' + set[k.id]).join(' ');
 function change(id, v) {
   set[id] = v;
-  store.set('journey-set', KNOBS.filter(k => set[k.id] !== k.std).map(k => k.id + '=' + set[k.id]).join(' '));
+  store.set('journey-set3', KNOBS.filter(k => set[k.id] !== k.std).map(k => k.id + '=' + set[k.id]).join(' '));
   if (run) run.set(setting());
 }
 const shown = k => +(+set[k.id]).toFixed(2) + (k.unit === '%' ? '%' : k.unit ? ' ' + k.unit : '');

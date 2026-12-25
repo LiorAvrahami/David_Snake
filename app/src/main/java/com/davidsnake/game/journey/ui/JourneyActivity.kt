@@ -62,7 +62,7 @@ class JourneyActivity : Activity() {
         speaker = Speaker(this).also { it.muted = prefs.getBoolean("muted", false) }
         lab = InputLab(this, InputLab.RUNS)
         view = JourneyView(this, version, speaker) { write(it) }
-        view.how = Settings.of(prefs.getString("set", "") ?: "")
+        view.how = Settings.of(prefs.getString("set3", "") ?: "")
         kept = prefs.getString("kept", "") ?: ""
         reached = prefs.getInt("reached", 0)
         view.onKept = { keep(it) }
@@ -256,7 +256,7 @@ class JourneyActivity : Activity() {
     private fun tune(): Unit = side(R.string.camera_rules) { list ->
         fun change(k: Knob, v: Double) {
             view.how = view.how.with(k.id, v)
-            prefs.edit().putString("set", view.how.toString()).apply()
+            prefs.edit().putString("set3", view.how.toString()).apply()
         }
         for (k in Settings.KNOBS) {
             val name = if (hebrew) k.he else k.en

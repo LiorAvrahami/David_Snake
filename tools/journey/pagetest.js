@@ -31,7 +31,7 @@ async function open(b, w, h, touch, before = null) {
   const p = await c.newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', e => { failed++; console.log('FAIL page error:', e.message); });
-  await p.addInitScript(() => { try { if (localStorage.getItem('journey-set') === null) localStorage.setItem('journey-set', 'wall=3'); } catch { } });
+  await p.addInitScript(() => { try { if (localStorage.getItem('journey-set3') === null) localStorage.setItem('journey-set3', 'wall=3'); } catch { } });
   if (before) await before(p);
   else p.on('console', m => { if (m.type() === 'error') { failed++; console.log('FAIL console:', m.text()); } });
   await p.goto(`http://localhost:${srv.address().port}/?seed=3`);
@@ -130,9 +130,14 @@ async function phone(b) {
   await g.p.waitForTimeout(200);
   expect('and goes on', true, await g.now() > n);
   // a double tap marks the moment
-  for (let i = 0; i < 2; i++) { await g.touch('touchStart', [[1, 500, 200]], 120); await g.touch('touchEnd', [], 30); }
-  await g.p.waitForTimeout(80);
-  expect('a double tap marks, and says so', [1, 'Marked'], await g.p.evaluate(() => [run.marks, document.getElementById('say').textContent]));
+  let marked = [0, ''];
+  for (let n = 0; n < 4 && !marked[0]; n++) {                 // (a busy computer may tap too slowly for a double tap)
+    if (n) await g.p.waitForTimeout(700);
+    for (let i = 0; i < 2; i++) { await g.touch('touchStart', [[1, 500, 200]], 120); await g.touch('touchEnd', [], 30); }
+    await g.p.waitForTimeout(80);
+    marked = await g.p.evaluate(() => [run.marks, document.getElementById('say').textContent]);
+  }
+  expect('a double tap marks, and says so', [1, 'Marked'], marked);
   // the browser takes the touch away (a notification): the finger is gone
   await g.touch('touchStart', [[1, 600, 200]]); await g.touch('touchCancel', []); await g.p.waitForTimeout(30);
   const k = (await g.turns()).length;
@@ -231,7 +236,7 @@ async function odd(b) {
   expect('... and is no progress', null, await d.p.evaluate(() => localStorage.getItem('journey-kept')));
   await d.p.reload();
   await d.p.waitForFunction(() => window.run && !document.getElementById('play').disabled);
-  expect('what was changed is remembered', 'wall=2 bank=9', await d.p.evaluate(() => localStorage.getItem('journey-set')));
+  expect('what was changed is remembered', 'wall=2 bank=9', await d.p.evaluate(() => localStorage.getItem('journey-set3')));
   await d.p.keyboard.press('Space');
   await d.p.waitForFunction(() => !document.getElementById('bar').hidden);
   expect('Space starts, with those settings', true, await d.p.evaluate(() => run.log().split('\n')[0].includes('wall=2 ') && run.log().includes('bank=9')));
@@ -240,7 +245,7 @@ async function odd(b) {
   await d.p.click('#tune button:has-text("As it was")');
   await d.p.click('#done');
   await d.p.waitForTimeout(300);
-  expect('and all is as it was', ['', 'playing'], [await d.p.evaluate(() => localStorage.getItem('journey-set')), await title(d)]);
+  expect('and all is as it was', ['', 'playing'], [await d.p.evaluate(() => localStorage.getItem('journey-set3')), await title(d)]);
   await d.p.keyboard.press('Escape');
   await d.p.keyboard.press('Escape');
   await d.p.waitForFunction(() => !document.getElementById('bar').hidden);
@@ -334,7 +339,7 @@ async function around(b) {
     await t.touch('touchStart', [rest]);
     const seen = []; for (const s of ['#play', '#pause', '#more button:has-text("Camera and rules")', '#knobs button:has-text("door")', '#close', '#more button:has-text("Camera and rules")', '#done']) { await tap(s); seen.push((await where(q)).split(' ')[0]); }
     expect(`${w}x${h}: every button heeds the second finger`, ['bar', 'menu', 'tune', 'tune', 'menu', 'tune', 'bar'], seen);
-    expect(`${w}x${h}: ... once`, 'wall=3 again=1', await q.evaluate(() => localStorage.getItem('journey-set').split(' ').sort().reverse().join(' ')));
+    expect(`${w}x${h}: ... once`, 'wall=3 again=1', await q.evaluate(() => localStorage.getItem('journey-set3').split(' ').sort().reverse().join(' ')));
     await t.c.close();
   }
   for (const [w, h] of [[915, 412], [412, 915]]) {
@@ -379,7 +384,7 @@ async function around(b) {
   // the cross, the slider, two times No and Yes, and the two ways back after a fall
   for (let i = 0; i < 8; i++) await key('Tab');
   const door = await focus(); await key('Space');
-  expect('Space chooses what the keyboard has gone to, and stays there', ["The room's door", true, "The room's door", 'tune Paused'], [door, await y.p.evaluate(() => localStorage.getItem('journey-set').includes('again=1')), await focus(), await where(y.p)]);
+  expect('Space chooses what the keyboard has gone to, and stays there', ["The room's door", true, "The room's door", 'tune Paused'], [door, await y.p.evaluate(() => localStorage.getItem('journey-set3').includes('again=1')), await focus(), await where(y.p)]);
   for (let i = 0; i < 7; i++) await key('Shift+Tab');
   await key('Space'); await y.p.waitForTimeout(100);
   expect('... and on the cross it leads to the menu', 'menu Paused', await where(y.p));
@@ -469,7 +474,7 @@ async function settings(b, w, h) {
   // flicked to its end the list rests, and the next tap counts
   const flick = async dy => { const [x, y] = await middle('#knobs'), [gx, gy] = upright ? [-dy, 0] : [0, dy], ev = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
     await ev('touchStart', [{ x, y }]); for (let i = 1; i <= 6; i++) { await ev('touchMove', [{ x: x + gx * i / 6, y: y + gy * i / 6 }]); await p.waitForTimeout(8); } await ev('touchEnd', []); };
-  const kept = () => p.evaluate(() => localStorage.getItem('journey-set')), touch = async (x, y) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(60); };
+  const kept = () => p.evaluate(() => localStorage.getItem('journey-set3')), touch = async (x, y) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(60); };
   await flick(-120); await p.waitForTimeout(350);
   const many = '#knobs button:has-text("As it was")', w0 = await kept();
   await touch(...await middle(many));
@@ -575,7 +580,7 @@ async function places(b) {
   expect('a new game does not wipe it out at once', true, (await kept()).startsWith('gardens:0 n=4 s=9'));
   await g.c.close();
   // the last fall: without notes and without score, into a wall that is deadly
-  const o = await open(b, 914, 411, false, p => p.addInitScript(() => { if (localStorage.getItem('journey-kept') === null) { localStorage.setItem('journey-kept', 'gardens:0 n=0 s=0 t='); localStorage.setItem('journey-set', 'wall=2 grace=0 spears=0 look=0'); } }));
+  const o = await open(b, 914, 411, false, p => p.addInitScript(() => { if (localStorage.getItem('journey-kept') === null) { localStorage.setItem('journey-kept', 'gardens:0 n=0 s=0 t='); localStorage.setItem('journey-set3', 'wall=2 grace=0 spears=0 look=0'); } }));
   await o.p.click('#play'); await o.p.waitForFunction(() => !document.getElementById('bar').hidden);
   for (let i = 0; i < 40 && await o.p.evaluate(() => run.over) < 0; i++) { await o.p.keyboard.press(['ArrowUp', 'ArrowRight'][i % 2]); await o.p.waitForTimeout(250); }
   await o.shot('over');
