@@ -14,8 +14,8 @@ class Knob(val id: String, val group: String, val en: String, val he: String, va
 }
 
 /**
- * How the player wants the journey to be: the view, the walls, the
- * checkpoints. The menus of the app and of the browser page are built from
+ * How the player wants the journey to be: the view, the walls, what a fall
+ * and a note are worth. The menus of the app and of the browser page are built from
  * [KNOBS], and a run's log carries the values ([toString], [of]), so that it
  * can be played again exactly.
  */
@@ -26,15 +26,10 @@ class Settings private constructor(private val values: Map<String, Double>) {
     fun word(id: String): Int = get(id).toInt()
     fun with(id: String, v: Double): Settings = Settings(values + (id to BY.getValue(id).fit(v)))
 
-    /** "camera=0 near=5 ...", everything, also what is as usual. */
+    /** "time=0.6 wait=1 ...", everything, also what is as usual. */
     override fun toString(): String = KNOBS.joinToString(" ") { "${it.id}=${short(this[it.id])}" }
 
     companion object {
-        // the ways to show the world
-        const val SLIDE = 0          // stands still, slides on, stands still
-        const val SCREENS = 1        // the same from one fixed screen to the next
-        const val BOX = 2            // stands still while he is inside a box in its middle
-        const val GLIDE = 3          // glides with the path under him
         // what a wall does
         const val ALL = 0            // takes all notes, and without any he falls
         const val HALF = 1           // takes half of them
@@ -45,26 +40,18 @@ class Settings private constructor(private val values: Map<String, Double>) {
         private val LO_KEN = listOf("לא", "כן")
 
         val KNOBS: List<Knob> = listOf(
-            Knob("camera", "view", "The view", "המבט", SLIDE.toDouble(), words = listOf("Slide and stick", "Screen by screen", "Loose box", "Glide"),
-                wordsHe = listOf("מחליק ונעצר", "מסך אחר מסך", "תיבה חופשית", "גולש")),
-            Knob("near", "view0", "Way ahead he always sees", "הדרך שתמיד רואים קדימה", 5.0, 2.0, 12.0, 0.5, "cells"),
-            Knob("back", "view0", "Distance kept behind him", "המרחק שנשאר מאחוריו", 5.0, 2.0, 14.0, 0.5, "cells"),
-            Knob("time", "view0", "One slide takes", "החלקה אחת נמשכת", 0.9, 0.2, 2.5, 0.1, "s"),
-            Knob("wait", "view0", "The game waits while it slides", "המשחק מחכה בזמן ההחלקה", 0.0, words = NO_YES, wordsHe = LO_KEN),
-            Knob("over", "view1", "Neighbouring screens share", "חפיפה בין מסכים", 15.0, 0.0, 50.0, 5.0, "%"),
-            Knob("time1", "view1", "One slide takes", "החלקה אחת נמשכת", 0.7, 0.2, 2.5, 0.1, "s"),
-            Knob("wait1", "view1", "The game waits while it slides", "המשחק מחכה בזמן ההחלקה", 1.0, words = NO_YES, wordsHe = LO_KEN),
-            Knob("wide", "view2", "The box: width", "התיבה: רוחב", 40.0, 0.0, 70.0, 5.0, "%"),
-            Knob("high", "view2", "The box: height", "התיבה: גובה", 40.0, 0.0, 70.0, 5.0, "%"),
-            Knob("soft", "view2", "It follows softly, over", "עוקב ברכות, במשך", 0.3, 0.0, 1.5, 0.1, "s"),
-            Knob("pull", "view3", "Quickness", "זריזות", 4.6, 1.0, 10.0, 0.2),
-            Knob("fast", "view3", "Top speed", "מהירות מרבית", 8.0, 3.0, 25.0, 1.0, "cells/s"),
-            Knob("look", "view3", "Looks ahead", "מסתכל קדימה", 100.0, 0.0, 200.0, 10.0, "%"),
+            Knob("time", "view", "A change of the view takes", "מעבר המבט נמשך", 0.6, 0.1, 2.0, 0.1, "s"),
+            Knob("wait", "view", "The game waits meanwhile", "המשחק מחכה בינתיים", 1.0, words = NO_YES, wordsHe = LO_KEN),
+            Knob("look", "view", "In a new room it waits for you", "בחדר חדש הוא מחכה לך", 1.0, words = NO_YES, wordsHe = LO_KEN),
+            Knob("again", "rules", "After a fall: back to", "אחרי נפילה חוזרים אל", 0.0, words = listOf("The world's beginning", "The room's door"),
+                wordsHe = listOf("תחילת העולם", "פתח החדר")),
             Knob("wall", "rules", "Running into a wall", "התנגשות בקיר", ALL.toDouble(), words = listOf("All notes gone", "Half of them", "Deadly", "Just stops him"),
                 wordsHe = listOf("כל התווים אובדים", "חצי מהם", "קטלני", "רק עוצר")),
             Knob("grace", "rules", "Time to turn away from a wall", "זמן לפנות מהקיר", 0.25, 0.0, 0.8, 0.05, "s"),
-            Knob("lamps", "rules", "Checkpoints", "נקודות שמירה", 0.0, words = listOf("One a world", "Many"), wordsHe = listOf("אחת לעולם", "הרבה")),
-            Knob("clock", "rules", "Countdowns", "ספירות לאחור", 100.0, 70.0, 300.0, 10.0, "%"),
+            Knob("bank", "rules", "So many notes turn into score", "כך הרבה תווים הופכים לניקוד", 15.0, 3.0, 40.0, 1.0),
+            Knob("keep", "rules", "... and so many stay", "... וכך הרבה נשארים", 2.0, 0.0, 10.0, 1.0),
+            Knob("rise", "rules", "Notes after a fall, from the score", "תווים אחרי נפילה, מהניקוד", 10.0, 0.0, 20.0, 1.0),
+            Knob("clock", "rules", "Countdowns", "ספירות לאחור", 100.0, 80.0, 300.0, 10.0, "%"),
             Knob("spears", "rules", "Spears", "חניתות", 100.0, 0.0, 300.0, 10.0, "%"),
         )
         private val BY = KNOBS.associateBy { it.id }

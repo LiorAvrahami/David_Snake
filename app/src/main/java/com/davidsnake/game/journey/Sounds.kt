@@ -16,7 +16,7 @@ object Sounds {
     /** One sound to play: [delay] seconds from now, at [rate] times its pitch. */
     class Play(val name: String, val volume: Double, val rate: Double = 1.0, val delay: Double = 0.0)
 
-    val NAMES = listOf("pluck", "tick", "click", "rumble", "thud", "pop", "creak", "whoosh", "stick", "gong", "bell", "bleat", "snap", "wave", "sweep", "wood")
+    val NAMES = listOf("pluck", "tick", "click", "rumble", "thud", "pop", "creak", "whoosh", "stick", "gong", "bell", "bleat", "snap", "wave", "sweep", "wood", "horn")
 
     private fun make(seconds: Double, f: (Double, Int) -> Double): FloatArray {
         val n = (seconds * RATE).toInt()
@@ -102,6 +102,17 @@ object Sounds {
             "snap" -> make(0.3) { t, _ -> noise(0.9) * exp(-t * 160) + 0.6 * sine(420 - 900 * t, t) * exp(-t * 20) }
             "wave" -> make(2.6) { t, _ -> noise(0.05 + 0.10 * sin(PI * t / 2.6)) * sin(PI * t / 2.6).pow(1.3) }
             "sweep" -> make(0.5) { t, _ -> sine(300 + 900 * t + 20 * sine(14.0, t), t) * sin(PI * t / 0.5) }
+            "horn" -> {
+                // a ram's horn: low, then up a fifth, a little hoarse
+                var ph = 0.0
+                make(1.25) { t, _ ->
+                    val up = min(1.0, max(0.0, (t - 0.32) / 0.07))
+                    ph += (220 + 110 * up + 3 * sine(6.0, t)) / RATE
+                    val a = 2 * PI * ph
+                    (sin(a) + 0.6 * sin(2 * a) + 0.42 * sin(3 * a) + 0.25 * sin(4 * a) + 0.16 * sin(5 * a) + 0.12 * noise(0.5)) *
+                        min(1.0, t * 18) * min(1.0, (1.25 - t) * 4) * (0.8 + 0.2 * up)
+                }
+            }
             else -> make(0.12) { t, _ -> noise(0.4) * exp(-t * 80) + 0.8 * sine(310.0, t) * exp(-t * 42) }   // wood
         }
     }
@@ -152,6 +163,17 @@ object Sounds {
             "star" -> listOf(Play("bell", 0.45, tone(e.n - 1)))
             "starOff" -> listOf(Play("bell", 0.15, 0.5))
             "portal" -> listOf(Play("sweep", 0.35))
+            "portalOut" -> listOf(Play("bell", 0.3, 1.5), Play("whoosh", 0.35, 1.5))
+            "stoneOut" -> listOf(Play("sweep", 0.25 * near, 1.6))
+            "sling" -> listOf(Play("snap", 0.6, 1.2), Play("whoosh", 0.8, 1.35, 0.03))
+            "clack" -> listOf(Play("click", 0.9 * near, 1.5), Play("wood", 0.6 * near, 1.2, 0.03))
+            "wool" -> listOf(Play("thud", 0.5 * near, 1.5))
+            "dazed" -> listOf(Play("wood", 0.9, 0.8), Play("thud", 0.7)) + (0..4).map { Play("bell", 0.25, 1.6 + 0.25 * (it % 2), 0.15 + it * 0.16) }
+            "sun" -> strum(4, intArrayOf(0, 2, 4, 7, 9, 11), 0.07, 0.5) + listOf(Play("bell", 0.6, 0.75), Play("bell", 0.4, 1.5, 0.3))
+            "lap" -> listOf(Play("horn", 0.9, 0.9 + 0.04 * e.n), Play("rumble", 0.5 + 0.06 * e.n, 0.9, 0.5))
+            "look" -> strum(0, intArrayOf(0, 4), 0.12, 0.22)
+            "bank" -> strum(0, intArrayOf(0, 2, 4, 7, 9, 11, 14), 0.075, 0.55) + listOf(Play("bell", 0.5, 1.0, 0.55), Play("bell", 0.4, 1.5, 0.7))
+            "over" -> listOf(Play("gong", 0.7, 0.6)) + strum(4, intArrayOf(0, -1, -2, -4, -7), 0.24, 0.6)
             "harpBack" -> listOf(Play("pluck", 0.12 * near, 2.0))
             "seaOpen" -> min(1.0, 1.5 * near).let { listOf(Play("wave", it), Play("rumble", 0.8 * it, 0.6)) }
             "seaShut" -> listOf(Play("wave", 0.5 * near))

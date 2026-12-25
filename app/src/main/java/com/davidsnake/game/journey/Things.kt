@@ -50,21 +50,24 @@ class Target(override val x: Int, override val y: Int, override val ch: Channel,
     override var onAt = -1
 }
 
-/** A star: lit when David passes, it fades after [HOLD] ticks unless the
- *  whole group is lit. */
+/** A star: lit when David passes, it fades after a while unless the whole
+ *  group is lit. */
 class Star(val x: Int, val y: Int, val ch: Channel, val index: Int) : Source {
     override var on = false
     override var onAt = -1
 }
 
 /** A gate across the path: [open] slides 0..1. With [need] > 0 it has that
- *  many sockets, which fill with the notes David carries, and opens for
- *  good when they are all full; else it follows its channel, until David
- *  has walked through it: then it stays open ([latched]). */
-class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?, val need: Int, val vertical: Boolean) {
-    var open = 0.0
+ *  many sockets, one for every harp David has picked up, and opens for good
+ *  when they are all full; else it follows its channel, until David has
+ *  walked through it: then it stays open ([latched]). [not]: the other way
+ *  round, it is open but while its channel is on. [wall]: a piece of wall of
+ *  any size that falls. */
+class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?, val need: Int, val vertical: Boolean,
+           val not: Boolean = false, val wall: Boolean = false) {
+    var open = if (not) 1.0 else 0.0
     var latched = false
-    var target = false
+    var target = not
     var filled = 0
     /** ticks since the last socket filled or emptied (for the glow) */
     var filledAt = -1
@@ -110,21 +113,80 @@ class Sheep(val homeX: Int, val homeY: Int, val plateX: Int = -1, val plateY: In
     companion object { const val RESTLESS = 700 }
 }
 
-/** A harp on the path. [regrow]: comes back some seconds after it was taken. */
-class Harp(val x: Int, val y: Int, val regrow: Boolean) {
+/** A harp on the path: one note. Once taken it never comes back. */
+class Harp(val x: Int, val y: Int, val loose: Boolean = false) {
     var taken = false
     var takenAt = 0
-    var bornAt = 0
 }
 
 /** The classic board's harps: one at a time at a random free cell, until
  *  the gate with the sockets opens. */
 class HarpRoom(val x0: Int, val y0: Int, val x1: Int, val y1: Int)
 
-/** A checkpoint. A [post] is a lamp only when the player wants many of them
- *  ([Settings]); it always marks where the sea washes him ashore, and where a
- *  run of the checks can begin. */
-class Lamp(val x: Int, val y: Int, val dir: Int, val order: Int, val post: Boolean) { var lit = false; var litAt = -1 }
+/** A checkpoint: there is one in every world, near its beginning. */
+class Lamp(val x: Int, val y: Int, val dir: Int, val order: Int) { var lit = false; var litAt = -1 }
+
+/** A riddle: all that is in x0..x1, y0..y1 belongs to it. He comes in at
+ *  ([px], [py]) in direction [dir]: there the game waits when he sees it for
+ *  the first time, there the sea washes him ashore, and there he gets up
+ *  again if the player wants it so. ([ex], [ey]): where it is done. */
+class Room(val name: String, val x0: Int, val y0: Int, val x1: Int, val y1: Int, val px: Int, val py: Int, val dir: Int,
+           val ex: Int, val ey: Int, val order: Int) {
+    var seen = false
+    fun has(x: Int, y: Int) = x in x0..x1 && y in y0..y1
+}
+
+/** One place of the view: its left and top edge, and the cells ([areas], as
+ *  x0, y0, x1, y1) from which the world is seen like this. */
+class View(val left: Double, val top: Double, val areas: List<IntArray>) {
+    fun has(x: Int, y: Int) = areas.any { x in it[0]..it[2] && y in it[1]..it[3] }
+}
+
+/** A sling with a stone in it: whoever runs over it sends the stone off the
+ *  way he is going. Some time later there is a new one. */
+class Sling(val x: Int, val y: Int) {
+    var usedAt = -9999
+    /** ticks until there is a stone again */
+    var empty = 0
+}
+
+/** A stone on its way: from cell ([x], [y]) to the next one in direction
+ *  [d]; [k]: ticks into this step. */
+class Stone(var x: Int, var y: Int, val d: Int) {
+    var k = 0
+    var done = false
+}
+
+/** Jonathan. He copies David's steps, one beat later, as long as David is in
+ *  his [room]; with [mirror] left and right are swapped. */
+class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean) {
+    var x = homeX
+    var y = homeY
+    var px = homeX          // where he comes from
+    var py = homeY
+    var hop = 0             // ticks left of the step
+    var dir = homeDir
+    var noAt = -9999        // when a wall last held him
+    var room: Room? = null
+    fun way(d: Int): Int = if (mirror && dx(d) != 0) (d + 2) % 4 else d
+
+    companion object { const val HOP = 30 }
+}
+
+/** "Sun, stand still over Gibeon": stepped on, all clocks, Saul and his
+ *  spears stand still for [hold] ticks. */
+class Sun(val x: Int, val y: Int, val hold: Int) { var onAt = -9999 }
+
+/** Jericho: on for good once David has walked [need] times around the block. */
+class Laps(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel, val need: Int) : Source {
+    override var on = false
+    override var onAt = -1
+    /** how far he has come around, in turns (either way round) */
+    var turns = 0.0
+    var done = 0
+    val x: Double get() = (x0 + x1) / 2.0
+    val y: Double get() = (y0 + y1) / 2.0
+}
 
 class Portal(val x: Int, val y: Int, val color: String) { lateinit var other: Portal }
 
@@ -149,12 +211,14 @@ class SeaPath(val ch: Channel, val holdTicks: Int, val closeTicks: Int) {
  *  the water when [splash]). */
 class Lane(val sx: Int, val sy: Int, val d: Int, val len: Int, val splash: Boolean, val target: Target?, val targetAt: Int)
 
-class Saul(val lane: Lane, val born: Int, val aim: Int, val tower: Tower?) {
+class Saul(val lane: Lane, var born: Int, val aim: Int, val tower: Tower?) {
     var gone = false
     var thrown = false
+    /** when a stone hit him, or -1 */
+    var hitAt = -1
 }
 
-class Spear(val lane: Lane, val born: Int) {
+class Spear(val lane: Lane, var born: Int) {
     var done = false
 }
 
@@ -175,19 +239,11 @@ class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
     val py: Double get() = if (dx(dir) != 0) y0 + pos else y0.toDouble()
 }
 
-/** Where and how Saul attacks. The last region that holds David counts. */
-class Attack(val x0: Int, val y0: Int, val x1: Int, val y1: Int,
-             /** seconds between attacks (0: none here) */ val every: Double,
-             /** Sauls at once */ val max: Int,
-             /** thrown together */ val burst: Int,
-             /** cells ahead of David aimed at, from..to */ val lead0: Int, val lead1: Int,
-             /** share of throws along his way rather than across it */ val along: Double,
-             /** first attack no sooner than this many seconds after he enters */ val first: Double) {
-    fun has(x: Int, y: Int) = x in x0..x1 && y in y0..y1
-}
-
-/** A part of the world with a fixed camera focus (cells). */
-class Frame(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val fx: Double, val fy: Double) {
+/** Where Saul attacks: [rate] times as often as usual at this point of the
+ *  journey (0: never). The last region that holds David counts. How hard he
+ *  is depends only on how far David has come ([JourneyGame.far]). [along]:
+ *  the share of throws along his way rather than across it, or -1. */
+class Attack(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val rate: Double, val along: Double) {
     fun has(x: Int, y: Int) = x in x0..x1 && y in y0..y1
 }
 

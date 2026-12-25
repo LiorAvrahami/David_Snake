@@ -16,10 +16,11 @@ class Replay(files: List<String>, text: List<String>, nth: Int = 0) {
         val starts = text.indices.filter { "\"k\":\"run\"" in text[it] }
         val log = text.subList(starts[nth], starts.getOrElse(nth + 1) { text.size })
         val run = log.first()
-        val view = Regex("\"view\":\\[([0-9.]+),([0-9.]+)\\]").find(run)!!.groupValues
-        game = JourneyGame(JourneyMap.load(files), num(run, "seed"), view[1].toDouble(), view[2].toDouble())
+        game = JourneyGame(JourneyMap.load(files), num(run, "seed"), JourneySession.VIEW_W, JourneySession.VIEW_H)
         game.set(settings(run))
-        game.begin(num(run, "at"), if ("\"notes\":" in run) num(run, "notes") else -1)     // the checks' runs may start with other tails
+        fun opt(key: String, def: Int) = if ("\"$key\":" in run) num(run, key) else def
+        game.begin(num(run, "at"), opt("notes", -1), opt("score", 0),
+            (Regex("\"taken\":\"([0-9.]*)\"").find(run)?.groupValues?.get(1) ?: "").split('.').mapNotNull { it.toIntOrNull() })
         strange = "\"zones\":" in run && "\"zones\":\"${JourneyMap.sum(files)}\"" !in run
         var last = 0
         for (l in log) {
@@ -32,18 +33,13 @@ class Replay(files: List<String>, text: List<String>, nth: Int = 0) {
 
     private fun num(line: String, key: String): Int = Regex("\"$key\":(-?[0-9]+)").find(line)!!.groupValues[1].toInt()
 
-    private fun settings(line: String) = Settings.of(Regex("\"set\":\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: OLD)
+    private fun settings(line: String) = Settings.of(Regex("\"set\":\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: "")
 
     fun tick() {
-        while (next < inputs.size && inputs[next].at <= game.now) {
+        while (next < inputs.size && inputs[next].at <= game.ticks) {
             val i = inputs[next++]
             if (i.how != null) game.set(i.how) else game.turn(i.dir)
         }
         game.tick()
-    }
-
-    private companion object {
-        /** How the journey was before there were settings. */
-        const val OLD = "camera=3 wall=3 lamps=1"
     }
 }

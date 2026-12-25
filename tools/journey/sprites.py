@@ -415,6 +415,144 @@ def helmet():
     return p.im
 
 
+# --------------------------------------------- Jonathan, the sling, the sun, Jericho
+
+def jonathan():
+    """David's friend, the king's son: dark hair, a circlet, his bow (1 Samuel 18:4). From above, facing up."""
+    p = Pic()
+    skin, blue, bow = (222, 184, 135), (70, 110, 200), (150, 92, 44)
+    # the bow before him, and its string
+    p.d.arc([5, 5, 42, 35], 195, 345, fill=BLACK, width=5)
+    p.d.arc([6, 6, 41, 34], 197, 343, fill=bow, width=3)
+    p.line([(7, 17), (40, 17)], (250, 250, 240))
+    # arms: sleeves and hands
+    q = Pic()
+    for sg in (-1, 1):
+        x = 23.5 + 11 * sg
+        q.d.polygon([(23.5 + 7 * sg, 33), (x + 3 * sg, 29), (x + 2 * sg, 20), (x - 3 * sg, 20), (x - 3 * sg, 27), (23.5 + 5 * sg, 28)], fill=blue)
+        q.d.ellipse([x - 4, 13, x + 3, 21], fill=skin)
+    p.paste(q.outline(), 0, 0)
+    # his head
+    p.oval(14, 20, 33, 42, (92, 56, 32))
+    for x, y0, y1 in ((18, 28, 33), (21, 33, 38), (24, 25, 30), (27, 32, 37), (30, 27, 32)):
+        p.line([(x, y0), (x, y1)], (128, 82, 48))
+    q = Pic()
+    q.d.ellipse([15, 22, 32, 38], outline=(255, 216, 0), width=3)
+    p.paste(q, 0, 0)
+    p.d.ellipse([17, 24, 30, 36], outline=(150, 110, 0))
+    p.poly([(23, 19), (26, 23), (23, 27), (20, 23)], (80, 170, 240))
+    return p.im
+
+
+def sling(on):
+    """A sling on a round slab, with a stone in its pouch. The four marks tell that it can go any way."""
+    p = Pic(52, 52)
+    p.disc(25, 27, 23, (150, 132, 104)).disc(25, 25, 23, (226, 212, 180)).disc(25, 25, 18, (206, 188, 150))
+    for d in range(4):
+        a = math.pi / 2 * d
+        ux, uy = math.sin(a), -math.cos(a)
+        t = lambda f, w: (25 + ux * f - uy * w, 25 + uy * f + ux * w)
+        p.poly([t(21.5, 0), t(17, 4), t(17, -4)], (170, 108, 54) if on else (180, 164, 134), None)
+    cord = (122, 74, 36)
+    for w, c in ((4, BLACK), (2, cord)):
+        p.d.arc([9, 14, 27, 44], 60, 262, fill=c, width=w)
+        p.d.arc([23, 10, 41, 40], 240, 80, fill=c, width=w)
+    q = Pic(52, 52)
+    q.d.ellipse([15, 18, 35, 32], fill=(164, 98, 48))
+    q.outline()
+    p.paste(q, 0, 0)
+    p.d.arc([17, 19, 33, 30], 20, 160, fill=(120, 68, 30))
+    if on:
+        p.oval(18, 17, 32, 29, (150, 154, 164))
+        p.oval(20, 19, 26, 23, (214, 218, 226), None)
+    return p.im
+
+
+def stone():
+    p = Pic(18, 18)
+    p.oval(2, 3, 15, 14, (150, 154, 164))
+    p.oval(4, 5, 9, 8, (222, 226, 232), None)
+    return p.im
+
+
+def sun(on):
+    """Joshua's sun in the floor."""
+    p = Pic(64, 64)
+    p.disc(31, 33, 25, (40, 44, 80)).disc(31, 31, 25, (92, 104, 170) if not on else (255, 206, 60)).disc(31, 31, 21, (44, 52, 112) if not on else (255, 236, 140))
+    c = (255, 206, 40) if on else (216, 170, 60)
+    p.poly(star_points(31, 31, 20, 12, 12), c)
+    p.disc(31, 31, 11, (255, 226, 80) if on else (240, 196, 80))
+    if on:                                       # wide awake
+        for x in (27, 35):
+            p.disc(x, 29, 2, BLACK)
+        p.d.arc([26, 29, 36, 38], 15, 165, fill=BLACK)
+    else:
+        for x in (27, 35):
+            p.d.arc([x - 2, 27, x + 3, 32], 10, 170, fill=BLACK)
+        p.line([(29, 36), (33, 36)], BLACK)
+    return p.im
+
+
+def post(c, on):
+    """What a gate slides into; its gem tells the gate's colour also while it stands open."""
+    p = Pic(34, 34)
+    p.box(3, 5, 29, 31, (84, 86, 98)).box(3, 2, 29, 28, (150, 154, 168))
+    p.line([(4, 3), (28, 3)], (206, 210, 222)).line([(4, 3), (4, 27)], (206, 210, 222))
+    p.disc(16, 15, 9, (70, 72, 84))
+    p.poly([(16, 7), (24, 15), (16, 23), (8, 15)], shade(c, 1.35) if on else shade(c, 0.72))
+    p.line([(12, 14), (16, 10)], (255, 255, 255, 255) if on else shade(c, 1.1))
+    return p.im
+
+
+def gem_not(c, on):
+    """The gem of a gate that its colour shuts: a ring with a bar, as on a road sign."""
+    p = Pic(30, 30)
+    if on:
+        p.disc(14, 14, 14, (*shade(c, 1.4), 110), None)
+    k = shade(c, 1.3) if on else shade(c, 0.72)
+    p.disc(14, 14, 10, k)
+    p.box(7, 11, 21, 16, (255, 255, 255) if on else (190, 190, 190))
+    return p.im
+
+
+def jericho(crack):
+    """One cell of the walls of Jericho, from above; [crack] 0..3."""
+    p = Pic()
+    c = (214, 176, 118)
+    p.d.rectangle([0, 0, 47, 47], fill=c)
+    for r, y in enumerate((0, 16, 32)):
+        for x in range(-12 if r % 2 else 0, 48, 24):
+            k = 1 + 0.09 * math.sin(7.1 * x + 3.3 * y)
+            p.d.rectangle([x + 1, y + 1, x + 22, y + 14], fill=shade(c, k))
+            p.line([(x + 1, y + 1), (x + 22, y + 1)], shade(c, 1.35))
+            p.line([(x, y + 15), (x + 23, y + 15)], shade(c, 0.55)).line([(x + 23, y), (x + 23, y + 15)], shade(c, 0.55))
+    cracks = [[(8, 0), (14, 9), (11, 18), (20, 27)], [(47, 12), (36, 17), (33, 28), (24, 31), (21, 47)], [(0, 33), (10, 30), (17, 38), (29, 36), (40, 44)]]
+    for line in cracks[:crack]:
+        p.line(line, BLACK, 2 if crack > 1 else 1)
+    return p.im
+
+
+def horn(on):
+    """A ram's horn: one for each time around the walls."""
+    p = Pic(30, 26)
+    c = (255, 214, 70) if on else (120, 104, 84)
+    q = Pic(30, 26)
+    q.d.polygon([(2, 7), (9, 9), (17, 8), (22, 2), (28, 4), (28, 14), (20, 17), (9, 14), (3, 11)], fill=c)
+    p.paste(q.outline(), 0, 0)
+    p.oval(23, 2, 29, 14, shade(c, 0.6))
+    if on:
+        p.line([(9, 11), (18, 11)], (255, 250, 200))
+    return p.im
+
+
+def golden(im):
+    """A note that has become score."""
+    a = np.array(im)
+    m = (a[..., 3] > 0) & (a[..., 0] < 90) & (a[..., 1] > 90) & (a[..., 2] > 90)
+    a[m, :3] = (255, 206, 20)
+    return Image.fromarray(a)
+
+
 def originals():
     names = dict(david="davide", saul_steady="attacker_steady", saul_throw="attacker_throw",
                  harp0="harp1", harp1="harp2", harp2="harp3", note0="note1", note1="note2", note2="note3",
@@ -430,6 +568,8 @@ def everything():
             s[f"plate_{n}_{on}"] = plate(c, on)
             s[f"gem_{n}_{on}"] = gem(c, on)
             s[f"gong_{n}_{on}"] = gong(c, on)
+            s[f"post_{n}_{on}"] = post(c, on)
+            s[f"gemnot_{n}_{on}"] = gem_not(c, on)
         s[f"gate_{n}"] = gate(c)
         s[f"portal_{n}"] = portal(c)
     s["door"] = door()
@@ -446,6 +586,14 @@ def everything():
     s["spark"], s["crown"] = spark(), crown()
     s["note_small"] = tiny_note((32, 128, 128)).im
     s["note_count"] = lit(s["note1"])
+    s["note_gold"] = golden(s["note1"])
+    s["score_count"] = lit(s["note_gold"])
+    s["jonathan"] = jonathan()
+    s["sling_0"], s["sling_1"], s["stone"] = sling(0), sling(1), stone()
+    s["sun_0"], s["sun_1"] = sun(0), sun(1)
+    s["horn_0"], s["horn_1"] = horn(0), horn(1)
+    for i in range(4):
+        s[f"jericho{i}"] = jericho(i)
     # Saul's costumes: what is drawn under him and over him ("plain" has neither)
     s["under_rug"] = rug()
     s["over_bush"] = bush()

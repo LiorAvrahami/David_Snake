@@ -17,12 +17,27 @@ import kotlin.math.hypot
  * Swipes are read as in the classic game (README, "Reading the finger every
  * frame"); the game itself keeps a turn that comes a little early.
  */
-class JourneySession(files: List<String>, private val seed: Int, aspect: Double, private val at: Int, how: Settings,
+class JourneySession(files: List<String>, private val seed: Int, private val from: Start, how: Settings,
                      version: String, wall: String, private val lab: (String) -> Unit) {
 
+    /** Where a run begins: at the start (-1), a lamp or a room ([JourneyGame.begin]), with
+     *  so many notes (-1: the usual), a score, and without the harps already taken. */
+    class Start(val at: Int = -1, val notes: Int = -1, val score: Int = 0, val taken: List<Int> = emptyList()) {
+        companion object {
+            /** Reads what [JourneySession.kept] wrote; [lampNamed] finds the lamp. */
+            fun of(text: String, lampNamed: (String) -> Int): Start {
+                val w = text.split(' ')
+                val n = w.drop(1).associate { it.substringBefore('=') to it.substringAfter('=', "") }
+                return Start(lampNamed(w[0]), n["n"]?.toIntOrNull() ?: 5, n["s"]?.toIntOrNull() ?: 0,
+                    (n["t"] ?: "").split('.').mapNotNull { it.toIntOrNull() })
+            }
+        }
+    }
+
     companion object {
-        /** The classic's screen height (726 of 48 pixels). */
-        const val VIEW_H = 15.125
+        /** What is seen of the world, on every screen: a phone's shape. */
+        const val VIEW_W = 33.0
+        const val VIEW_H = 15.0
         /** This far is a swipe, not a tap. */
         private const val SET_OFF_DP = 20f
         // a double tap marks the moment, as in the classic's test mode
@@ -33,7 +48,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         private const val DOUBLE_DP = 15f
     }
 
-    val game = JourneyGame(JourneyMap.load(files), seed, VIEW_H * aspect, VIEW_H)
+    val game = JourneyGame(JourneyMap.load(files), seed, VIEW_W, VIEW_H)
     val scene = Scene(game)
     private val recognizer: Recognizer = LearnedRecognizer(reading = Reading())
     private val info = object : GameInfo {
@@ -54,15 +69,25 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     private var over = false
 
     init {
-        lab("""{"k":"run","v":1,"app":"$version","wall":"$wall","seed":$seed,"view":[${game.viewW},${game.viewH}],"at":$at,"zones":"${JourneyMap.sum(files)}","set":"$how"}""")
+        lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":${from.at},"notes":${from.notes},"score":${from.score},"taken":"${from.taken.joinToString(".")}","zones":"${JourneyMap.sum(files)}","set":"$how"}""")
         game.set(how)
-        game.begin(at)
+        game.begin(from.at, from.notes, from.score, from.taken)
+    }
+
+    /** Where a later run can go on: at the last lamp, with what he has now; "" while there is none, or when all is over. */
+    fun kept(): String {
+        val l = game.lamp ?: return ""
+        if (game.state == JourneyGame.State.OVER || game.state == JourneyGame.State.WON || from.at < 0 && game.lamps.firstOrNull() === l && game.harpRoom != null) return ""
+        val notes = if (game.state == JourneyGame.State.FALLEN) game.riseNotes else game.notes
+        val score = if (game.state == JourneyGame.State.FALLEN && !game.washed) game.score - game.riseNotes else game.score
+        if (notes + score == 0 && game.state == JourneyGame.State.FALLEN) return ""
+        return "${game.nameOf(l)} n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")}"
     }
 
     /** The player wants another view, or other rules. */
     fun set(how: Settings) {
         if (how.toString() == game.how.toString()) return
-        lab("""{"k":"set","n":${game.now},"set":"$how"}""")
+        lab("""{"k":"set","n":${game.ticks},"set":"$how"}""")
         game.set(how)
     }
 
@@ -79,7 +104,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         val swiped = recognizer.tick(info)
         if (game.state != JourneyGame.State.FALLEN) for (c in swiped) turn(c.dir, "swipe")
         // a first swipe the way he faces already is no turn, but it sets him off
-        if (game.state == JourneyGame.State.WAIT && far > SET_OFF_DP) turn(game.dir, "swipe")
+        if ((game.state == JourneyGame.State.WAIT || game.looking) && far > SET_OFF_DP) turn(game.dir, "swipe")
         recognizer.ticked(info)
         rest += dt
         while (rest >= JourneyGame.TICK_MS) {
@@ -89,22 +114,24 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
         for (e in game.events) {
             scene.happened(e)
             hear(e)
-            // up again he waits for the next swipe, not for the end of the last one
-            if (e.kind == "up") { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
+            // up again, or in a new room, he waits for the next swipe, not for the end of the last one
+            if (e.kind == "up" || e.kind == "look") { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
             when (e.kind) {
-                "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed" ->
-                    lab("""{"k":"${e.kind}","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes}}""")
+                "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed", "hurt", "bank", "over", "sling", "gong", "cutRope", "sun", "lap" ->
+                    lab("""{"k":"${e.kind}","n":${game.ticks},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"score":${game.score}}""")
+                "look" -> lab("""{"k":"look","n":${game.ticks},"room":"${e.tag}"}""")
             }
         }
         game.events.clear()
         scene.step(dt / 1000)
         if (game.state == JourneyGame.State.WON) end("won")
+        if (game.state == JourneyGame.State.OVER) end("over")
     }
 
     /** A turn from a key, or from a recognized swipe. */
     fun turn(d: Int, by: String) {
         told = true
-        lab("""{"k":"turn","n":${game.now},"d":$d,"by":"$by"}""")
+        lab("""{"k":"turn","n":${game.ticks},"d":$d,"by":"$by"}""")
         game.turn(d)
     }
 
@@ -112,7 +139,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     fun end(why: String) {
         if (over) return
         over = true
-        lab("""{"k":"end","why":"$why","n":${game.now},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"harps":${game.harpsTaken},"hits":${game.hits},"bumps":${game.bumps},"falls":${game.falls},"ms":${game.playTicks * JourneyGame.TICK_MS}}""")
+        lab("""{"k":"end","why":"$why","n":${game.ticks},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"score":${game.score},"harps":${game.harpsTaken},"hits":${game.hits},"bumps":${game.bumps},"falls":${game.falls},"ms":${game.playTicks * JourneyGame.TICK_MS}}""")
     }
 
     // ------------------------------------------------------------ the finger
@@ -147,7 +174,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
     fun down(t: Long, x: Float, y: Float) {
         inStroke = true
         told = false
-        t0 = t; n0 = game.now; x0 = x; y0 = y; far = 0f; lastT = t; ptT = t
+        t0 = t; n0 = game.ticks; x0 = x; y0 = y; far = 0f; lastT = t; ptT = t
         pts.setLength(0)
         point(t, x, y)
         recognizer.down(t, x, y)
@@ -173,7 +200,7 @@ class JourneySession(files: List<String>, private val seed: Int, aspect: Double,
             point(t, x, y)
             for (c in recognizer.up(t, x, y, info)) turn(c.dir, "swipe")
         }
-        lab("""{"k":"stroke","t":$t0,"n":$n0,"n1":${game.now},"pts":"$pts"}""")
+        lab("""{"k":"stroke","t":$t0,"n":$n0,"n1":${game.ticks},"pts":"$pts"}""")
         if (cancelled || t - t0 > TAP_MS || far > TAP_DP) { tapUp = -9999; return }
         if (t0 - tapUp in DOUBLE_MIN_MS..DOUBLE_MS && abs(x0 - tapX) + abs(y0 - tapY) <= DOUBLE_DP) {
             marks++

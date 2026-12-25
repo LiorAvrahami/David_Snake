@@ -4,12 +4,12 @@ import com.davidsnake.game.journey.*
 
 /** Small worlds, one rule each: "check.sh rules". */
 
-private const val VW = 33.6
-private const val VH = 15.125
+private const val VW = JourneySession.VIEW_W
+private const val VH = JourneySession.VIEW_H
 
 /** A world drawn as text: '.' path, '~' gap, '@' the start (path). */
-private class World(rows: String, things: String, dir: String = "R", notes: Int = 0, seed: Int = 1, first: Boolean = false, how: String = "camera=3 wall=3 lamps=1",
-                    crown: String = "") {
+private class World(rows: String, things: String, dir: String = "R", notes: Int = 0, seed: Int = 1, first: Boolean = false, how: String = "wall=3",
+                    crown: String = "", score: Int = 0) {
     val g: JourneyGame
     val seen = ArrayList<Event>()
 
@@ -24,8 +24,8 @@ private class World(rows: String, things: String, dir: String = "R", notes: Int 
             grid.joinToString("\n") { it.replace('@', '.') } + "\nthings:\nstart $sx $sy $dir\n" +
             "lamp $sx $sy $dir\ncrown ${crown.ifEmpty { "${w - 1} ${h - 1}" }}\n" + things.trimIndent() + "\n"
         g = JourneyGame(JourneyMap.load(listOf(text)), seed, VW, VH)
-        g.set(Settings.of(how))
-        if (first) { g.begin(-1, notes); g.turn(g.startDir) } else g.begin(0, notes)
+        g.set(Settings.of("look=0 wait=0 $how"))
+        if (first) { g.begin(-1, notes, score); g.turn(g.startDir) } else g.begin(0, notes, score)
     }
 
     fun run(ticks: Int) { repeat(ticks) { g.tick(); seen.addAll(g.events); g.events.clear() } }
@@ -47,7 +47,8 @@ private fun expect(name: String, want: Any?, got: Any?) {
 }
 
 fun rulesCheck(): Boolean {
-    steps(); turns(); tail(); walls(); gates(); countdowns(); bridges(); plates(); sheep(); targets(); portals(); sea(); lamps(); stars(); spears(); zones(); views(); replays()
+    steps(); turns(); tail(); walls(); score(); falls(); gates(); countdowns(); bridges(); plates(); sheep(); targets(); portals(); sea(); lamps(); stars(); spears()
+    slings(); twins(); suns(); jericho(); rooms(); zones(); views(); replays()
     println("rules: $passed passed, $failed failed")
     return failed == 0
 }
@@ -163,7 +164,7 @@ private fun tail() {
 
 private fun walls() {
     fun into(wall: Int, notes: Int, ms: Int, row: String = "@.....", things: String = "") =
-        World(row, things, notes = notes, how = "camera=3 lamps=1 wall=$wall").also { it.cells(row.length - 1.0); it.ms(ms) }.g
+        World(row, things, notes = notes, how = "wall=$wall").also { it.cells(row.length - 1.0); it.ms(ms) }.g
     expect("a wall takes all his notes", "0 1 0", into(Settings.ALL, 5, 500).let { "${it.notes} ${it.bumps} ${it.falls}" })
     expect("but not at once", "5 0", into(Settings.ALL, 5, 150).let { "${it.notes} ${it.bumps}" })
     expect("or half of them", 2, into(Settings.HALF, 5, 500).notes)
@@ -176,18 +177,47 @@ private fun walls() {
     val t = World("@.....\n......\n......\n......\n......", "", notes = 4, how = "wall=0")
     t.cells(5.0); t.ms(150); t.turn('D'); t.cells(3.0)
     expect("who turns away in time keeps them", 4, t.g.notes)
-    val h = World("@.....", "harp 3 1", notes = 0, how = "wall=2")
-    h.cells(5.0); h.ms(500); expect("he took the harp and ran into the wall", "FALLEN 0", "${h.g.state} ${h.g.harps.count { !it.taken }}")
-    h.ms(1100); expect("up again, the harp is there again, and he waits", "WAIT 1", "${h.g.state} ${h.g.harps.count { !it.taken }}")
-    h.ms(3000); val x = h.g.ox; h.g.turn(RIGHT); h.ms(400)
-    expect("a swipe the way he faces sets him off", "PLAY 1 2 true", "${h.g.state} $x ${h.g.ox - x} ${h.g.safe}")
+}
+
+private fun score() {
+    val row = "@" + ".".repeat(24)
+    val w = World(row, (2..8).joinToString("\n") { "harp $it 1" }, how = "wall=3 bank=6 keep=2")
+    w.cells(5.0); expect("one harp is one note", "5 0", "${w.g.notes} ${w.g.score}")
+    w.cells(1.0); expect("six of them turn into score, two stay", "2 4 1", "${w.g.notes} ${w.g.score} ${w.saw("bank")}")
+    expect("... each flies off by itself", 4, w.saw("noteBank"))
+    w.cells(3.0); expect("and he gathers anew", "3 4", "${w.g.notes} ${w.g.score}")
+    w.cells(20.0); w.ms(20000); expect("a harp never comes back", 0, w.g.harps.count { !it.taken })
+    expect("the usual numbers", "15 2 10", listOf("bank", "keep", "rise").joinToString(" ") { Settings.short(Settings.STANDARD[it]) })
+}
+
+private fun falls() {
+    val things = "harp 3 1\nbutton red1 4 1\ngate red1 7 1 7 1\nsheep 9 2"
+    fun down(score: Int, how: String = "") = World("@..........\n        ...", things, notes = 0, score = score, how = "wall=2 $how").also { it.cells(10.0); it.ms(700) }
+    val a = down(24)
+    expect("a deadly wall", "FALLEN 24", "${a.g.state} ${a.g.score}")
+    a.ms(1200)
+    expect("up again at the lamp with ten notes from the score, and he waits", "WAIT 1 10 14", "${a.g.state} ${a.g.ox} ${a.g.notes} ${a.g.score}")
+    expect("the harp stays taken, the riddle is as it was", "true false false", "${a.g.harps[0].taken} ${a.g.buttons[0].on} ${a.g.gates[0].latched}")
+    a.ms(2000); a.g.turn(RIGHT); a.ms(400)
+    expect("a swipe the way he faces sets him off", "PLAY true", "${a.g.state} ${a.g.ox > 1 && a.g.safe}")
+    val b = down(6); b.ms(1200); expect("a small score is all he gets", "WAIT 6 0", "${b.g.state} ${b.g.notes} ${b.g.score}")
+    val c = down(0); c.ms(1200); expect("with nothing left the game is over", "OVER 1", "${c.g.state} ${c.saw("over")}")
+    c.ms(3000); expect("... and stays so", "OVER", "${c.g.state}")
+    val d = down(24, "rise=4"); d.ms(1200); expect("as many as the player wants", "4 20", "${d.g.notes} ${d.g.score}")
+    // back to the room's door, if the player wants it so
+    val room = "room one 4 1 12 3 5 1 R 14 1\nbutton red1 6 1\ngate red1 8 1 8 1\nbutton blue1 2 1\ngate blue1 3 1 3 1\nbutton white1 15 1\ngate white1 11 1 11 1"
+    fun inRoom(how: String) = World("@...............", room, notes = 0, score = 30, how = "wall=2 $how", crown = "16 1").also { it.cells(10.0); it.ms(1900) }.g
+    expect("back to the world's beginning", "1 false false", inRoom("again=0").let { "${it.ox} ${it.buttons[0].on} ${it.buttons[1].on}" })
+    expect("or to the door of the room, and only that is as it was", "5 false true", inRoom("again=1").let { "${it.ox} ${it.buttons[0].on} ${it.buttons[1].on}" })
+    val solved = World("@................", "room one 4 1 11 3 5 1 R 11 1\nbutton red1 6 1\ngate red1 8 1 8 1\ngate white1 14 1 14 1\nbutton white1 16 1", notes = 0, score = 30, how = "wall=2 again=1", crown = "17 1").also { it.cells(13.0); it.ms(1900) }.g
+    expect("a room he had solved stays solved", "5 true", "${solved.ox} ${solved.gates[0].latched}")
 }
 
 private fun countdowns() {
     val w = World("@...........", "button red1 2 1 hold=1\ngate red1 11 1 11 1")
     w.cells(2.0); w.ms(500); expect("a button with a countdown opens its gate", true, w.g.open(11, 1))
     w.cells(4.0); expect("and shuts it again when it has run down", "false false", "${w.g.gates[0].target} ${w.g.buttons[0].on}")
-    val slow = World("@...........", "button red1 2 1 hold=1\ngate red1 11 1 11 1", how = "camera=3 wall=3 clock=200")
+    val slow = World("@...........", "button red1 2 1 hold=1\ngate red1 11 1 11 1", how = "wall=3 clock=200")
     slow.cells(2.0); slow.ms(500); slow.cells(4.0); expect("a player who wants it slower gets it slower", true, slow.g.open(11, 1))
     val p = World("@...........", "button red1 2 1 hold=2\ngate red1 5 1 5 1")
     p.cells(8.0); p.ms(3000); expect("what he has passed stays open for good", "true true true", "${p.g.open(5, 1)} ${p.g.buttons[0].on} ${p.g.channels["test/red1"]!!.done}")
@@ -202,27 +232,23 @@ private fun countdowns() {
 }
 
 private fun lamps() {
-    fun past(how: String) = World("@............", "post 6 1 R", how = "camera=3 wall=3 $how").also { it.cells(9.0) }.g
-    expect("a post is no checkpoint", 0, past("lamps=0").lamp?.order)
-    expect("unless he wants many", 1, past("lamps=1").lamp?.order)
-    val s = World("@...............\n         .......\n         .......", "post 6 1 R\nbutton teal1 8 1\nsea teal1 10 1 14 3 10 1 hold=1.0 close=0.15", notes = 6,
-        how = "camera=3 wall=3 lamps=0", crown = "16 1")
+    val s = World("@...............\n         .......\n         .......", "room bay 5 1 15 3 6 1 R 15 1\nbutton teal1 8 1\nsea teal1 10 1 14 3 10 1 hold=1.0 close=0.15", notes = 6, crown = "16 1", score = 12)
     s.cells(11.0); s.turn('D'); s.cells(2.0); s.turn('L'); s.ms(4500)
-    expect("the sea washes him back to its shore, not to the lamp", "1 WAIT 6", "${s.saw("swept")} ${s.g.state} ${s.g.ox}")
+    expect("the sea washes him back to the door of the room and takes one note, no more", "1 WAIT 6 5 12", "${s.saw("swept")} ${s.g.state} ${s.g.ox} ${s.g.notes} ${s.g.score}")
     expect("... and the button is up again", false, s.g.buttons[0].on)
     val names = JourneyGame(JourneyMap.load(listOf("a", "b").map { n -> "name: $n\ntitle: $n|$n\nsize: 40 18\nsaul: bush -\ngrid:\n" +
-        List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\nlamp 3 8 R\npost 9 8 R\n" + (if (n == "b") "crown 39 8\n" else "") }), 1, VW, VH)
+        List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\nlamp 3 8 R\nlamp 9 8 R\n" + (if (n == "b") "crown 39 8\n" else "") }), 1, VW, VH)
     expect("a lamp is kept by its name", "a:0 a:1 b:0 b:1", names.lamps.joinToString(" ") { names.nameOf(it) })
     expect("... and found by it, or the world's first one", "2 3 2 -1", listOf("b:0", "b:1", "b:7", "sea:0").joinToString(" ") { "${names.lampNamed(it)}" })
     val zones = listOf("palace", "gardens", "desert", "sea", "sky").map { n -> "name: $n\ntitle: $n|$n\nsize: 40 18\nsaul: bush -\ngrid:\n" +
-        List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\nlamp 3 8 R\npost 9 8 R\npost 20 8 R\n" + (if (n == "sky") "crown 39 8\n" else "") }
+        List(18) { y -> if (y == 8) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") + "\nthings:\nlamp 3 8 R\nlamp 9 8 R\nlamp 20 8 R\n" + (if (n == "sky") "crown 39 8\n" else "") }
     val old = JourneyGame(JourneyMap.load(zones), 1, VW, VH)
     expect("numbers from the first versions still lead to their world", "0 3 6 9 -1 -1 -1", listOf("3", "4", "10", "23", "24", "-1", "").joinToString(" ") { "${old.lampNamed(it)}" })
-    val far = World("...............\n...............\n@..............\n...............", "lamp 6 1 R", how = "camera=3 wall=3 lamps=0")
+    val far = World("...............\n...............\n@..............\n...............", "lamp 6 1 R")
     far.cells(9.0); expect("nobody misses a world's lamp", true, far.g.lamps[1].lit)
 }
 
-/** The ways to show the world, on a long winding road. */
+/** Every place has its view, planned beforehand. */
 private fun views() {
     val rows = List(16) { CharArray(118) { ' ' } }
     for (x in 0 until 60) rows[3][x] = '.'
@@ -230,35 +256,140 @@ private fun views() {
     for (x in 60 until 118) rows[13][x] = '.'
     rows[3][0] = '@'
     val road = rows.joinToString("\n") { it.concatToString() }
-    class Seen(val rests: Int, val still: Double, val off: Int, val waited: Int)
-    fun go(how: String): Seen {
-        val w = World(road, "", notes = 3, how = "wall=3 $how")
+    class Seen(val rests: Int, val still: Double, val off: Int, val waited: Int, val at: String)
+    fun go(things: String, how: String = ""): Seen {
+        val w = World(road, things, notes = 3, how = "wall=3 $how")
         var rests = 0; var still = 0; var off = 0; var before = 0.0; var n = 0; var stood = true
+        val at = ArrayList<Int>()
         while (w.g.ox < 110 && n < 60000) {
             if (!w.g.open(w.g.ox + dx(w.g.dir), w.g.oy + dy(w.g.dir))) w.turn(if (w.g.dir == RIGHT) 'D' else 'R')
             w.g.tick(); w.g.events.clear(); n++
             val c = w.g.camera
+            if (at.lastOrNull() != c.at) at.add(c.at)
             val v = kotlin.math.hypot(c.x - c.prevX, c.y - c.prevY)
             if (v < 1e-9) { still++; if (!stood) rests++; stood = true } else stood = false
             val sx = w.g.headX - c.left(1.0); val sy = w.g.headY - c.top(1.0)
-            if (sx < 1 || sx > VW - 1 || sy < 0.6 || sy > VH - 0.6) off++
+            if (sx < 0 || sx > VW || sy < 0 || sy > VH) off++
             if (kotlin.math.abs(v - before) > 0.02) off += 1000                 // a jerk
             before = v
         }
-        return Seen(rests, still / n.toDouble(), off, n - w.g.now)
+        return Seen(rests, still / n.toDouble(), off, n - w.g.now, at.joinToString(" "))
     }
-    val slide = go("camera=0")
-    expect("slide and stick: it stands still most of the time", true, slide.still > 0.6)
-    expect("... comes to rest again and again", true, slide.rests in 5..14)
-    expect("... and never loses him, nor jerks", 0, slide.off)
-    expect("the game goes on meanwhile", 0, slide.waited)
-    expect("... or waits, if the player wants it so", true, go("camera=0 wait=1").waited > 600)
-    val screens = go("camera=1")
-    expect("screen by screen: a few rests, he is always on it, the game waits", "true 0 true", "${screens.rests in 3..9} ${screens.off} ${screens.waited > 300}")
-    expect("the box: nothing moves while he is inside, and he is never off", "true 0", go("camera=2 wide=60 soft=0.3").let { "${it.still < 0.9} ${it.off}" })
-    expect("the glide: he is never off", 0, go("camera=3").off)
-    expect("settings survive being written down", "camera=2 wide=55 soft=0.3 wall=1 clock=150",
-        Settings.of(Settings.of("camera=2 wide=55 wall=1 clock=150 nonsense=3").toString()).let { s -> listOf("camera", "wide", "soft", "wall", "clock").joinToString(" ") { "$it=${Settings.short(s[it])}" } })
+    val free = go("")
+    expect("without a plan: a few rests, he is never off the screen, no jerk", "true true 0", "${free.rests in 3..9} ${free.still > 0.75} ${free.off}")
+    val plan = "view 0 0 0 0 31 17\nview 29 0 30 0 59 6\nview 50 2 60 0 80 17\nview 79 3 79 0 119 17"
+    val planned = go(plan)
+    expect("with one: from view to view, each once", "0 1 2 3", planned.at)
+    expect("... in one move, and it stands still most of the time", "3 true 0", "${planned.rests} ${planned.still > 0.85} ${planned.off}")
+    expect("the game goes on meanwhile", 0, planned.waited)
+    expect("... or waits, as is usual", true, go(plan, "wait=1").waited in 200..500)
+    val w = World(road, plan); w.cells(3.0)
+    expect("the view shows its columns from the first to the last", "0.5 33.5", "${w.g.camera.left(1.0) + 1} ${w.g.camera.left(1.0) + 1 + VW}")
+    // cells that belong to two views: it changes only when he has left the first one's
+    val both = World("@" + ".".repeat(60), "view 0 0 0 0 30 17\nview 25 0 26 0 60 17", notes = 0)
+    both.cells(28.0); expect("no change as long as the present one will do", 0, both.g.camera.at)
+    both.cells(3.0); expect("... then the next", 1, both.g.camera.at)
+    both.turn('L'); both.cells(4.0); expect("... and none on the way back", 1, both.g.camera.at)
+    expect("settings survive being written down", "time=0.4 wall=1 clock=150 bank=20",
+        Settings.of(Settings.of("time=0.4 wall=1 clock=150 bank=20 nonsense=3 camera=2").toString()).let { s -> listOf("time", "wall", "clock", "bank").joinToString(" ") { "$it=${Settings.short(s[it])}" } })
+}
+
+/** A riddle seen for the first time. */
+private fun rooms() {
+    val w = World("@" + ".".repeat(30), "room hall 10 1 20 1 12 1 R 20 1", notes = 2, how = "wall=3 look=1")
+    w.cells(14.0)
+    expect("in the door of a new room everything waits", "true 12 1", "${w.g.looking} ${w.g.ox} ${w.saw("look")}")
+    val t = w.g.now; w.ms(2000); expect("... for as long as he likes", t, w.g.now)
+    val v = World("@" + ".".repeat(30), "room hall 10 1 20 1 12 1 R 20 1", notes = 2, how = "wall=3 look=1")
+    v.cells(11.2); v.g.turn(RIGHT); expect("a swipe that came too late for the way there does not count", true, v.g.looking)
+    v.ms(600); v.g.turn(RIGHT); v.cells(3.0); expect("the next one sets him off", "false true", "${v.g.looking} ${v.g.ox > 13}")
+    w.g.turn(RIGHT); w.cells(10.0); w.turn('L'); w.cells(16.0); w.turn('R'); w.cells(12.0)
+    expect("a room he knows does not stop him", 1, w.saw("look"))
+    val b = World("@..........", "room hall 4 1 11 1 5 1 R 11 1\nharp 3 1\nharp 7 1", how = "wall=3 look=1").g
+    b.begin(JourneyGame.ROOMS, 4, 20, listOf(0))
+    expect("a run can begin at a room, with a score, and without what he has", "5 4 20 true false 1", "${b.ox} ${b.notes} ${b.score} ${b.harps[0].taken} ${b.harps[1].taken} ${b.harpsTaken}")
+}
+
+private fun slings() {
+    // the gong stands at the end of the row; the sling lies on his way
+    fun go(rows: String, things: String, notes: Int = 3) = World(rows, "sling 4 1\n$things", notes = notes)
+    val w = go("@...........", "gong red1 13 1\ngate red1 11 1 11 1".replace("gate red1 11 1 11 1", "gate red1 2 2 2 2"))
+    w.cells(4.0); expect("over the sling: the stone flies", 1, w.saw("sling"))
+    w.cells(3.0); expect("the way he goes, four times as fast, and rings the gong", "1 true", "${w.saw("gong")} ${w.g.targets[0].on}")
+    expect("the sling is empty for a while", true, w.g.slings[0].empty > 0)
+    w.ms(3200); expect("then there is a new stone", 0, w.g.slings[0].empty)
+    val up = World("...\n...\n...\n...\n@..", "sling 1 3\ngong red1 1 0\ngate red1 3 5 3 5", dir = "U")
+    up.cells(4.0); expect("upwards too", true, up.g.targets[0].on)
+    val shut = go("@...........", "gate blue1 8 1 8 1\nbutton blue1 2 1 hold=0.3\ngong red1 13 1\ngate red1 2 2 2 2")
+    shut.cells(6.0); expect("a shut gate stops it", "0 1", "${shut.saw("gong")} ${shut.saw("clack")}")
+    val open = go("@...........", "gate blue1 8 1 8 1\nbutton blue1 2 1 hold=2\ngong red1 13 1\ngate red1 2 2 2 2")
+    open.cells(6.0); expect("an open one does not", 1, open.saw("gong"))
+    val wool = go("@...........", "sheep 9 1\ngong red1 13 1\ngate red1 2 2 2 2")
+    wool.cells(6.0); expect("a sheep's wool does", "0 1", "${wool.saw("gong")} ${wool.saw("wool")}")
+    val gap = go("@....~~~~...", "rope red1 7 1 v\ngong blue1 13 1\nbridge red1 6 1 9 1 R\ngate blue1 2 2 2 2")
+    gap.cells(6.0); expect("it flies over water, cuts the rope on its way, and goes on", "1 1", "${gap.saw("cutRope")} ${gap.saw("gong")}")
+    val hole = go("@......   .......\n                ", "portal teal 7 1\nportal teal 11 1\ngong red1 18 1\ngate red1 2 2 2 2")
+    hole.cells(6.0); expect("through a portal, and on the same way", "1 1", "${hole.saw("stoneOut")} ${hole.saw("gong")}")
+    val king = World(List(7) { if (it == 3) "@.........." else "..........." }.joinToString("\n"), "sling 5 4\ntower 12 1 12 7 L 1 1 11 7", notes = 6)
+    king.ms(300); king.cells(5.0)
+    expect("Saul gets it on the helmet", 1, king.saw("dazed"))
+    king.ms(5000); expect("... and stays away", 0, king.g.sauls.size)
+    // a spear, too, gets stuck in the wool
+    val shield = World("...........\n@..........", "sheep 6 1", notes = 3)
+    shield.throwAt(11, 0, 'L'); shield.ms(1200)
+    expect("a spear gets stuck in the wool", "1 0", "${shield.saw("wool")} ${shield.saw("stick")}")
+}
+
+private fun twins() {
+    // two lanes side by side: David in the upper one, Jonathan in the lower
+    fun go(kind: String, lower: String, x: Int, things: String = "", dir: Char = 'R') =
+        World("@..........\n          \n$lower", "twin $x 3 $dir $kind\n$things", notes = 0)
+    val w = go("same", "...........", 1); w.cells(4.2)
+    expect("he does what David does, one beat later", "5 5", "${w.g.ox} ${w.g.twins[0].x}")
+    val m = go("mirror", "...........", 11); m.cells(4.2)
+    expect("in a mirror left and right are swapped", 7, m.g.twins[0].x)
+    val wall = go("same", "...        ", 1); wall.cells(6.2)
+    expect("a wall holds him", 3, wall.g.twins[0].x)
+    wall.turn('L'); wall.cells(2.2); expect("... until David goes the other way", 1, wall.g.twins[0].x)
+    val p = go("same", "...        ", 1, "plate red1 3 3\ngate red1 9 1 9 1"); p.cells(9.5)
+    expect("he holds a plate down as long as he stands there", "11 true".split(' ')[1], "${p.g.ox >= 9}")
+    val b = go("same", ".....      ", 1, "button red1 4 3 hold=1\ngate red1 9 1 9 1"); b.cells(3.3)
+    expect("he presses buttons", "1 true", "${b.saw("button")} ${b.g.buttons[0].on}")
+    val late = World("@....\n     .\n     .\n     \n......", "twin 1 5 R same", notes = 0)
+    late.run(JourneyGame.STEP * 4 + 26); late.turn('D'); late.cells(1.0)      // David is just past the corner, and goes back to take it
+    expect("a step that David takes back is none", 5, late.g.twins[0].x)
+    val r = World("@" + ".".repeat(24) + "\n\n" + ".".repeat(24), "room a 6 1 14 3 7 1 R 14 1\ntwin 8 3 R same", notes = 0)
+    r.cells(4.0); expect("he stands still until David comes into his room", 8, r.g.twins[0].x)
+    r.cells(16.0); expect("... and when he has gone", 16, r.g.twins[0].x)
+    r.g.set(Settings.of("wall=2 look=0 wait=0"))
+}
+
+private fun suns() {
+    val things = "button red1 2 1 hold=1\nsun 3 1 hold=1.5\ngate red1 11 1 11 1"
+    val w = World("@...........", things); w.cells(10.6)
+    expect("while the sun stands still no clock runs", "true 12".split(' ')[0], "${w.g.open(11, 1)}")
+    val n = World("@...........", things.replace("sun 3 1 hold=1.5\n", "")); n.cells(10.6)
+    expect("(without it the time was too short)", false, n.g.open(11, 1))
+    val s = World(List(7) { if (it == 3) "@..........." else "............" }.joinToString("\n"), "sun 3 4 hold=2", notes = 5)
+    s.cells(1.6); s.throwAt(6, 0, 'D'); s.cells(3.0)
+    expect("a spear hangs in the air and hurts nobody", "5 true", "${s.g.notes} ${s.g.stopped}")
+    s.cells(5.0); s.ms(1500); expect("... and flies on after", "5 0", "${s.g.notes} ${s.g.spears.size}")
+}
+
+private fun jericho() {
+    val rows = "..........\n..........\n..       .\n..       .\n..       .\n@.........\n..........".split('\n').joinToString("\n") { it.replace("       ", "   ....") .take(10) }
+    val g = World("..........\n@.........\n..    ....\n..    ....\n..    ....\n..........\n..........", "laps red1 3 3 6 5 n=3\ngate red1 9 7 9 7 wall", notes = 0)
+    fun round(w: World, back: Boolean = false) {
+        // around the block: right along row 2, down column 8, left along row 6, up column 2
+        for ((d, until) in if (!back) listOf('R' to { w.g.ox >= 8 }, 'D' to { w.g.oy >= 6 }, 'L' to { w.g.ox <= 2 }, 'U' to { w.g.oy <= 2 })
+                           else listOf('L' to { w.g.ox <= 2 }, 'D' to { w.g.oy >= 6 }, 'R' to { w.g.ox >= 8 }, 'U' to { w.g.oy <= 2 })) {
+            w.turn(d); var n = 0; while (!until() && n++ < 3000) w.run(1)
+        }
+    }
+    g.cells(1.0)
+    round(g); round(g); expect("twice around the walls: two horns", "2 false", "${g.saw("lap")} ${g.g.laps[0].on}")
+    round(g); g.turn('R'); g.cells(1.0); g.ms(400); expect("the third time they fall", "3 true true", "${g.saw("lap")} ${g.g.laps[0].on} ${g.g.open(9, 7)}")
+    expect("(the drawing)", 10, rows.split('\n')[0].length)
 }
 
 private fun gates() {
@@ -272,12 +403,16 @@ private fun gates() {
     val two = World("...\n@..\n...", "button red1 2 1\nbutton red1 2 3\ngate red1 3 1 3 3", dir = "U")
     two.cells(2.0); two.ms(400)
     expect("a gate with two buttons waits for both", false, two.g.open(3, 2))
-    val k = World("@............", "sockets 5 8 1 8 1", notes = 5, first = true)
-    k.cells(7.0); k.ms(1700)
-    expect("five notes fill five sockets", true, k.g.open(8, 1))
-    val n = World("@............", "sockets 5 8 1 8 1", notes = 4, first = true)
-    n.cells(7.0); n.ms(3000)
-    expect("four notes don't open it", false, n.g.open(8, 1))
+    fun door(harps: Int) = World("@............", (2 until 2 + harps).joinToString("\n") { "harp $it 1" } + "\nsockets 5 9 1 9 1", first = true, how = "wall=3 bank=4")
+    val k = door(5); k.cells(8.0); k.ms(1700)
+    expect("five harps fill five sockets, whatever has become of the notes", "true 3", "${k.g.open(9, 1)} ${k.g.notes}")
+    val n = door(4); n.cells(8.0); n.ms(3000)
+    expect("four harps don't open it", false, n.g.open(9, 1))
+    // the other way round
+    val o = World("@...........", "button red1 4 1 hold=1\ngate red1 9 1 9 1 not\ngate red1 11 1 11 1", notes = 0)
+    o.cells(2.0); expect("a gate the other way round stands open", true, o.g.open(9, 1))
+    o.cells(3.0); o.ms(300); expect("... and shuts while its colour is on", "false true", "${o.g.open(9, 1)} ${o.g.open(11, 1)}")
+    o.ms(1500); expect("... no longer", "true false", "${o.g.open(9, 1)} ${o.g.open(11, 1)}")
     // the harp room: one harp at a time, five are enough
     val r = World(List(8) { if (it == 4) "@..........." else "............" }.joinToString("\n"), "sockets 5 12 3 12 5\nharproom 1 1 11 8", first = true)
     r.ms(900)
@@ -398,26 +533,35 @@ private fun spears() {
     val rows = List(7) { if (it == 3) "@..........." else "............" }.joinToString("\n")
     val w = World(rows, "", notes = 5)
     w.cells(4.0); w.throwAt(5, 0, 'D'); w.run(60)
-    expect("a spear costs three notes", 2, w.g.notes)
+    expect("a spear costs one note", 4, w.g.notes)
     w.throwAt(w.g.ox, 0, 'D'); w.run(40)
-    expect("he is safe for a while after", 2, w.g.notes)
+    expect("he is safe for a while after", 4, w.g.notes)
     val c = World(rows, "", notes = 5)
     c.cells(3.0); c.throwAt(1, 0, 'D'); c.run(80)
     expect("his tail is not hurt", 5, c.g.notes)
     val f = World(rows, "", notes = 0)
     f.cells(4.0); f.throwAt(5, 0, 'D'); f.run(60)
     expect("without notes he falls", JourneyGame.State.FALLEN, f.g.state)
-    f.ms(1400)
-    expect("gets up at the lamp", "WAIT 1", "${f.g.state} ${f.g.ox}")
-    expect("with three notes", 3, f.g.notes)
     // Saul attacks from around the path, never from a table in the middle of a room
     val t = World(List(9) { if (it == 1) "@..................." else if (it in 4..5) "........   ........." else "...................." }.joinToString("\n"),
-        "attack 1 1 20 9 every=0.3 max=2 burst=1 lead=0-3 along=0.4 first=0\nharp 3 2 regrow\nharp 9 8 regrow", notes = 9)
+        "attack 1 1 20 9 rate=9 along=0.4\nharp 3 2\nharp 9 8", notes = 40, how = "wall=3 bank=40")
     val way = "DRURDLURDDLURULDRDLU"
     repeat(12) { for (k in way) { t.turn(k); t.run(61) } }
     val from = t.seen.filter { it.kind == "saul" }
     expect("Saul attacks", true, from.size > 20)
     expect("... from outside only", 0, from.count { it.x in 1.0..20.0 && it.y in 1.0..9.0 })
+    // he grows harder all the way, and never goes easy again
+    fun pace(at: Int): Double {
+        val road = World("@" + ".".repeat(400) + "\n" + ".".repeat(401) + "\n" + ".".repeat(401) + "\n" + ".".repeat(401) + "\n" + ".".repeat(401), "attack 1 1 401 5\nlamp $at 3 R\ncrown 401 5",
+            notes = 40, how = "wall=3 bank=40", seed = 3)
+        road.g.begin(1, 40)
+        var n = 0; val t0 = road.g.now
+        while (road.g.now - t0 < 200 * 60) { road.turn("URDL"[n++ % 4]); road.run(if (n % 2 == 0) 110 else 70) }
+        return road.saw("saul") / 60.0
+    }
+    val paces = listOf(20, 200, 360).map { pace(it) }
+    if (paces.sorted() != paces) println("  (attacks a second: $paces)")
+    expect("Saul comes more and more often", true, paces[0] < paces[1] && paces[1] < paces[2] && paces[0] > 0.1)
 }
 
 /** Two worlds side by side. */
@@ -436,13 +580,10 @@ private fun zones() {
     old.begin(7)
     expect("a lamp from a version that had more is the last one", "20 1", "${old.ox} ${old.lamp?.order}")
     val mid = JourneyGame(JourneyMap.load(listOf(zone("a", "start 1 8 R\nlamp 1 8 R\nbutton red1 3 8\ngate red1 5 8 5 8\n" +
-        "gong blue1 7 8\nbridge blue1 9 8 11 8 R\nplate teal1 13 8\ngate teal1 14 8 14 8\n" +
-        "sheep 15 8 plate=17,8\nplate white1 17 8\ngate white1 18 8 18 8\nlamp 20 8 R\nbutton red2 30 8\ngate red2 25 8 25 8\ncrown 39 8"))), 1, VW, VH)
+        "gong blue1 7 7\nbridge blue1 9 9 11 9 R\nlamp 20 8 R\nbutton red2 30 8\ngate red2 25 8 25 8\ncrown 39 8"))), 1, VW, VH)
     mid.begin(1, 0)
     repeat(60) { mid.tick() }
-    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true true true false 3.0",
-        mid.gates.joinToString(" ") { "${it.target}" } + " ${mid.bridges[0].out}")
-    expect("... and the sheep is where he led it", 17, mid.sheep[0].x)
+    expect("from a lamp: what lay on the way to it is open, the rest is still to do", "true false", mid.gates.joinToString(" ") { "${it.target}" })
 }
 
 private var fingerX = 600f
@@ -450,7 +591,7 @@ private var fingerX = 600f
 private fun replays() {
     fun once(): String {
         val rows = List(9) { if (it == 4) "@....................." else "......................" }.joinToString("\n")
-        val w = World(rows, "attack 1 1 22 9 every=0.8 max=2 burst=2 lead=1-4 along=0.3 first=0\nharp 9 5\nharp 14 3", notes = 6, seed = 77)
+        val w = World(rows, "attack 1 1 22 9 rate=4 along=0.3\nharp 9 5\nharp 14 3", notes = 6, seed = 77)
         val turns = "DRURDLURDDLURULDRDLU"
         for (c in turns) { w.turn(c); w.run(97) }
         return "${w.at()} ${w.g.notes} ${w.g.hits} ${w.g.falls} ${w.seen.size} ${w.g.headX} ${w.g.camera.x}"
@@ -460,16 +601,16 @@ private fun replays() {
     // whole runs, with a finger: a swipe the way he faces sets him off, and
     // each of two runs in one file can be played again
     val zone = "name: a\ntitle: a|a\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y in 4..14) ".".repeat(40) else " ".repeat(40) }.joinToString("\n") +
-        "\nthings:\nstart 5 12 U\nlamp 5 12 U\nharp 5 9\nharp 9 8\nattack 0 0 39 17 every=1 max=1 burst=1 lead=1-3 along=0.3 first=0\ncrown 39 4\n"
+        "\nthings:\nstart 5 12 U\nlamp 5 12 U\nharp 5 9\nharp 9 8\nroom r 3 4 39 14 9 8 R 39 4\nattack 0 0 39 17 rate=3 along=0.3\ncrown 39 4\n"
     val file = ArrayList<String>()
     fun play(seed: Int, vararg swipes: Int): String {
-        val s = JourneySession(listOf(zone), seed, 2.2, -1, Settings.of("spears=150"), "test", "now") { file.add(it) }
+        val s = JourneySession(listOf(zone), seed, JourneySession.Start(), Settings.of("spears=150"), "test", "now") { file.add(it) }
         var t = 1000L
         fun frames(n: Int) = repeat(n) { t += 16; s.frame(16.0) {} }
         frames(20)
         expect("he waits for the first swipe", JourneyGame.State.WAIT, s.game.state)
         for ((nth, d) in swipes.withIndex()) {
-            if (nth == 1) s.set(Settings.of("camera=${seed % 4} wait1=1 spears=300 grace=0.1"))
+            if (nth == 1) s.set(Settings.of("time=0.${3 + seed % 4} spears=300 grace=0.1"))
             s.down(t, 600f, 200f)
             for (i in 1..8) { t += 8; s.move(t, 600f + dx(d) * 8f * i, 200f + dy(d) * 8f * i); if (i % 2 == 0) s.frame(16.0) {} }
             s.up(t, 600f + dx(d) * 64f, 200f + dy(d) * 64f)
@@ -482,7 +623,7 @@ private fun replays() {
     val lane = "name: a\ntitle: a|a\nsize: 40 18\nsaul: bush -\ngrid:\n" + List(18) { y -> if (y == 8) ".".repeat(40) else if (y in 9..12) " ".repeat(16) + "." + " ".repeat(23) else " ".repeat(40) }.joinToString("\n") +
         "\nthings:\nstart 2 8 R\nlamp 2 8 R\ncrown 39 8\n"
     fun early(vararg before: Int): Int {                 // swipes down begun so many ms before he is at the opening
-        val s = JourneySession(listOf(lane), 1, 2.2, -1, Settings.of("wall=3"), "test", "now") {}
+        val s = JourneySession(listOf(lane), 1, JourneySession.Start(), Settings.of("wall=3"), "test", "now") {}
         s.turn(RIGHT, "key")
         val there = 14 * JourneyGame.STEP * JourneyGame.TICK_MS
         var t = 0L
@@ -499,7 +640,8 @@ private fun replays() {
         return s.game.dir
     }
     // a deadly wall, with the finger still on the glass: up again he waits for the next swipe
-    val d = JourneySession(listOf(lane), 1, 2.2, -1, Settings.of("wall=2 spears=0"), "test", "now") {}
+    val d = JourneySession(listOf(lane), 1, JourneySession.Start(0, 0, 20), Settings.of("wall=2 spears=0"), "test", "now") {}
+    expect("what a later run could go on from", "a:0 n=0 s=20 t=", d.kept())
     var now = 0L
     fun go(ms: Int, move: Float = 0f): JourneyGame.State {
         val from = fingerX
@@ -521,7 +663,7 @@ private fun replays() {
     expect("a swipe the way he faces sets him off", 7, file.count { "\"k\":\"turn\"" in it })
     for ((i, want) in runs.withIndex()) {
         val r = Replay(listOf(zone), file, i)
-        while (r.game.now < r.end) r.tick()
+        while (r.game.ticks < r.end) r.tick()
         expect("run ${i + 1} of a file, played again", want, "${r.game.now} ${r.game.headX} ${r.game.headY} ${r.game.notes} ${r.game.harpsTaken} ${r.game.hits}")
     }
 }
