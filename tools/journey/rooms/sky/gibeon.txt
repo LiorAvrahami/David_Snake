@@ -1,0 +1,54 @@
+room: gibeon
+title: Sun, stand still
+from: Joshua 10:12
+he: שמש בגבעון דום
+he-from: יהושע י' 12
+spears: 0.2
+grid:
+###############OOO###############
+###############OOO###############
+###############...###############
+###############ggg###############
+##............................h##
+##.............................##
+##.......###############.......##
+##.A.....###############.....B.##
+##.......###############.......##
+##.............................##
+##.............................##
+###############SSS###############
+###############...###############
+###############III###############
+###############III###############
+legend:
+I in U
+O out U
+A button red1 hold=4.5
+B button red2 hold=4.5
+S sun hold=5
+g gate red1+red2
+
+about:
+**Idea.** He comes in over the sun, he can't miss it: everything stops, the stars, Saul, the hailstones in the air, for 5 s. Then the task: two candles, far left
+and far right, 4.5 s each, and the door in the middle above wants both. First try: one, then the other: 28 cells between them,
+the first is long out. Second try: quickly, while the sun of the way in still shines: he gets to the first candle and a little further, and time goes on. Why it fails: the
+standstill is used up on the way to the first clock, when there is nothing yet to be stopped. Aha: the sun belongs in between. Light one,
+go back to the sun, and the whole way to the second one and almost to the door costs no time.
+
+**Solution.** Up, left to the candle (7,3) (3.4 s); back down and right along row 10 to (10,16), a little dip onto the sun (11,16) (6.5 s, the first candle has burnt for 3 s at the
+most); right to (10,29), up to the second candle (7,29) (9.5 s), up and left along the top, through the door (3,15..17) at 12.6 s. The other way round
+(right candle first) works just the same.
+
+**Why nothing else works.** Without the sun: no solution. Sun only before the candles: no solution (complete search). And not by a hair: the right way needs 3.1 s of
+the 4.5 s (1.47 times), the best imaginable run with "sun first" would need 6.3 s.
+
+**Harp.** (4,30): the corner after the second candle, one step aside while the clocks run again.
+
+**Scene.** Joshua 10:12 and 13: "Sun, stand still over Gibeon". A round sun with a stop button for a nose lies in the doorway. Signposts: left GIBEON, right VALLEY OF AIJALON, where the moon stands
+with folded arms ("and you, moon"). Big hailstones (10:11) hang in the air with surprised faces when time stands still, and fall on when it goes on. In
+the middle block Joshua's soldiers play cards; one has been about to put down his card for 3000 years.
+
+**Difficulty 5.** Before it: two countdowns for one gate. It is the first meeting with the sun.
+
+**Worry.** The most conventional of the eight; it is here because the airlock needs a room before it in which one learns that the sun is worth nothing at the wrong
+moment. No spears except one that hangs in the air at the first standstill, for show.

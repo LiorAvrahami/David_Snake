@@ -1,0 +1,62 @@
+room: goliath
+title: Goliath of Gath
+from: 1 Samuel 17:7
+he: גלית מגת
+he-from: שמואל א י"ז 7
+spears: 0
+grid:
+#################################
+#################################
+##...........h~~~~~~~~~~.~#######
+##..s.........~~~~~~~~~~.~#######
+##......##....~~~~~~~~~~.~#######
+##..s.........~~~~~~~~~~.~#######
+##............~~~~~~~~~~.~#######
+II..s.........bbbbbbbbbbBcWWWWWOO
+II............bbbbbbbbbb.cWWWWWOO
+##..s.........~~~~~~~~~~.~#######
+##......##....~~~~~~~~~~.~#######
+##..s.........~~~~~~~~~~.~#######
+##............~~~~~~~~~~.~#######
+#################################
+#################################
+legend:
+I in R
+O out R
+s sling
+b bridge white L
+c bridge white L
+W wall white
+B twin same L skin=bearer shield=1
+tower 26,2,26,12 L area=2,2,13,12 skin=goliath felled=white
+
+about:
+**Idea.** The valley of Elah. On the far bank stands Goliath, and before him a man who carries his shield, as big as a
+door. That man does everything David does: up when he goes up, down when he goes down; so the shield is always exactly
+between them. David runs in over the first sling: clang. Any other row: clang. He may hurry as he likes. The aha: a stone
+takes its time, and the man with the shield copies him also AFTER the shot. So: shoot, and leap aside at once, two
+steps up or down. The man leaps aside, too, and there stands Goliath, with nothing before his forehead.
+
+**Solution.** In at (2,7), right over the sling (4,7), at (5,7) or (6,7) up or down, and at least two steps on. The stone
+needs 0.8 s to the shield; the shield covers one cell to either side. Goliath falls forward over the valley: his body is
+the bridge (rows 7 and 8), and the way out lies open behind the place where he stood. The bearer runs for his life.
+
+**Why nothing else works.** The bearer's lane is just as long as David's hall, so he can't be left behind at an end. Who
+runs straight on after the shot has him in the line when the stone comes. The solver's stroller, who only tries things,
+gets out by chance in one of ten walks of two minutes. All five slings (five smooth stones, 1 Samuel 17:40) work the same.
+
+**Goliath throws** at David's row all the time, over the bearer's head: his spear is "like a weaver's beam". That is what
+makes one leap aside, sooner or later, and so finds it out who does not think of it.
+
+**Harp.** (13,2), at the edge of the valley, right under his spears.
+
+**Scene.** 1 Samuel 17. A stony valley between two hills; the armies watch from the slopes, the Philistines on the right
+with sandwiches, the Israelites on the left behind their shields, only the eyes to be seen. Goliath is three cells tall
+(sprites goliath_0: he stands and looks to the left; goliath_1: he throws), all in bronze, "whose height was six cubits and
+a span", with a measuring tape along the wall behind him. His bearer (sprite bearer, 1 x 3 cells: the shield is a front door
+with a letter box and a doorbell, and he peeps past it) stands on a lane in front. When Goliath lies over the valley (decor
+with on=white: goliath_down, about 10 x 2 cells, over the bridge) he sees stars, a bird sits down on his nose, the shield
+lies on the ground and its doorbell rings once more. The five slings lie on five flat stones of the brook.
+
+**Difficulty** 5, with a heart that beats. **Must have met:** Jonathan (who copies David), the sling, the king on his wall.
+The straw giant in the gardens was the rehearsal: he fell over the brook in the same way.

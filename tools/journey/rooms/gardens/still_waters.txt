@@ -1,0 +1,48 @@
+room: still_waters
+title: Beside the still waters
+from: Psalm 23:2
+he: על מי מנוחות
+he-from: תהילים כ"ג 2
+spears: 0.4
+grid:
+###############OOO###############
+###############ggg###############
+####..........................###
+####..........................###
+##.............................##
+##......~~~~~~~bbb~~~~~~~...B..##
+###.....~~~~~~~bbb...~~~~......##
+###.....~~~~~~~bbb..h~~~~......##
+##......~~~~~~~bbb...~~~~......##
+##......~~~~~~~bbb~~~~~~~......##
+II.............................##
+II..............A..............##
+II.............................##
+#################################
+#################################
+legend:
+I in R
+O out U
+A button red hold=3.4
+B button blue
+g gate red
+b bridge blue D
+
+about:
+**Idea.** He comes along the south bank, straight over the red button: the gate in the north wall opens, and its clock runs. He races round the pond and comes 1.4 s too late, whichever way he takes. On the north bank he finds the blue button: a bridge grows across the pond, and it leads from one bank he knows to the other bank he knows. What for? The aha: a bridge is not only for getting somewhere new, it is a SHORT CUT for the clock.
+
+**Solution.**
+1. Red (16,11): gate open for 3.4 s. Round the pond, east or west: 27 cells = 4.8 s. Too late.
+2. Blue (28,5), for good: the bridge grows down from the north bank, 5 cells in 0.5 s.
+3. Down over the bridge (16,5)-(16,9), on to red (16,11), a small loop on the south bank, up again over the bridge: 10 to 13 cells = 1.8 to 2.3 s (the clock has 1.5 times that), out at the top.
+From blue to the exit about 6 s; the whole room 11 to 20 s.
+
+**Why nothing else works.** Without the bridge the gate cannot be reached (solver: no way); the fastest line round is 4.8 s against 3.4 s, so nobody feels "almost".
+
+**Harp.** One, on the islet that touches the bridge at its right side (20,7): seen from the first second, reached only by turning off the bridge in the middle and turning round on 3 x 3 cells. It shows that a bridge has sides.
+
+**Scene.** A duck pond with water lilies in a clipped garden. On the bench by the bridge lies David's unfinished psalm: "He leadeth me beside the still waters. (To do: a bridge.)" On the islet a duck sits on the harp like on an egg.
+
+**Must have met before.** buttons, a gate with a clock (palace). Meets the bridge here for the first time. Spears: a few, from the top wall.
+
+**Worry.** Very easy: who happens to find blue first never loses the race, and then the bridge is just a nice bridge. That is all right for the first room of the world.

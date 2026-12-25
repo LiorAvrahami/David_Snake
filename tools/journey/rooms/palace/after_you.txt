@@ -1,0 +1,44 @@
+room: after_you
+title: After you
+from: 1 Samuel 20:4
+he: אחריך
+he-from: שמואל א כ' 4
+spears: 0
+grid:
+############OOO##################
+############OOO##################
+############ggg##################
+############...###P...###########
+############...##################
+############...##################
+############...##################
+##.............................##
+##...........................h.##
+II.................######......##
+II.................######......##
+II.............................##
+##.............................##
+#################################
+#################################
+legend:
+I in R
+O out U
+P plate red + twin same L
+g gate red
+
+about:
+**First try, and why it fails.** The gate stands wide open, Jonathan on the plate beside it, waving. One step to the right, and Jonathan takes one step to the right too, off the plate: shut (0.4 s). Turn round: he comes back, it opens. To the right again: shut. It looks like a door that is afraid of him.
+
+**The aha.** He goes where I go, and only left and right count for him, his alcove is one cell high. Jonathan is on the plate when I have just been going *left*. So it is not the place that matters but where I come from: overshoot, turn, come back from the right.
+
+**Solution in steps.** (1,9) right to about (19,8), turn, left along row 7: after three steps Jonathan stands at (18,3) against the wall, on the plate, the gate opens (4.3 s, David at (15,7)). Left to column 14, 13 or 12, up the shaft (up and down do nothing to Jonathan): gate at 5.8 s.
+
+**Why nothing else works** (searched): Jonathan's alcove is four cells long, so he needs three steps to the left, more than the shaft is wide (two steps): it cannot be done by wriggling in the shaft, he has to come from the right part of the hall. From the way in, every way to the shaft goes right.
+
+**Harps.** One, at the far right end (29,8). It leads the greedy to the place from which the door can be reached.
+
+**Scene.** The armoury. A row of suits of armour, the biggest, Saul's, with a sign "David: too big" and little footprints leading into it and out again (1 Samuel 17:38-39). Jonathan stands guard in the alcove with one foot on a spring in the floor that holds the gate; over him his motto: "Whatever you say, I will do for you" (1 Samuel 20:4). That is exactly the trouble.
+
+**Difficulty** 3. **Must have met:** Jonathan once (`not_a_mirror`), a plate once (`doormats`).
+
+**What still worries me.** It needs peace from Saul, for the eyes are on Jonathan. A lucky walker who circles the bench the right way gets through without a thought, but the first step (open, then shut in his face) is seen by everybody. Two things on one cell: Jonathan starts *on* the plate P (18,3), which the format cannot draw; `start=P` is my way of writing it.

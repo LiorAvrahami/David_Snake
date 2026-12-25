@@ -1,0 +1,46 @@
+room: not_a_mirror
+title: Spot the difference
+from: 1 Samuel 18:4
+he: מצאו את ההבדלים
+he-from: שמואל א י"ח 4
+spears: 0
+grid:
+##########OOO####################
+##########ggg####################
+##............#####...........B##
+##............#####............##
+##...####.....#####.....####...##
+##...####.....#####.....####...##
+II............#####............##
+II............#####A..........J##
+II............#####............##
+##............#####............##
+##............#####............##
+##............#####............##
+##h...........#####............##
+#################################
+#################################
+legend:
+I in R
+O out U
+J twin mirror L
+A button red1
+B button red2
+g gate red1+red2
+
+about:
+**First try, and why it fails.** He looks for a button and there is none: bed, table, carpet, nothing. The gate's wire runs across the floor and in under the frame of the mirror. He walks up to the mirror, his reflection comes towards him, and steps on a button that is not there on this side; a gem lights up.
+
+**The aha.** First: that is not a mirror. Second, now on purpose: I have to go to a place where there is *nothing* in my room, because there is something in his.
+
+**Solution in steps.** (1,7) right 12 to the mirror (13,7): Jonathan on (19,7) at 2.2 s, first gem. Up 5 to the top wall, left 11 into the corner (2,2): Jonathan, at the same time, into his corner (30,2), second gem at 5.2 s, the gate opens for good. Right 8, up: out at 7.2 s.
+
+**Why nothing else works** (searched): with either button dead there is no way out. Nothing here runs down, nothing can be done wrong; if he bumps Jonathan against a wall and they are out of step, he sees it and corrects it (in a corner they are together again).
+
+**Harps.** One, in David's lower left corner (2,12). In the "mirror" there is one too, and Jonathan picks it up when David picks up his, and tries to play it, badly.
+
+**Scene.** Jonathan's chamber. "And Jonathan took off his robe and gave it to David, and his armour, even his sword, his bow and his belt" (1 Samuel 18:4): that is why the two look alike; on this side a chest stands open with a label "for D., yours, J." The mirror is only its golden frame, three cells of wall between the two rooms. The two rooms are painted as a "find the differences" picture: the portrait of Saul looks the other way, the clock shows another time, the vase is broken (Jonathan holds the pieces behind his back), and two buttons. He is one beat late and has a slightly different hat: whoever looks closely knows it before he moves.
+
+**Difficulty** 2. **Must have met:** a button and a gate with two gems. This is made for the very first meeting with Jonathan.
+
+**What still worries me.** (1) Jonathan must start in the row in which David comes in, and only begin to copy when David is in the room, or they are one cell out of step from the start. (2) The effect needs the painting: both halves drawn as true mirror images, or the joke is gone. (3) The first gem comes to everybody by itself (I want that), the second one to some.

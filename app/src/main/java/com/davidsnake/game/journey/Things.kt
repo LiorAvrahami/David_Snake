@@ -4,50 +4,74 @@ package com.davidsnake.game.journey
 class Event(val kind: String, val x: Double, val y: Double, val tag: String = "", val n: Int = 0)
 
 /** A named signal of one zone. It is on while all its [sources] are. Its
- *  colour is its name without the digits ("red2" is red). [done]: he has
- *  passed all that it opens, and its buttons need not run down any more. */
+ *  colour is its name without the digits ("red2" is red). "red1+red2" is on
+ *  while both of them are. [done]: he has passed all that its buttons open,
+ *  and they need not run down any more. */
 class Channel(val name: String) {
-    val color: String = name.trimEnd { it.isDigit() }
+    val color: String = name.substringBefore('+').trimEnd { it.isDigit() }
     val sources = ArrayList<Source>()
-    var done = false
-    val on: Boolean get() = sources.isNotEmpty() && sources.all { it.on }
+    /** What it takes, each shown as a gem: one of the sources of every group has to be on. (The usual: every source is a
+     *  group of its own. "any" in the zone file: all of one colour are.) */
+    var groups: List<Gem> = emptyList()
+    val done: Boolean get() = sources.any { it is Timed } && sources.all { it !is Timed || it.done }
+    val on: Boolean get() = if (groups.isEmpty()) sources.isNotEmpty() && sources.all { it.on } else groups.all { it.on }
     val lit: Int get() = sources.count { it.on }
 }
+
+/** One of the things that a gate needs: any of [of] does it. */
+class Gem(val color: String, val of: List<Source>) { val on: Boolean get() = of.any { it.on } }
 
 /** Something that drives a channel. [onAt]: when it last went on, or -1. */
 interface Source { val on: Boolean; val onAt: Int }
 
-/** Something that goes off again after [hold] ticks (0: never), if David has
- *  not passed what it opens by then. */
-interface Timed : Source {
-    override var on: Boolean
-    override var onAt: Int
+/** A thing on the ground that takes a cell, or some side by side: from ([x], [y]) to ([x1], [y1]). */
+interface Placed {
     val x: Int
     val y: Int
+    val x1: Int
+    val y1: Int
+    fun has(cx: Int, cy: Int): Boolean = cx in x..x1 && cy in y..y1
+    val midX: Double get() = (x + x1) / 2.0
+    val midY: Double get() = (y + y1) / 2.0
+}
+
+/** Something that goes off again after [hold] ticks (0: never), if David has
+ *  not passed what it opens by then. */
+interface Timed : Source, Placed {
+    override var on: Boolean
+    override var onAt: Int
     val ch: Channel
     val hold: Int
+    /** He has passed all that it helps to open. */
+    var done: Boolean
     /** Its countdown is running. */
-    val runs: Boolean get() = on && hold > 0 && !ch.done
+    val runs: Boolean get() = on && hold > 0 && !done
 }
 
 /** A floor button: stepped on, it goes down, and comes up again when its time is over. */
-class Button(override val x: Int, override val y: Int, override val ch: Channel, override val hold: Int) : Timed {
+class Button(override val x: Int, override val y: Int, override val ch: Channel, override val hold: Int,
+             override val x1: Int = x, override val y1: Int = y) : Timed {
     override var on = false
     override var onAt = -1
+    override var done = false
 }
 
 /** A pressure plate: down only while something lies on it (David, a note
  *  of his tail, a sheep). */
-class Plate(val x: Int, val y: Int, val ch: Channel) : Source {
+class Plate(override val x: Int, override val y: Int, val ch: Channel, override val x1: Int = x, override val y1: Int = y) : Source, Placed {
     override var on = false
     override var onAt = -1
 }
 
-/** What a spear can hit: a gong, or a rope (cut for good), which hangs
- *  across, or up and down ([upright]). */
-class Target(override val x: Int, override val y: Int, override val ch: Channel, val rope: Boolean, val upright: Boolean, override val hold: Int) : Timed {
+/** What a spear or a stone can hit: a gong, or a rope (cut for good), which
+ *  hangs across, or up and down ([upright]). */
+class Target(override val x: Int, override val y: Int, override val ch: Channel, val rope: Boolean, val upright: Boolean, override val hold: Int,
+             override val x1: Int = x, override val y1: Int = y) : Timed {
+    /** A hit does something: it is silent, or its time begins anew. */
+    val rings: Boolean get() = !on || hold > 0 && !done
     override var on = false
     override var onAt = -1
+    override var done = false
 }
 
 /** A star: lit when David passes, it fades after a while unless the whole
@@ -62,9 +86,10 @@ class Star(val x: Int, val y: Int, val ch: Channel, val index: Int) : Source {
  *  when they are all full; else it follows its channel, until David has
  *  walked through it: then it stays open ([latched]). [not]: the other way
  *  round, it is open but while its channel is on. [wall]: a piece of wall of
- *  any size that falls. */
+ *  any size that falls. [bare]: it is not drawn, for the scenery shows
+ *  something else there. */
 class Gate(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel?, val need: Int, val vertical: Boolean,
-           val not: Boolean = false, val wall: Boolean = false) {
+           val not: Boolean = false, val wall: Boolean = false, val bare: Boolean = false) {
     var open = if (not) 1.0 else 0.0
     var latched = false
     var target = not
@@ -94,10 +119,10 @@ class Bridge(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int, v
     fun passable(x: Int, y: Int) = out >= row(x, y) + 0.7
 }
 
-/** A sheep: David pushes it one cell at a time. It walks home when it is
- *  left alone away from a plate. ([plateX], [plateY]): the plate it is there
- *  for, or -1. */
-class Sheep(val homeX: Int, val homeY: Int, val plateX: Int = -1, val plateY: Int = -1) {
+/** A sheep: David pushes it one cell at a time. When it is left alone it
+ *  waits for [PATIENCE], then it walks home, a cell every [TROT]; on a plate
+ *  it stays. */
+class Sheep(val homeX: Int, val homeY: Int) {
     var x = homeX
     var y = homeY
     var px = homeX          // where it hops from
@@ -110,7 +135,7 @@ class Sheep(val homeX: Int, val homeY: Int, val plateX: Int = -1, val plateY: In
     /** It is about to walk home. */
     val restless: Boolean get() = alone > RESTLESS
 
-    companion object { const val RESTLESS = 700 }
+    companion object { const val RESTLESS = 700; const val PATIENCE = 900; const val TROT = 108 }
 }
 
 /** A harp on the path: one note. Once taken it never comes back. */
@@ -157,9 +182,10 @@ class Stone(var x: Int, var y: Int, val d: Int) {
     var done = false
 }
 
-/** Jonathan. He copies David's steps, one beat later, as long as David is in
- *  his [room]; with [mirror] left and right are swapped. */
-class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean) {
+/** Jonathan (or who else is seen there: [skin]). He copies David's steps, one beat later, as long as David is in
+ *  his [room]; with [mirror] left and right are swapped. With a [shield] (so many cells to
+ *  either side of him; -1: none) stones end at him, until the giant behind him has fallen: then he is [gone]. */
+class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean, val skin: String = "jonathan", val shield: Int = -1) {
     var x = homeX
     var y = homeY
     var px = homeX          // where he comes from
@@ -167,6 +193,11 @@ class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean
     var hop = 0             // ticks left of the step
     var dir = homeDir
     var noAt = -9999        // when a wall last held him
+    var gone = false
+    /** What flies in direction [d] and comes to cell (x, y) hits his shield. */
+    fun covers(cx: Int, cy: Int, d: Int): Boolean = shield >= 0 && !gone && if (dx(d) != 0) cx == x && cy in y - shield..y + shield else cy == y && cx in x - shield..x + shield
+    /** when his shield last caught something */
+    var clangAt = -9999
     var room: Room? = null
     fun way(d: Int): Int = if (mirror && dx(d) != 0) (d + 2) % 4 else d
 
@@ -175,7 +206,7 @@ class Twin(val homeX: Int, val homeY: Int, val homeDir: Int, val mirror: Boolean
 
 /** "Sun, stand still over Gibeon": stepped on, all clocks, Saul and his
  *  spears stand still for [hold] ticks. */
-class Sun(val x: Int, val y: Int, val hold: Int) { var onAt = -9999 }
+class Sun(override val x: Int, override val y: Int, val hold: Int, override val x1: Int = x, override val y1: Int = y) : Placed { var onAt = -9999 }
 
 /** Jericho: on for good once David has walked [need] times around the block. */
 class Laps(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val ch: Channel, val need: Int) : Source {
@@ -220,20 +251,29 @@ class Saul(val lane: Lane, var born: Int, val aim: Int, val tower: Tower?) {
 
 class Spear(val lane: Lane, var born: Int) {
     var done = false
+    /** it has passed what hangs in its line */
+    var struck = false
 }
 
 class StuckSpear(val x: Int, val y: Int, val d: Int, val at: Int)
 
 /** Saul on a wall-walk: he keeps to his track (x0..x1, y0..y1, one cell
  *  wide), follows David along it and throws in direction [dir] whenever
- *  David stands in his line inside the arena. */
+ *  David stands in his line inside the arena. With a channel ([ch]) it is
+ *  Goliath ([skin]), whom the first stone fells for good: that turns it on. */
 class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
-            val ax0: Int, val ay0: Int, val ax1: Int, val ay1: Int) {
+            val ax0: Int, val ay0: Int, val ax1: Int, val ay1: Int, val ch: Channel? = null, val skin: String = "") : Source {
+    override var on = false
+    override var onAt = -1
     var pos = 0.0           // along the track, from its first cell
     var saul: Saul? = null
     var wait = 0
     /** ticks he has been ready to throw, but off the screen */
     var unseen = 0
+    /** A stone has hit him: until then he lies there, and things fly over him. */
+    var downUntil = -1
+
+    companion object { const val DOWN = 540 }
     val along: Int = if (dx(dir) != 0) y1 - y0 else x1 - x0
     val px: Double get() = if (dx(dir) != 0) x0.toDouble() else x0 + pos
     val py: Double get() = if (dx(dir) != 0) y0 + pos else y0.toDouble()

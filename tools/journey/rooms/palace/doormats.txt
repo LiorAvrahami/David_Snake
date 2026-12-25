@@ -1,0 +1,50 @@
+room: doormats
+title: Doormats
+from: 1 Samuel 18:20
+he: מחצלות
+he-from: שמואל א י"ח 20
+spears: 0.4
+grid:
+#################################
+#################################
+##..R..Aa.....bB....cC........gOO
+##......a.....b.....c.........gOO
+##......#.....#..h..#.........###
+##......#.....#.....#.........###
+##......#################.....###
+##........##..........##......###
+##........##..........##......###
+##........##....##....##......###
+##........##....##....##......###
+##..............##............###
+##..............##............###
+####III##########################
+####III##########################
+legend:
+I in U
+O out R
+R button red hold=7
+A plate blue
+a gate blue
+B plate green
+b gate green
+C plate yellow
+c gate yellow
+g gate red
+
+about:
+**First try, and why it fails.** Everything lies in one line: button (4,2), door a, door b, door c, gate. He steps on the button (2.2 s), the gate at the far right opens, door a opens by itself as he runs over its mat (7,2), and he stands in the first room before door b, which has no mat on this side. Back, and down through the servants' quarters: when the gate shuts he is at (15,8), hardly half way.
+
+**The aha.** A door opens only from the side its mat lies on, but then it stays open for good. The long way is not there for running it, it is there for getting behind the doors once.
+
+**Solution in steps.** (After the first try, or without it.) Left hall, down to (5,11), under the first wall, over the second, under the third, up into the right hall (27,2): 45 cells, no hurry. Left along the top wall: mat (21,2), door c at 14.8 s; the second room with its harp; mat (15,2), door b at 15.8 s; door a stands open from the first try. Over the button (4,2) at 17.6 s, turn (4,3), right 26 in one straight line through all three doors: gate (30,3) at 22.5 s.
+
+**Why nothing else works** (searched): round by the servants' way is 50 cells from the button, 9.0 s for a clock of 7 s (1.29 times too long), also if door c alone is open. Doors b and c have no mat on the left, and he cannot send anybody. If he has never been through door a, he meets it from behind, without a mat: the first room is 5 x 4, he turns round there; it costs him one walk (12 s), and he has learned the rule for good.
+
+**Harps.** One, in the second room (17,4): to be seen from the beginning and not to be reached from the left. It is the bait that makes him look for the way in from the other side.
+
+**Scene.** The royal family's rooms, one behind the other, doors in one line, as in every palace. First room: Merab's, wedding dress on the stand, invitation "Merab and David", David crossed out and "Adriel" written over it (1 Samuel 18:17-19). Second room: Michal's, full of little hearts and drawings of David (18:20). The mats say SHALOM; on the side without a mat a sign: "Please use the other side." Below, the servants' quarters: washing baskets, brooms, a maid who carries a pile of plates higher than her head.
+
+**Difficulty** 3. **Must have met:** one countdown. It is a first meeting with the plate at the same time: door a teaches it where nothing can go wrong (the mat lies on his way, the door opens, he is through).
+
+**What still worries me.** After the failed run some will take the row of rooms back only because it is the shorter way home, and find three open doors in front of them before they had the thought. I think they have it then ("they stay open!"), and the run through all three is the reward either way. Four colours in one room is the most I would do; the three mats' wires are one cell long.

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>David's escape</title>
 <meta name="description" content="David slips out of the king's palace and off through gardens, desert, sea and sky, with a tail of notes behind him and King Saul's spears all around. Swipe, or use the arrow keys.">
-<meta name="theme-color" content="#a6caf0">
+<meta name="theme-color" content="#0e1626">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#a6caf0;color:#1d2c44;font:17px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1626;color:#1d2c44;font:17px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
@@ -21,6 +21,8 @@ button:focus-visible{outline:3px solid #1d4fd0;outline-offset:2px}
   padding:18px 24px 16px;text-align:center;width:min(560px,92%);max-height:96%;overflow:auto;touch-action:pan-y}
 h1{font-size:34px;line-height:1.05;margin:0 0 4px}
 p{margin:0 0 12px}
+.paused #menu{left:auto;right:10px;top:10px;transform:none;width:min(280px,40%);max-height:calc(100% - 20px);padding:10px 14px}   /* beside the picture: a room can be thought over */
+.paused #menu h1{font-size:24px}
 #play{font-size:24px;font-weight:700;padding:8px 40px;background:#fff}
 #more{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
 #more button{font-size:15px;padding:4px 12px}
@@ -42,6 +44,9 @@ p{margin:0 0 12px}
 .pick{display:flex;flex-wrap:wrap;gap:6px}
 .pick button{font-size:15px;padding:3px 10px;min-height:38px}
 .pick button[aria-pressed=true]{background:#1d2c44;color:#fff}
+.pick b{flex:0 0 96px;align-self:center}
+.pick .no{min-width:44px;padding:3px 0}
+.pick+.pick{margin-top:6px}
 #knobs label{display:block;margin-top:8px}
 #knobs output{float:right;font-weight:700}
 #knobs input{display:block;width:100%;height:30px;margin:0;accent-color:#1d2c44}
@@ -66,8 +71,8 @@ p{margin:0 0 12px}
     <button id="play" disabled>Loading</button>
     <div id="more"></div>
   </div>
-  <div id="tune" hidden role="dialog" aria-label="Camera and rules">
-    <div id="top"><b>Camera and rules</b><button id="done"></button><button id="close" aria-label="Back to the menu"><svg viewBox="0 0 24 24" stroke="#000" stroke-width="4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div id="tune" hidden role="dialog" aria-labelledby="what">
+    <div id="top"><b id="what"></b><button id="done"></button><button id="close" aria-label="Back to the menu"><svg viewBox="0 0 24 24" stroke="#000" stroke-width="4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
     <div id="knobs"></div>
   </div>
   <div id="say" role="status" hidden></div>
@@ -80,15 +85,16 @@ const $ = id => document.getElementById(id), stage = $('stage'), view = $('view'
 
 // ------------------------------------------------------------- the screen
 
+// everybody sees the same piece of the world (JourneySession.VIEW_W and VIEW_H): it has a phone's shape,
+// and what is left of any other window stays dark
+const SHAPE = 33 / 15;
 let W = 1, H = 1, turned = false;
-// a run keeps the shape it was started in; a new one takes the window's, within reason
 const upright = () => innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;      // a phone can be turned, a monitor can't
-const shape = () => Math.min(2.4, Math.max(1.5, (upright() ? innerHeight / innerWidth : innerWidth / innerHeight) || 1.5));   // 0 / 0: a hidden frame
-function fit(aspect) {
+function fit() {
   // held upright, the picture lies on its side: turn the phone
   turned = upright(); stage.classList.toggle('turned', turned);
-  const w = turned ? innerHeight : innerWidth, h = turned ? innerWidth : innerHeight;
-  W = Math.min(w, h * aspect); H = W / aspect;
+  const w = Math.max(1, turned ? innerHeight : innerWidth), h = Math.max(1, turned ? innerWidth : innerHeight);      // (0: a hidden frame)
+  W = Math.min(w, h * SHAPE); H = W / SHAPE;
   const x = (w - W) / 2, y = (h - H) / 2;
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   stage.style.transform = turned ? `translate(${innerWidth - y}px, ${x}px) rotate(90deg)` : `translate(${x}px, ${y}px)`;
@@ -96,8 +102,8 @@ function fit(aspect) {
   view.width = Math.round(W * k); view.height = Math.round(H * k);
 }
 const at = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
-fit(shape());
-addEventListener('resize', () => fit(window.run ? run.aspect : shape()));
+fit();
+addEventListener('resize', fit);
 
 // -------------------------------------------------------- the newest version
 
@@ -187,13 +193,21 @@ function showMute() { $('waves').style.display = muted ? 'none' : ''; }
 // --------------------------------------------------------------- the runs
 
 let came = -1e9;                                          // when the menu, the panel or the game last took over the screen
-let began = -1;                                           // the lamp where the run began
-let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null, best = -1;
-let trying = false;                                       // begun with "jump to": the checkpoints of such a run are not remembered
+let run = null, playing = false, paused = false, last = 0, since = 0, waited = 0, files = null;
+let trying = false;                                       // begun with "jump to": such a run is not remembered
+let kept = store.get('journey-kept') || '';               // where "Continue" goes on: the last lamp, the notes, the score (JourneySession.kept)
+let ours = false, keptAt = 0;                             // this run is the one that is kept
+/** Remembers how far this run has come. A new game takes the place of the old one when it gets out of the first room. */
+function keep() {
+  keptAt = performance.now();
+  const k = trying ? '' : run.kept();
+  if (k ? k === kept : !ours || run.won < 0 && run.over < 0) { ours = ours || !!k; return; }
+  ours = !!k; store.set('journey-kept', kept = k);
+}
 
 // ------------------------------------------- what the player can change
 
-// "camera=0 near=5 ...", as Settings.kt reads it; what was changed is remembered
+// "time=0.6 wait=1 ...", as Settings.kt reads it; what was changed is remembered
 const KNOBS = game.knobs().map(([id, group, label, std, min, max, step, unit, words]) => ({ id, group, label, std, min, max, step, unit, words }));
 const set = Object.fromEntries(KNOBS.map(k => [k.id, k.std]));
 for (const w of (params.get('set') || store.get('journey-set') || '').split(/[ ,]+/)) {
@@ -207,19 +221,35 @@ function change(id, v) {
 }
 const shown = k => +(+set[k.id]).toFixed(2) + (k.unit === '%' ? '%' : k.unit ? ' ' + k.unit : '');
 
-/** The panel with the views and the rules, beside the picture, which follows at once.
- *  Its way out is always in sight; Escape, a tap on the picture and the phone's Back lead out as well. */
-function tune() {
+/** A panel beside the picture, filled anew by [fill]. Its way out is always in sight; Escape, a tap on the
+ *  picture and the phone's Back lead out as well. */
+function panel(title, fill) {
   const box = $('knobs'), opened = $('tune').hidden, from = opened ? 0 : box.scrollTop, all = () => [...box.querySelectorAll('button, input')];
   const key = all().findIndex(e => e.matches(':focus-visible'));      // chosen with the keyboard, which goes on from there
-  box.textContent = ''; $('tune').hidden = false; $('menu').hidden = true;
+  box.textContent = ''; $('what').textContent = title; $('tune').hidden = false; $('menu').hidden = true;
   $('done').textContent = paused ? 'Go on' : 'Done';
   if (opened) { came = performance.now(); drag = null; $('done').focus(); hold(); }
-  const el = (tag, text, to = box) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; };
+  fill((tag, text, to = box) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; });
+  box.scrollTop = from;
+  if (key >= 0 && !opened) all()[key].focus();
+}
+/** For testing: any world, and any room of it. */
+const jump = () => panel('Jump to a room', el => {
+  for (const [at, title, , rooms] of run.chapters()) {
+    const row = el('div'); row.className = 'pick'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', title);
+    el('b', title, row);
+    const to = (name, label, place) => { const b = el('button', name, row); b.setAttribute('aria-label', label); b.onclick = () => { trying = true; go(place); }; return b; };
+    to('Start', title + ', from the beginning', at + ' n=5 s=20');
+    rooms.forEach((r, i) => { to(i + 1, title + ', room ' + (i + 1), r + ' n=5 s=20').className = 'no'; });
+  }
+  el('p', 'You begin with 5 notes and a score of 20. Such a game is not kept for "Continue".');
+});
+/** The view and the rules: the picture follows at once. */
+const tune = () => panel('Camera and rules', el => {
   const row = k => {
     if (k.words.length) {
       el('h2', k.label);
-      const pick = el('div', '', box); pick.className = 'pick'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', k.label);
+      const pick = el('div'); pick.className = 'pick'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', k.label);
       k.words.forEach((w, i) => { const b = el('button', w, pick); b.setAttribute('aria-pressed', set[k.id] === i); b.onclick = () => { change(k.id, i); tune(); }; });
     } else {
       const l = el('label', k.label), o = el('output', shown(k), l), r = el('input', '', l);
@@ -227,14 +257,10 @@ function tune() {
       r.oninput = () => { change(k.id, +r.value); o.textContent = shown(k); };
     }
   };
-  for (const k of KNOBS) if (k.group === 'view' || k.group === 'view' + set.camera) row(k);
-  if (matchMedia('(pointer: fine)').matches) el('p', 'While playing, the keys 1 to 4 switch between the views.');
-  for (const k of KNOBS) if (k.group === 'rules') row(k);
+  KNOBS.forEach(row);
   const end = el('div'); end.className = 'pick'; end.style.marginTop = '14px';
-  el('button', 'As it was', end).onclick = () => { for (const k of KNOBS) set[k.id] = k.std; change('camera', set.camera); tune(); };
-  box.scrollTop = from;
-  if (key >= 0) all()[key].focus();
-}
+  el('button', 'As it was', end).onclick = () => { for (const k of KNOBS) set[k.id] = k.std; change('time', set.time); tune(); };
+});
 /** One step back: from the settings to the menu, from the game to its pause. */
 const back = () => { if (!$('tune').hidden) menu(paused); else if (playing) menu(true); };
 $('done').onclick = () => paused ? go(null) : menu(false);
@@ -263,21 +289,21 @@ addEventListener('popstate', e => {
 const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
 const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
-function fresh(lamp) {
+/** A run that begins at a place, as Run reads it ('': the beginning). */
+function fresh(from) {
   if (run && run.played) { run.end('left'); logs.push(run.log()); }
-  began = lamp;
-  const aspect = shape(); fit(aspect);
   const seed = params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0;
-  run = new game.Run(view, files.atlas, files.places, files.zones, picture, seed, aspect, lamp, setting(), VERSION, new Date().toISOString().slice(0, 19), false);
-  window.run = run;
+  run = new game.Run(view, files.atlas, files.places, files.zones, picture, seed, from, setting(), VERSION, new Date().toISOString().slice(0, 19), false);
+  window.run = run; ours = false;
 }
 
-/** Starts a run at a lamp (-1: the beginning), or goes on with the paused one (null). */
-async function go(lamp) {
+/** Starts a run at a place, or goes on with the paused one (null). */
+async function go(from) {
   sound();
   $('menu').hidden = $('tune').hidden = true;
+  stage.classList.remove('paused');
   await full();
-  if (lamp !== null) fresh(lamp);
+  if (from !== null) fresh(from);
   $('bar').hidden = false;
   playing = true; paused = false; run.played = true; came = last = since = performance.now();
   waited = 0;
@@ -288,20 +314,21 @@ async function go(lamp) {
 function menu(pause) {
   playing = false; paused = pause; came = performance.now();
   run.cancel(performance.now());
+  if (run.played) keep();
   store.set('journey-log', allLogs().slice(-2e6));
   $('menu').hidden = false; $('bar').hidden = $('tune').hidden = true;
   stage.classList.toggle('paused', paused);
   release();
   $('title').textContent = paused ? 'Paused' : "David's escape";
   $('how').hidden = paused;
-  $('play').textContent = paused ? 'Go on' : 'Play';
+  $('play').textContent = paused ? 'Go on' : kept ? 'Continue' : 'Play';
   $('play').disabled = false;
-  $('play').onclick = () => { if (!paused) trying = false; go(paused ? null : -1); };
+  $('play').onclick = () => { if (!paused) trying = false; go(paused ? null : kept); };
   const more = $('more'); more.textContent = '';
   const add = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.onclick = f; more.append(b); return b; };
-  if (!paused && best >= 0) add('Continue', () => { trying = false; go(best); });
-  if (paused) add('Back to the start', () => { trying = false; go(-1); });
+  if (paused || kept) add('New game', () => { trying = false; go(''); });
   add('Camera and rules', tune);
+  add('Jump to a room', jump);
   const copy = (paused || logs.length) && add('Copy the test log', async () => {
     // it is to be pasted into a chat: of a long one the oldest strokes of the finger stay out (a replay needs only the turns)
     let all = allLogs(), over = all.length - 4e5;
@@ -312,8 +339,6 @@ function menu(pause) {
     const box = document.createElement('textarea'); box.value = all; box.readOnly = true; copy.after(box); box.select();
     if (document.execCommand('copy')) { box.remove(); done(); } else { box.scrollIntoView({ block: 'center' }); say('Copy it from the box by hand.'); }
   });
-  const t = document.createElement('small'); t.textContent = 'For testing, jump to:'; more.append(t);
-  for (const [lamp, , title] of run.chapters()) add(title, () => { trying = true; go(lamp); });
   const v = document.createElement('small'); v.textContent = 'Version ' + VERSION.replace('.web.', ' '); more.append(v);
   $('play').focus();                                       // Space and Enter press it
 }
@@ -346,8 +371,8 @@ function frame(now) {
     else {
       play(run.frame(now - last));
       if (run.marks > (run.said || 0)) { run.said = run.marks; say('Marked'); }
-      if (!trying && run.lamp > best) { best = run.lamp; store.set('journey-place', run.place); }
-      if (run.won > 9) { if (!trying) { best = -1; store.set('journey-place', ''); } trying = false; fresh(-1); menu(false); }
+      if (now - keptAt > 1000) keep();
+      if (run.won > 9) { keep(); trying = false; fresh(''); menu(false); }
     }
   }
   last = now;
@@ -356,9 +381,12 @@ function frame(now) {
 
 // ----------------------------------------------------------- the controls
 
+/** The game is over, and that has been read: whatever is touched now starts a new one. */
+const anew = () => { if (!(playing && run.over > 1.2)) return false; keep(); trying = false; fresh(''); run.played = true; came = performance.now(); return true; };
+
 // every finger goes to the game, which picks the one that steers (Fingers.kt)
 addEventListener('pointerdown', e => {
-  if (!playing || e.target.closest('button')) return;
+  if (!playing || e.target.closest('button') || anew()) return;
   view.setPointerCapture(e.pointerId);
   run.down(e.pointerId, e.timeStamp, ...at(e));
 });
@@ -450,43 +478,27 @@ addEventListener('pointerup', e => {
 });
 addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) drag = null; });
 
-let ours = false;                                         // a Space that is not for the button in focus
+let spaced = false;                                       // a Space that is not for the button in focus
 const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
 addEventListener('keydown', e => {
   if (e.target.type === 'range' && e.code.startsWith('Arrow')) return;                                                       // a slider moves
   if (e.code === 'Enter' && e.repeat) return e.preventDefault();                                                             // held, it would press what comes up next
-  if (e.code in KEYS) { e.preventDefault(); if (playing && !e.repeat) run.key(KEYS[e.code]); }
+  if (e.code in KEYS) { e.preventDefault(); if (playing && !e.repeat && !anew()) run.key(KEYS[e.code]); }
   else if (e.code === 'Space' || e.code === 'Escape' || e.code === 'KeyP') {
     const b = !playing && e.target.closest && e.target.closest('button');
     if (e.code === 'Space' && b && ($('tune').hidden ? !paused : b.matches(':focus-visible'))) return;                     // there it presses the button
-    e.preventDefault(); ours = e.code === 'Space';
-    if (e.repeat) return;
+    e.preventDefault(); spaced = e.code === 'Space';
+    if (e.repeat || e.code === 'Space' && anew()) return;
     if (playing) menu(true); else if (e.code === 'Escape' && !$('tune').hidden) back(); else if (paused) go(null);
     else if (e.code === 'Space') $('tune').hidden ? $('play').click() : back();
-  } else if (playing && !e.repeat && /^(Digit|Numpad)[1-4]$/.test(e.code)) {
-    const i = +e.code.slice(-1) - 1;
-    change('camera', i); say(KNOBS[0].words[i]);
   }
 });
-addEventListener('keyup', e => { if (e.code === 'Space' && ours) { ours = false; e.preventDefault(); } });                 // a button in focus would be pressed as well
+addEventListener('keyup', e => { if (e.code === 'Space' && spaced) { spaced = false; e.preventDefault(); } });                 // a button in focus would be pressed as well
 $('mute').onclick = () => { muted = !muted; store.set('journey-mute', muted ? 1 : 0); if (out) out.gain.value = muted ? 0 : 0.55; showMute(); };
 $('pause').onclick = () => { if (playing) menu(true); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renew(); else if (playing) menu(true); });
 addEventListener('blur', () => { if (playing && performance.now() - since > 500) menu(true); });      // going full screen may take the focus for a moment
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) playing ? menu(true) : back(); });       // so does the phone's Back
-// turned in the menu, or before he has set off (where there is no full screen): a run of the new shape
-let fitT = 0;
-addEventListener('resize', () => {
-  const other = () => run && !paused && Math.abs(shape() - run.aspect) > 0.01;
-  if (!other()) return;
-  clearTimeout(fitT);
-  fitT = setTimeout(() => {
-    if (!other() || playing && !still()) return;
-    const on = playing; run.played = false;
-    fresh(on ? began : -1);
-    run.played = on;
-  }, 60);
-});
 
 (async () => {
   showMute();
@@ -495,9 +507,8 @@ addEventListener('resize', () => {
   const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), Promise.resolve(sprites).then(u => { atlas.src = u; return atlas.decode(); })]);
   files = { atlas, places, zones: zones.slice(0, list.length) };
   window.show = (log, nth = 0) => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, picture, log, nth); };
-  const lamp = params.has('at') ? +params.get('at') : -1;
-  fresh(lamp);
-  best = run.lampNamed(store.get('journey-place') ?? store.get('journey-lamp') ?? '');          // the furthest place (the first versions kept a number)
+  fresh(params.get('at') || '');
+  trying = params.has('at');
   if (params.has('go')) go(null); else menu(false);
   requestAnimationFrame(frame);
   renew(); ahead();

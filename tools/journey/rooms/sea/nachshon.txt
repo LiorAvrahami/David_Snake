@@ -1,0 +1,51 @@
+room: nachshon
+title: Nachshon jumps first
+from: Exodus 14:22
+he: קפיצת נחשון
+he-from: שמות י"ד 22
+spears: 0
+grid:
+#######III#######################
+#######III#######################
+##~~~.................~~~~~~~~~##
+##~~~...s.............~~~~~~~~a##
+##~~~.................~~~~~~~~~##
+##a~~.................~~~~~~~~b##
+##~~~.................~~~~~~~~~##
+##b~~.................~~~~~~~~c##
+##~~~.................mmmmmmm.OOO
+##c~~...g.............mmmmmmm.OOO
+##~~~.................mmmmmmm.OOO
+##~~~.................~~~~~~~~~##
+#################################
+#################################
+#################################
+legend:
+I in D
+O out R
+s sling
+a portal white
+b portal purple
+c portal orange
+g gong blue hold=0.5
+m sea blue hold=2.2 first=22,9
+harp 27,10
+
+about:
+**Idea.** *The slow stone is the right one.* The bell parts the sea, but only for 2.2 s, and it hangs at the wrong end of the island. There are two lines from the sling to the same bell: straight down (0.3 s), and all round the world through three pairs of portals (3.8 s). While the stone travels, David runs.
+- *First try:* he comes in from above and runs right over the sling: the stone flies straight down, ding, and far off on the right the sea parts. He runs ... and arrives as it closes. Again, faster: the same. (Whoever sees it once knows what the bell is for.)
+- *Why it fails:* the way from the sling to the shore is 19 cells = 3.4 s, whichever way he shoots; the sea begins to close 2.5 s after the shot.
+- *Aha:* the bell must ring LATER. What are all these rings for? Shoot to the right: the stone goes through white, purple, orange, each time across the whole island and past his ears, and he runs beside it, straight at a closed sea. He has his nose in the water when it rings.
+
+**Solution.** Get above and left of the sling, over 8,3 going right (the stone: 22 + 28 + 28 + 6 = 84 cells = 3.8 s); straight on along row 3, down to row 9 on the right shore: 19 cells = 3.4 s, he is there 0.3 s early and pushes against the water; it parts, 7 cells through, out at 30,9. 33 cells = 6 s in all. He may dawdle up to 2.3 s: the start stays dry until 6.0 s after the shot.
+
+**Why nothing else works.** Search, with the stone's real time of flight: without a shot to the right there is no solution as long as the sea waits less than 3 s (it has 2.2 s). The two other directions send the stone into the water. The pads can't be reached on foot.
+
+**Harps.** One on the bed of the sea (27,10), off the straight line, with the wave behind him: courage.
+
+**Scene.** The shore of the Red Sea and the Midrash of Nachshon son of Amminadab, who walked into the sea up to his nose before it parted (in Hebrew "Nachshon's leap" is a saying to this day). He stands at the water's edge at 21,11 in a bathing cap, thumb up, water up to his nose. On the left Pharaoh's chariots are stuck; the stone flies over them three times, and every time all the soldiers duck. The people of Israel stand on the lower shore with suitcases, a child holds a sign "Are we there yet?". The three pairs of portals are whirlpools with a coloured rim.
+
+**Difficulty** 7. **Before it:** the parted sea with a bell, a stone through one portal, sling in several directions.
+**Spears:** few, and none on the last cells before the shore.
+**Needs.** The closed sea only stops him and doesn't hurt (as in the game today). The stone flies 22 cells a second and is well seen: a bright trail, a splash of particles at every ring, a rising note at each of them (do - re - mi - DING): then one hears how long it still takes.
+**Worry.** Only two directions do anything, so it may be found by trying; but it is a discovery even then, for the moment at the shore explains it. If it should be too easy: a sheep whose home is 14,7, in the stone's third lane.

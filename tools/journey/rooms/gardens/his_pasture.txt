@@ -1,0 +1,46 @@
+room: his_pasture
+title: The sheep of his pasture
+from: Psalm 100:3
+he: צאן מרעיתו
+he-from: תהילים ק' 3
+spears: 0
+grid:
+#################################
+#################################
+##P............................##
+##............................h##
+##....................###....####
+##...........................####
+II.......s..................DgOOO
+II..........................DgOOO
+##...........######..........####
+##...........######..........####
+####.........######..........####
+####.........................####
+####.........................####
+#################################
+#################################
+legend:
+I in R
+O out R
+P plate yellow1
+D plate yellow2
+s sheep
+g gate yellow1+yellow2
+
+about:
+**Idea.** The gate shows two gems, there are two plates, and there is one sheep. It stands right in his way, so he pushes it straight ahead without thinking, all the way onto the plate before the gate: one gem lights. Good! Now the other plate, far away in the corner: he stands on it himself, the gate opens at the other end of the meadow, he runs, it shuts. The aha is to SWAP THE ROLES: the one that stays behind must be the sheep, and the second sheep is he himself: his own step on the doormat opens the gate in front of his nose.
+
+**Solution.**
+Clever way (from the start): in along row 7 to (9,7), up: the sheep goes from (9,6) to the top wall (9,2). Round it to (10,2), left: 7 cells to the corner plate (2,2), where it stops by itself. Back to row 6, straight right over the doormat (28,6): the gate opens as he steps on it. 53 cells = 9.5 s.
+Usual way: the sheep is on the doormat (28,6). From below, column 28 up: it stops at the top wall (28,2). Through the bay (29,2)-(30,3) behind it, and left along the whole row 2 to (2,2), 26 cells; back to the gate, 30 cells. About 18 s after the aha. (If he goes away, the sheep is home again after a while, and the clever way is open.)
+
+**Why nothing else works.** The gate is 31 cells from the corner plate, the longest tail (14) holds it for 14. Sheep never on the corner plate: no way (solver, with a tail of 14).
+
+**Harp.** One in the bay (30,3), beside the gate: he who has to go the long way finds it on his way; the clever one must look for it.
+
+**Scene.** The fold. In the pen in the middle lies the rest of the flock and watches. At the gate a turnstile with a sign: two sheep side by side, "only in pairs" (Noah's old sign, Genesis 7:9). When David steps on the doormat the turnstile goes "ding" and bleats: he has been counted as a sheep.
+
+**Must have met before.** plates (palace). First sheep, first sheep on a plate. Peace here, please: no spears.
+
+**Worry.** The doormat must lie in the row of the sheep's first push (it does). He has to step on one cell, (28,6), in a gate two cells wide: in row 7 the gate stays shut, which he sees in time. If that is too fine for thumbs, make the doormat one plate of two cells (28,6)-(28,7).

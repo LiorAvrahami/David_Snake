@@ -1,0 +1,52 @@
+room: the_hop
+title: Jonathan on the sun's bed
+from: Joshua 10:13
+he: יונתן קופץ על מיטת השמש
+he-from: יהושע י' 13
+spears: 0.2
+grid:
+########III######################
+########III######################
+##.............................##
+##..A..........................##
+##.............................##
+############################...##
+################S###########...##
+################J###########..h##
+############################...##
+############################...##
+OO...g.........................##
+OO...g.........................##
+OO...g.........................##
+#################################
+#################################
+legend:
+I in D
+O out L
+J twin same U
+A button red hold=4
+S sun hold=3
+g gate red
+
+about:
+**Idea.** The red button burns 4 s, the door is 58 cells = 10 s away, down at the other end of a long bend. In the middle, in the bed of the sleeping sun, stands Jonathan: two cells, foot of the
+bed and pillow, and on the pillow the sun. First try: button, and run as fast as he can, straight. Something odd happens: with the step up onto the button Jonathan hops
+onto the sun, everything stands still for 3 s; and still David is 3 s too late. Aha: not straight! One step down and one step up again on the way,
+and Jonathan hops off and on again: another 3 s. So David dances along the lane in a slalom, Jonathan bounces on the bed, and time does not pass at all.
+
+**Solution.** In from above, left, up onto the button (3,4) (1.6 s, the first hop). Then right along the top lane, every 4 to 6 cells a step down and a step up; down on the
+right side; left along the bottom lane the same way; through the door (10..12,5) at 13.5 s, out at 14.2 s, and of the 4 s of the button 3.2 s are still left.
+Three hops in all, the first one on the button included, are the least that is needed, six are comfortable; each costs two steps.
+
+**Why nothing else works.** Without Jonathan's sun no solution; with at most two standstills no solution (complete search). A straight run ends 3 s too late. Who runs to things and doors never got out in 4000 walks.
+
+**Harp.** (7,30), the outer edge of the right side: there he goes down only, no hop possible, and the last standstill runs out: a little courage.
+
+**Scene.** The sleeping sun with its blue nightcap, which already is in the sky world, now in a bed with a patchwork quilt, between the two lanes. At each hop it opens one eye, holds its breath for
+3 s (cheeks full of air, all the stars stop twinkling), and breathes out again. Jonathan jumps like a child who was told not to. "The sun stood still in the middle of the sky and
+delayed going down" (Joshua 10:13). On the bedside table an alarm clock, set to MORNING.
+
+**Difficulty 7.** Before it: gibeon, any Jonathan room.
+
+**Worry.** It hangs on "stepping on counts, standing does not": if Jonathan's standing on the sun kept the time stopped, one step up at the start would do. Players who swipe badly make many more turns than they
+want: here that helps them. Who dodges a spear makes him hop too: nice, but then no more than one spear now and then, else it is solved without noticing.

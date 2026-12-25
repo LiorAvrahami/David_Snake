@@ -1,0 +1,58 @@
+room: airlock
+title: Please close the outer door first
+from: Joshua 10:14
+he: נא לסגור קודם את הדלת החיצונית
+he-from: יהושע י' 14
+spears: 0
+grid:
+#################################
+#################################
+###.h........................####
+##T..........................G###
+###..........................####
+########################....#####
+###......n...................####
+###......n................S..####
+###......n...................####
+###......#...................####
+####ggg########...###############
+####...########...###############
+####...########...###############
+####OOO########III###############
+####OOO########III###############
+legend:
+I in U
+O out D
+T tower R area=3,2,28,4
+G gong teal hold=4
+S sun hold=5
+n gate teal not
+g gate teal
+
+about:
+**Idea.** An airlock: outer door and inner door are never open together. When the gong rings (teal, 4 s) the outer one shuts and the inner one opens. And the
+gong hangs at the end of Saul's shooting gallery, far away from the lock. First try: into the lock (the outer door is open): the inner one is shut. So out, into the
+gallery, lure a spear, gong! The inner door is open now, but the outer one is shut, and David is outside. Second try: the sun, quickly, after the gong: now
+the outer door stays shut even longer. Aha: time has to stand still BEFORE the gong rings, while the spear is in the air. David overtakes the spear, walks
+into the lock in peace, turns his rounds there; time goes on, the spear flies on, gong: the outer door shuts behind him, the inner one opens.
+
+**Solution** (with the tower's times of version two). In at the bottom, to the gallery's door (4,24) (2.9 s). Walk to and fro near this door; Saul aims (3.6 s).
+Out and down over the sun (7,26) (4.5 s) while the spear is in the air (it would hit the gong at 5.7 s). It hangs still. Left along the hall, through the
+outer door (6..8,9) (9.2 s at a stroll; straight there it is 3.2 s from the sun, 5 s are 1.5 times that), rounds in the lock (6 x 4 cells).
+Time goes on at 9.5 s, the gong rings at 10.6 s, the inner door (10,4..6) is open for 4 s: down and out at 11.3 s.
+
+**Why nothing else works.** Complete search with the tower's clock: without the sun no solution; with a sun that works only while no spear is aimed or in the
+air: no solution. From the gallery to the outer door it is 17 cells = 3.1 s, from Saul's first aiming to the gong 2.2 s at the most, so nobody can outrun it.
+The outer door never stays open for good (`gate not`), and the inner one can't be passed before the gong.
+
+**Harp.** (2,4), at the far end of the gallery, right under Saul's tower: 20 cells towards the spears and back.
+
+**Scene.** The space station that already hangs in the sky world. Stickers on the lock: PLEASE CLOSE THE OUTER DOOR FIRST and PUSH / PULL (both on the same side). Saul stands on his
+tower in a spacesuit, the crown on top of the helmet. The gong is the dinner gong of the crew. While time stands still a dove sits down on the
+spear in the air and looks about; when it goes on she rides along, surprised, up to the gong.
+
+**Difficulty 8.** Before it: gibeon, the gong with the tower and `gate not` (desert).
+
+**Worry.** It all hangs on point 5 of the engine list: the hanging spear, and the thrower who has already aimed, must go on afterwards. Time to get from the gallery onto the sun: 2 s from
+the aiming, 4 to 6 cells are needed: no reflex test, but he has to stay near the gallery's door, and has to learn that; missing it costs only the wait for the next spear (3 s). No other Sauls in
+this room. The gallery's row 3 has to look like a shooting gallery, with the gong plainly at its end.

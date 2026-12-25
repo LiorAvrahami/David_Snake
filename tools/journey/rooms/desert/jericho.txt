@@ -1,0 +1,51 @@
+room: jericho
+title: Jericho, the short version
+from: Joshua 6:20
+he: יריחו, הגרסה הקצרה
+he-from: יהושע ו' 20
+spears: 0
+grid:
+#########################OOO#####
+#########################OOO#####
+#########################ggg#####
+##.............................##
+##.............................##
+##.............................##
+##...........CCCCCCC...........##
+##....s......CCCCCCC...........a#
+##...........CCCCCCC...........##
+##.............................##
+##.............................##
+##.............................##
+##.............................##
+####III##########################
+####III##########################
+legend:
+I in U
+O out U
+s sling
+C laps white n=3
+a gong red
+g gate red
+harp 16,7
+
+about:
+**Idea.** Sling left, gong right, both in row 7, and between them a whole city. He shoots: the stone hits the wall, a man in a nightcap looks over it and shakes his fist. No sheep, no
+button, no other line. He walks round to look at the gong from near, comes back round the other side, and at that moment a trumpet sounds and the wall cracks from top to bottom. The aha comes with the crack: of
+course, it is Jericho. Two more laps, the walls fall, and now the shot is free: the city was not a lock, it was in the way.
+
+**Solution.** 1. From (5,13) up. First shot at (6,7) going right: stone stops at (13,7).
+2. Three laps round (13..19, 6..8): 24 cells each on the inner lane, 4.3 s, 13 s in all; either direction.
+3. The walls fall (white on for good). From (5,7) right over (6,7): the stone flies 25 cells, rings (31,7), red for good.
+4. Up and right to (26,3), gate (26,2). 24 cells, 4.3 s. Everything together 21 s.
+
+**Why nothing else works.** The gong hangs in rock, only something flying along row 7 can ring it, and the city fills row 7. From the right side there is no sling. No spears may fly along row 7 between city and gong; with "peace" here nothing else is left.
+
+**Harps.** One in the middle of the city, on the market place (16,7), visible over the wall from the beginning. It needs no extra work, only the thought to walk through the ruins.
+
+**Scene.** Joshua 6. Painted as a race: a chequered line across the lane at the left, a marshal with a flag, a board that turns from 0/3 to 1/3 to 2/3 ("normally 7, today special offer"), priests with rams' horns in the pit lane who blow at every lap. On the wall people
+who find it funny at first, then hold on to things. After the fall one house is left standing with a red cord in the window: Rahab (Joshua 2:18), waving.
+
+**Difficulty** 5. **Must have met:** the sling, gongs. New: laps. **My rating:** 7/10.
+
+**Worry.** Two empty laps are 9 s of the same: the city must visibly suffer all the way round (dust, bricks, fewer people laughing). If the first lap gives no strong sign nobody finds it. A lap has to count from wherever he starts.

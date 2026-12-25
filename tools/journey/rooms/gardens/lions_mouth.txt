@@ -1,0 +1,50 @@
+room: lions_mouth
+title: Out of the lion's mouth
+from: 1 Samuel 17:35
+he: מפי הארי
+he-from: שמואל א י"ז 35
+spears: 0.4
+grid:
+####OOO##########################
+####ggg##########################
+##.................ts.........P##
+##...........h.....##..........##
+##.......############..B.......##
+#####....############..........##
+#####....############..........##
+#####....############..........##
+##.......############.....A....##
+##.......############..........##
+##.......############..........##
+##.............................##
+##.............................##
+#############III#################
+#############III#################
+legend:
+I in U
+O out U
+s sheep
+t gate red
+A button red
+P plate yellow
+B button blue hold=4.8
+g gate yellow+blue
+
+about:
+**Idea.** A lion as big as a house, cut from a hedge, and in its mouth a sheep. The sheep belongs on the plate at the right wall. From the front it cannot be pulled, and behind it are the lion's teeth. The red button opens the jaws, and it still won't budge. First aha: from BEHIND: in at the lion's tail, through its belly, between its teeth, and push the sheep out of its mouth. Second aha: the way out is a gate behind the lion with a clock; round the lion is too long, but now the mouth is EMPTY: straight down the lion's throat and out at the back.
+
+**Solution.**
+1. In from below, right, red (26,8): the teeth (19,2) open for good.
+2. Round the lion: along the bottom to the left, up to its tail (8,2), right through the belly, through the teeth, and on: the sheep goes from (20,2) along the top wall to (30,2), 10 cells: yellow on, and there it stays.
+3. Blue (23,4), 4.8 s. Round the lion: 34 cells = 6.1 s, too late. Through the mouth: up to row 2, left along the wall, 20 cells = 3.6 s (1.33 times), up through the gate (4-6,1).
+97 cells = 17.5 s without the failures.
+
+**Why nothing else works.** Without the tunnel, without the sheep, or with the sheep anywhere but on the plate: no way (solver). The sheep does not go through the teeth (it is a gate), so it cannot be pushed inwards. If he leaves it on the lawn it walks home, back into the mouth, and nothing is lost.
+
+**Harp.** One in the lion's belly (13,3), among bees: "Out of the strong came forth sweetness" (Samson's lion, Judges 14:14). He has to leave the straight line for it in a lane two cells wide.
+
+**Scene.** The big topiary garden: the lion fills columns 9-20, head at the top right, tail at the top left, the red gate is its teeth. The tunnel is seen from above through the leaves. Bees and honeycombs in the belly. Next to it, half finished, the gardener's bear on a ladder (1 Samuel 17:34 has both). When the sheep is out, the lion looks offended.
+
+**Must have met before.** sheep on plates, a gate with two gems and a clock (rooms 1, 2); it helps to have done room 5. A few spears in front of the lion, none in the belly.
+
+**Worry.** The mouth is one cell wide, but he runs along the top wall straight into it. It is the longest room before the finale (about 40 s for one who has to think). The tunnel must be drawn so that one sees at once that it is a way.

@@ -144,7 +144,7 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
     val strange: Boolean = replay.strange
 
     fun to(tick: Int) {
-        while (game.now < tick) {
+        while (game.ticks < tick) {
             replay.tick()
             for (e in game.events) scene.happened(e)
             game.events.clear()
@@ -165,13 +165,20 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
     fun times(kind: String): Array<Double> {
         val r = Replay(zones.toList(), log.split('\n'), nth)
         val at = ArrayList<Double>()
-        while (r.game.now < r.end) {
+        while (r.game.ticks < r.end) {
             r.tick()
-            if (r.game.events.any { it.kind == kind }) at.add(r.game.now * JourneyGame.TICK_MS / 1000.0)
+            if (r.game.events.any { it.kind == kind }) at.add(r.game.ticks * JourneyGame.TICK_MS / 1000.0)
             r.game.events.clear()
         }
         return at.toTypedArray()
     }
+
+    /** The planned views: how many, their names (the room, or the place), and the picture of one, whatever he does. */
+    fun views(): Array<String> = game.views.mapIndexed { i, v ->
+        val x = (v.left + 0.5).toInt(); val y = (v.top + 0.5).toInt()
+        "$i ${game.rooms.firstOrNull { it.x0 == x && it.y0 == y }?.name ?: "${game.map.zoneAt(x + 1).name} ${x - game.map.zoneAt(x + 1).x0},$y"}"
+    }.toTypedArray()
+    fun stand(i: Int) = game.camera.stand(i)
 
     fun state(): String = "${game.state} ${game.ox},${game.oy} notes ${game.notes}"
 }
@@ -179,9 +186,9 @@ class Show(private val canvas: dynamic, atlas: dynamic, places: String, private 
 /** One run, as index.html sees it. */
 @JsExport
 class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Array<String>,
-          picture: (String) -> dynamic, seed: Int, aspect: Double, at: Int, how: String, version: String, wall: String, hebrew: Boolean) {
+          picture: (String) -> dynamic, seed: Int, /** see JourneySession.Start.of */ from: String, how: String, version: String, wall: String, hebrew: Boolean) {
     private val lines = ArrayList<String>()
-    private val run = JourneySession(zones.toList(), seed, aspect, at, Settings.of(how), version, wall) { lines.add(it) }
+    private val run = JourneySession(zones.toList(), seed, JourneySession.Start.of(from), Settings.of(how), version, wall) { lines.add(it) }
     private val gfx = CanvasGfx(canvas.getContext("2d"), atlas, places, picture).also {
         it.sliceName = { i -> run.game.map.sliceName(i) }
     }
@@ -203,7 +210,7 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
         gfx.keep(maxOf(0, i0 - 1), i1 + 1)
         val w = (canvas.width as Number).toFloat(); val h = (canvas.height as Number).toFloat()
         // no things on bare ground while the first pictures of the world are on their way
-        if (run.game.now == 0 && !gfx.ready(maxOf(0, i0), i1)) return gfx.box(0f, 0f, w, h, Scene.BLUE)
+        if (run.game.ticks == 0 && !gfx.ready(maxOf(0, i0), i1)) return gfx.box(0f, 0f, w, h, Scene.BLUE)
         run.scene.draw(gfx, w, h, run.part)
     }
 
@@ -229,26 +236,25 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
     fun cancel(t: Double) = fingers.cancel(t.toLong())
     fun key(d: Int) = run.turn(d, "key")
     fun end(why: String) = run.end(why)
-    /** Another view, or other rules: "camera=2 wall=1 ..." ([Settings]). */
+    /** Another view, or other rules: "time=0.4 wall=1 ..." ([Settings]). */
     fun set(how: String) = run.set(Settings.of(how))
 
     val marks: Int get() = run.marks
     /** Seconds since he won, or -1. */
     val won: Double get() = if (run.game.state == JourneyGame.State.WON) (run.game.now - run.game.wonAt) * JourneyGame.TICK_MS / 1000.0 else -1.0
-    val aspect: Double get() = run.game.viewW / run.game.viewH
-    /** The furthest lamp lit, or -1; its name; and the number of the one with a name. */
-    val lamp: Int get() = run.game.lamp?.order ?: -1
-    val place: String get() = run.game.lamp?.let { run.game.nameOf(it) } ?: ""
-    fun lampNamed(name: String): Int = run.game.lampNamed(name)
-    /** The first lamp of each zone: its number, and its zone's name and titles. */
+    /** Seconds since the game was over, or -1. */
+    val over: Double get() = if (run.game.state == JourneyGame.State.OVER) (run.game.now - run.game.overAt) * JourneyGame.TICK_MS / 1000.0 else -1.0
+    /** Where a later run can go on, or "". */
+    fun kept(): String = run.kept()
+    /** The worlds: where each begins, its titles, and where its rooms begin. */
     fun chapters(): Array<Array<Any>> =
-        run.chapters.map { (lamp, z) -> arrayOf<Any>(lamp, z.name, z.titleEn, z.titleHe) }.toTypedArray()
+        run.chapters.map { (at, z, rooms) -> arrayOf<Any>(at, z.titleEn, z.titleHe, rooms.toTypedArray()) }.toTypedArray()
 
     fun log(): String = lines.joinToString("\n")
 
     /** For the checks: where things are. */
     fun peek(): Array<Double> = arrayOf(run.game.headX, run.game.headY, run.game.notes.toDouble(), run.game.now.toDouble(),
-        run.game.camera.left(1.0), run.game.camera.top(1.0), run.game.viewW, run.game.viewH)
+        run.game.camera.left(1.0), run.game.camera.top(1.0), run.game.viewW, run.game.viewH, run.game.score.toDouble(), run.game.ticks.toDouble())
 
     /** For the checks: runs [n] ticks at once. */
     fun skip(n: Int) { repeat(n) { run.frame(JourneyGame.TICK_MS.toDouble()) {} } }

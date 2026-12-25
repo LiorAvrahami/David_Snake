@@ -1,0 +1,51 @@
+room: valley
+title: The valley of the shadow
+from: Psalm 23:4
+he: גיא צלמות
+he-from: תהילים כ"ג 4
+spears: 0
+grid:
+#########################OOO#####
+#########################OOO#####
+##.........##############...#####
+##.........##############...#####
+##.........##############...#####
+##.........##############eee#####
+#G...........................T###
+#G.........................h.T###
+##.........######################
+##.....S...######################
+##.........######################
+##.........######################
+##.........######################
+####III##########################
+####III##########################
+legend:
+I in U
+O out U
+S sheep
+G gong red hold=5
+e gate red not
+T tower L area=9,6,28,7
+
+about:
+**Idea.** A gorge two cells wide. At its end stands Saul, and beside him, to the left, is the way out, open. David runs, Saul throws, David ducks aside, the spear flies past him and all the way back: **dong**, it hits the bell at the other end, and the gate falls shut in front of his nose, as long as the bell rings. Saul throws again and again, the bell never stops. He tries to be quicker:
+no. Then he remembers what spears do in wool. Aha: he drives the sheep before him through the gorge. Every spear sticks in its wool, the bell is silent, the gate stays open, and nothing can touch him.
+
+**Solution.** 1. In from below, under the sheep (7,9), up: it goes to row 7 or 6. 2. Around it to its left, right: into the gorge, sheep in front, rows 6 or 7. 17 steps, 3.1 s; one or two spears stick in the wool. 3. At (25..27,6) up through the gate, out at the top. 6 to 8 s (solver, never once in a spear's way: 5.9). If he misses the turn, the sheep stops at the rock (28,6) and he stops softly behind it, at (27,6), right under the gate: he can stand there in peace and swipe up.
+
+**Why nothing else works.** Without the sheep: Saul needs 0.8 s to throw and the spear 1.2 s to the bell, so it rings about 2 s after he has come into Saul's rows, and he needs 3.2 to the gate. As Saul throws every 1.4 to 1.9 s and the bell rings 5 s, the gate then stays shut as long as he is in there. (Solver, with wish (a): no way without the sheep for every rhythm of Saul between 1.1 and 2.3 s.)
+There is a second, poorer way that also needs the idea: leave the sheep in row 6 in front of the bell and run along row 6. Then the bell is silent too, but the spears hit him: one or two notes. I would leave that in: the same thought, less well done.
+
+**Harps.** One at (27,7), right at Saul's feet. Who drives the sheep along the *lower* row picks it up on the way, in full cover; from the upper row it costs four steps in the open (0.7 s, just less than Saul needs to throw). So it asks which row to take.
+
+**Scene.** "Yea, though I walk through the valley of the shadow of death, I will fear no evil" (Psalm 23:4), and "thou, O Lord, art a shield for me" (Psalm 3:4). A dark red gorge between high cliffs, bones of a camel, one vulture. Two bronze bells on the gatepost of the watch at the left. Saul stands on a rock at the end and gets angrier with every throw;
+the sheep ends up looking like a hedgehog and is quite unmoved by it.
+
+**Difficulty.** 6.
+
+**Must have met before.** Saul's spear and the gong, `gate not`, a tower; that spears stick in wool (at least seen once in the gardens).
+
+**Needs from the engine.** Wish (a), a ringing gong that is hit again starts its time anew: without it he can slip through when the bell stops (about 9 s of circling in the gorge). Wish (b), the gate shut while either bell rings. The tower: Saul on (29,6) and (29,7), throws left, arena columns 9 to 28, rows 6 and 7, first throw at once when David comes in. No other attacks in this room.
+
+**What still worries me.** The bells are at the far left, the gate at the right: the wire between them must flash when the bell rings, or he will not connect the two. In the hall itself Saul must be calm, that is where he thinks.

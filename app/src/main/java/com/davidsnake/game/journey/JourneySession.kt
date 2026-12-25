@@ -20,16 +20,19 @@ import kotlin.math.hypot
 class JourneySession(files: List<String>, private val seed: Int, private val from: Start, how: Settings,
                      version: String, wall: String, private val lab: (String) -> Unit) {
 
-    /** Where a run begins: at the start (-1), a lamp or a room ([JourneyGame.begin]), with
-     *  so many notes (-1: the usual), a score, and without the harps already taken. */
-    class Start(val at: Int = -1, val notes: Int = -1, val score: Int = 0, val taken: List<Int> = emptyList()) {
+    /** Where a run begins: at the start (-1), a lamp or a room ([JourneyGame.begin]), or the [place]
+     *  of that name, with so many notes (-1: the usual), a score, and without the harps already taken
+     *  (of the zones with the sum [zones]: in others they have other numbers). */
+    class Start(val at: Int = -1, val notes: Int = -1, val score: Int = 0, val taken: List<Int> = emptyList(),
+                val place: String = "", val zones: String = "") {
         companion object {
-            /** Reads what [JourneySession.kept] wrote; [lampNamed] finds the lamp. */
-            fun of(text: String, lampNamed: (String) -> Int): Start {
-                val w = text.split(' ')
+            /** Reads what [JourneySession.kept] wrote, or "room:NAME", or "" (the start). */
+            fun of(text: String): Start {
+                val w = text.trim().split(' ')
+                if (w[0].isEmpty()) return Start()
                 val n = w.drop(1).associate { it.substringBefore('=') to it.substringAfter('=', "") }
-                return Start(lampNamed(w[0]), n["n"]?.toIntOrNull() ?: 5, n["s"]?.toIntOrNull() ?: 0,
-                    (n["t"] ?: "").split('.').mapNotNull { it.toIntOrNull() })
+                return Start(-1, n["n"]?.toIntOrNull() ?: 5, n["s"]?.toIntOrNull() ?: 20,
+                    (n["t"] ?: "").split('.').mapNotNull { it.toIntOrNull() }, w[0], n["z"] ?: "")
             }
         }
     }
@@ -58,30 +61,39 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         override val keepsTurns get() = true
     }
 
-    /** The first lamp of each zone: its number, and the zone. */
-    val chapters: List<Pair<Int, Zone>> = game.map.zones.mapNotNull { z ->
-        game.lamps.firstOrNull { it.x in z.x0 until z.x0 + z.w }?.let { it.order to z }
+    /** The worlds that one can begin at: the name of their first lamp, the zone, and their rooms' names. */
+    val chapters: List<Triple<String, Zone, List<String>>> = game.map.zones.mapNotNull { z ->
+        game.lamps.firstOrNull { it.x in z.x0 until z.x0 + z.w }?.let { l ->
+            Triple(game.nameOf(l), z, game.rooms.filter { it.x0 in z.x0 until z.x0 + z.w }.sortedByDescending { game.goalAt(it.px, it.py) }.map { "room:" + it.name }) }
     }
 
     /** Called when a double tap marks the moment. */
     var onMark: (() -> Unit)? = null
     var marks = 0; private set
     private var over = false
+    private val sum = JourneyMap.sum(files)
+    /** Where it began: -1, a lamp or a room. */
+    val at: Int = if (from.place.isEmpty()) from.at
+        else if (from.place.startsWith("room:")) game.rooms.indexOfFirst { it.name == from.place.substring(5) }.let { if (it < 0) -1 else JourneyGame.ROOMS + it }
+        else game.lampNamed(from.place)
 
     init {
-        lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":${from.at},"notes":${from.notes},"score":${from.score},"taken":"${from.taken.joinToString(".")}","zones":"${JourneyMap.sum(files)}","set":"$how"}""")
+        val fresh = at < 0 && from.place.isNotEmpty()                 // a place that is no more
+        val taken = if (fresh || from.zones.isNotEmpty() && from.zones != sum) emptyList() else from.taken
+        val notes = if (fresh) -1 else from.notes; val score = if (fresh) 0 else from.score
+        lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":$at,"notes":$notes,"score":$score,"taken":"${taken.joinToString(".")}","zones":"$sum","set":"$how"}""")
         game.set(how)
-        game.begin(from.at, from.notes, from.score, from.taken)
+        game.begin(at, notes, score, taken)
     }
 
     /** Where a later run can go on: at the last lamp, with what he has now; "" while there is none, or when all is over. */
     fun kept(): String {
         val l = game.lamp ?: return ""
-        if (game.state == JourneyGame.State.OVER || game.state == JourneyGame.State.WON || from.at < 0 && game.lamps.firstOrNull() === l && game.harpRoom != null) return ""
+        if (game.state == JourneyGame.State.OVER || game.state == JourneyGame.State.WON || game.harpRoom != null) return ""
         val notes = if (game.state == JourneyGame.State.FALLEN) game.riseNotes else game.notes
         val score = if (game.state == JourneyGame.State.FALLEN && !game.washed) game.score - game.riseNotes else game.score
         if (notes + score == 0 && game.state == JourneyGame.State.FALLEN) return ""
-        return "${game.nameOf(l)} n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")}"
+        return "${game.nameOf(l)} n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")} z=$sum"
     }
 
     /** The player wants another view, or other rules. */
@@ -117,7 +129,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
             // up again, or in a new room, he waits for the next swipe, not for the end of the last one
             if (e.kind == "up" || e.kind == "look") { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
             when (e.kind) {
-                "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed", "hurt", "bank", "over", "sling", "gong", "cutRope", "sun", "lap" ->
+                "fall", "swept", "lamp", "crown", "gateOpen", "bump", "button", "buttonUp", "passed", "hurt", "bank", "over", "sling", "gong", "cutRope", "sun", "lap", "felled" ->
                     lab("""{"k":"${e.kind}","n":${game.ticks},"x":${game.ox},"y":${game.oy},"notes":${game.notes},"score":${game.score}}""")
                 "look" -> lab("""{"k":"look","n":${game.ticks},"room":"${e.tag}"}""")
             }

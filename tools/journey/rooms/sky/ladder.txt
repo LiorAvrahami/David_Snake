@@ -1,0 +1,56 @@
+room: ladder
+title: Angels ascending and descending
+from: Genesis 28:12
+he: מלאכים עולים ויורדים
+he-from: בראשית כ"ח 12
+spears: 0
+grid:
+#################################
+#################################
+##..##.....................g...OO
+##..##.###.................g...OO
+##.J##.##########################
+##.###.##########################
+##.p##....................#######
+##.p######................#######
+##.p######...###...###....#######
+##.#######...###...###....#######
+##..######...###...###....#######
+##..######................#######
+##..######h...............#######
+################III##############
+################III##############
+legend:
+I in U
+O out R
+J twin same D
+p plate red
+g gate red
+
+about:
+**Idea.** Jonathan stands on the top rung of a ladder with three rungs; the middle one is the red plate for the door at the top right. First try: a lap
+round the cloud (he knows the crank from the desert), Jonathan stands on the middle rung, the door opens, David runs there. Why it fails:
+the way to the door leads left and up through the chimney, and that lifts Jonathan one rung further: the door shuts before David's nose.
+He goes back, and it opens again. Open when he is away, shut when he is there: a real tease. Aha: the way to the door is itself a turn of
+the crank. So Jonathan has to stand one rung too low when I set off, with the door shut.
+
+**Solution.** Up to (6,17); a lap against the clock round the left cloud (left to (6,10), down, right to (12,17), up): middle rung, the door opens (4.9 s: the
+temptation). A second lap: bottom rung, the door is shut (9.5 s). Now set off: left along row 6 to (6,6) (12.6 s), up the chimney to (2,6), right:
+Jonathan climbs with him and steps onto the red rung (13.5 s), the door opens 20 cells ahead of David. Out at 17.8 s; best possible 11.7 s.
+
+**Why nothing else works.** The plan "first open it, then run there" failed 200 times out of 200. The chimney is one cell wide and exactly 4 high: always one rung,
+never two. From the top rung he can't climb any higher and stays there: shut. In the upper lane (2 rows) there is no room for a lap. My first draft had a chimney two cells wide: there
+David could turn Jonathan round on the spot, and the idea was gone. So it must stay one wide; walls lead him into it at both bends.
+
+**Harp.** (12,10), the outer corner of the lap round the cloud.
+
+**Scene.** Jacob's ladder: "a ladder set up on the earth, and the top of it reached to heaven, and behold, the angels of God ascending and descending on it"
+(Genesis 28:12). Jacob lies at the foot with his head on a stone and snores. The angels on the ladder politely make room for Jonathan each time
+("sorry", "after you", "sorry"), and one carries a sign KEEP RIGHT. The hall is a big cloud with two holes in it, the chimney a rolled-up small one, the
+door a gate of light with a doorman angel who shakes his head, or nods.
+
+**Difficulty 8.** Before it: the climb (absolutely), the chair.
+
+**Worry.** Without the climb fresh in mind this is too hard; put the_bell and two or three other rooms between them, not a whole evening. The tease may annoy somebody
+who does not see what Jonathan does on the way: ladder and chimney have to be close to each other in the picture (they are: columns 2 to 9). One in eight
+strolls of two minutes gets out by luck.

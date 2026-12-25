@@ -1,0 +1,50 @@
+room: sleeper
+title: What meanest thou, O sleeper?
+from: Jonah 1:6
+he: מה לך נרדם
+he-from: יונה א' 6
+spears: 0
+grid:
+########################OO#######
+########################OO#######
+########################OO#######
+~~~~~~~#################EE~~~~~~~
+~~~w~~~..........b######NN~~~~~~~
+~~~~~~~..........######....~~~~~~
+~~~~~~~.....S....######....~~~~~~
+II...............######....~~~~~~
+II...............######....~~~~~~
+II.....A.........s.........~~~w~~
+#################~~~~~~h...~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#################################
+#################################
+#################################
+legend:
+I in R
+O out U
+A button blue hold=7.5
+s sling
+w portal white
+b gong red hold=8
+N gate red not
+E gate blue
+S sheep
+
+about:
+**Idea.** *This time the stone is the trouble, and wool swallows a stone.* A sling lies in the only gangway: he can't pass it without kicking the stone loose, and the stone goes round the world and rings the very bell that must not ring.
+- *First try:* button, gangway, and he sees both gates open before him. The stone flies ahead of him over the water, into the portal, comes out at the far left behind his back, crosses the whole quay and: DING. Saul sits up, the red gate falls shut before David's nose. He runs circles until Saul sleeps again, but by then the blue clock has run out; and on the way back to the button he passes the sling again.
+- *Why it fails:* the stone needs 1.2 s to the bell, he needs 2.1 s to the gate; the bell shuts it for 8 s, the button holds the other one for 7.5 s, and 1.8 s of those are gone when he comes to the sling.
+- *Aha:* follow the stone with your eyes: it comes back along the upper edge of the quay. Something soft has to stand there. The sheep!
+
+**Solution.** Button 7,9 going right; under the sheep and up: two pushes and it stands at 12,4 against the upper wall, in the stone's row (9 cells after the button); right to column 16, down to row 9, into the gangway (17,9): the stone flies its round and gets stuck in the wool: "baa". On to 24,9, up through both gates at 24,4 and 24,3. From button to gate 31 cells = 5.6 s of 7.5 s (1.34 times). It works as well with the sheep first and the button after it, and with the sheep pushed before him through the gangway (a shield): the same thought, all welcome.
+
+**Why nothing else works.** Search (6 million states): if the sheep never stands in row 4 nor in the gangway there is no solution, neither with waiting nor with the trick of unloading the sling by crossing it to the left (a new stone lies there after 3 s; to the button and back takes 20 cells = 3.6 s; don't move the button nearer to the gangway). The red gate must come before the blue one: the blue one would stay open.
+
+**Harps.** One (23,10) in the corner of the king's deck, right under the sleeping guards: 6 cells more while the clock runs, there is just enough time for it.
+
+**Scene.** The harbour at night, Saul's royal galley. 1 Samuel 26: the king asleep among his men, his spear stuck in the ground at his head and the jug of water beside him, Abner snoring next to him (between the quay and the deck, columns 17 to 22, rows 5 to 8). Everything is dim and blue, "zzz" rises. The bell hangs at 17,4 on the mast. When it rings: Saul sits up with his nightcap askew, the guards drop the gate; nobody there; he lies down again, zzz. If the sheep catches the stone, only one eye opens. The two portals sit on rocks left and right, like the two eyes of the harbour.
+
+**Difficulty** 7. **Before it:** sling, gong, `gate not`, wool stops stones, stones fly through portals (a room before should show it once, without a riddle).
+**Spears:** none at all: he sleeps. A quiet room between two loud ones is a treat in itself.
+**Worry.** The stone's round must be seen: slow it down a little, or let it draw a bright trail. The gangway is one cell wide; it lies at the quay's lower wall, along which he comes, and he is in its row from the button on.

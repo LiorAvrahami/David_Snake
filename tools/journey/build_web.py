@@ -26,7 +26,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAME = os.path.join(ROOT, "app", "src", "main", "java", "com", "davidsnake", "game")
-ASSETS = os.path.join(ROOT, "app", "src", "main", "assets", "journey")
+ASSETS = os.environ.get("JOURNEY_ASSETS") or os.path.join(ROOT, "app", "src", "main", "assets", "journey")      # (others: to try them)
 WEB = os.path.join(ROOT, "web")
 ICON = os.path.join(ROOT, "app", "src", "main", "res", "mipmap-xxxhdpi", "ic_launcher.png")
 PAGES = os.path.join(ROOT, "docs", "play")

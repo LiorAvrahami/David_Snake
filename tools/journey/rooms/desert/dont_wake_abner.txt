@@ -1,0 +1,52 @@
+room: dont_wake_abner
+title: Don't wake Abner
+from: 1 Samuel 26:14
+he: לא להעיר את אבנר
+he-from: שמואל א כ"ו 14
+spears: 0
+grid:
+######################OOO########
+######################OOO########
+##............h..#####bbb########
+##............h..#####...########
+##....#######....#####nnn########
+##....#######....###...........##
+II.B............s..............a#
+II.B............s..............a#
+##....#######....###...........##
+##....#######....###...........##
+##...............################
+##...............################
+##...............################
+#################################
+#################################
+legend:
+I in R
+O out U
+B button blue hold=7
+s sling
+a gong red hold=8
+n gate red not
+b gate blue
+
+about:
+**Idea.** A runway: the button lies in his way, the blue gate opens, straight ahead is the pass. In front of the pass lie two slings, side by side: he can't get in without running over one. He runs, the stone flies ahead of him through the pass and
+the hall behind it, right into the alarm gong. Abner wakes up and stands in the way for 8 s; the blue gate has less than 5 left. Second try, faster: the same. On the way back he sees the stone fly to the left, because he goes left. The aha: the stone flies the way I am
+going when I step on it. So don't come straight; come along the wall, step on the sling going down (or up), let the stone fly into the sand, and turn into the pass.
+
+**Solution.** 1. In at (2,6), button at (3,6) or (3,7): blue for 7 s.
+2. Along the runway to (13,6), up to (13,5), right to (16,5): 14 cells, 2.5 s.
+3. Down to (16,6): the stone flies down column 16 and dies in the wall. Right into the pass (17,6).
+4. (20,6), up to row 5, right to (22,5), up through Abner's place (22,4), which is free, and the blue gate (22,2). Button to gate 25 cells = 4.5 s; by the top lane (row 3) and down the wall 29 cells = 5.2 s, hold is 1.35 times that.
+
+**Why nothing else works.** The only way into the pass is over (16,6) or (16,7). Whoever steps on it from the left sends a stone to the gong, and the alarm (8 s) outlasts the blue clock (7 s), whatever he does meanwhile. Draining the slings first does not
+help: new stones after 3 s, and slings to button and back is 27 cells = 4.9 s. Search: no way out without stepping on a sling from above or below.
+
+**Harps.** Two in a net that hangs on the orange rope at the top of column 16. To cut it he has to run UP column 16 over a sling: who wants the harps has learned the trick, before or after.
+
+**Scene.** 1 Samuel 26: the king's camp at night in the desert of Ziph, everybody asleep, Saul snoring with his spear stuck in the ground at his head and the water jug beside it. Abner, the bodyguard, sleeps in a folding chair across the way out; at the gong he
+jumps up with a halt sign ("Who are you that calls to the king?", 26:14), looks around for 8 s, and falls asleep again. No spears here: Saul snores. Over the slings a sign "lost property".
+
+**Difficulty** 6. **Must have met:** the sling, `gate not`, countdowns. No spears. **My rating:** 9/10.
+
+**Worry.** A player who turns one cell too early into row 5 by mistake passes by accident; the runway (two wide, between two rows of tents) is there to prevent it. The two halves of the way out (Abner, then blue) must be read as two different things.

@@ -1,0 +1,47 @@
+room: he_is_sick
+title: He is sick
+from: 1 Samuel 19:14
+he: חולה הוא
+he-from: שמואל א י"ט 14
+spears: 0
+grid:
+##III############################
+##III############################
+##...############################
+##...###P...c.....J........######
+##...############################
+##...############################
+##.......A.....................##
+##...........................h.##
+##..................#####......##
+##..................#####......##
+##.............................##
+##.............................##
+#############ggg#################
+#############OOO#################
+#############OOO#################
+legend:
+I in D
+O out D
+J twin same L
+P plate red
+g gate red
+A button blue hold=4.5
+c gate blue
+
+about:
+**First try, and why it fails.** (1) He comes from the left, runs over the bell (9,6), the curtain goes up, and Jonathan walks *away* from the bed, because David is going right; turning at once does not help, there are only 7 cells to the left of the bell and Jonathan needs up to 18. (2) So with a run-up from the right: bell, seven more cells, Jonathan in bed, the window opens. Down and right to the window: at the first step to the right Jonathan sits up, at the fifth he is out through the curtain, and the window is shut.
+
+**The aha.** All through the palace the clock was the enemy. Here it is the lock: stay on the left until it has run out. Then Jonathan has four cells and cannot get away, and the rest is `after_you` once more, in a box that the player has built himself.
+
+**Solution in steps.** (3,0) down, right along the top wall to about column 27 (Jonathan to the right end of his room), turn, left along the top wall: bell at 10.1 s, Jonathan at the curtain (13,3), through it, in bed (8,3) at 11.0 s, David at (4,6). One round in the left part (down the wall, 2 right, up, 2 left, down: about 14 cells) until the curtain falls at 14.6 s; Jonathan may get up and lie down again meanwhile, as long as he is not in the curtain when it falls. Then right along row 10 past the window to column 18, down to the bottom wall, left: after three steps he is in bed, the window opens (18.2 s, David at (15,11)), down the rope: 18.7 s.
+
+**Why nothing else works** (searched): with the curtain open Jonathan would need 18 steps to the left in one go and then the window: from the right wall to the window there are 15. The bell is 4 cells left of the window, so nobody can ring and come to the window from the right in 4.5 s. The one other way in is to ring on the way right, to turn eight or nine cells later (not seven, not ten) and to come back without touching the bell: then Jonathan slips in with the last tick and the curtain falls behind him at once. Two cells out of twenty, so it will hardly happen by chance.
+
+**Harps.** One at the far right (29,7): it gives the reason to be there, where the run-up begins.
+
+**Scene.** Michal's bedroom at night (1 Samuel 19:11-17). The bed with curtains, on the pillow a wig of goats' hair (19:13), which Jonathan puts on when he lies down; the household god that she really put in there stands offended in the corner. Michal holds the curtain cord and lets go when her arm gets tired (the clock). The plate is the bed, the wire goes to a keyhole with an eye in it: the guard; when he sees somebody lying there he nods, and on the door the sign turns to "He is sick" (19:14). The gate is the window, below it the rope of knotted sheets, David's way down (the way out goes down). Behind the door, small, two of Saul's men with a stretcher: "bring him to me in the bed!" (19:15).
+
+**Difficulty** 5, the last room of the palace. **Must have met:** `after_you`, a button with a clock.
+
+**What still worries me.** It is two thoughts, not one (the run-up, then the falling curtain), and the second one is the good one; if testers get stuck on the first, start Jonathan further left or give the bell 5 s. Whoever dawdles at the left for 1.5 s by chance never meets the open curtain; he has then solved an easier room and will not know it. The round on the left is 1.5 to 2 s of waiting: short, with 7 x 6 cells of room for it. Jonathan's curtain is a gate in *his* part: it stops him while it is shut and does not fall while he stands in it. Needs peace from Saul.

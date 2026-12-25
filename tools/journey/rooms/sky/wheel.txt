@@ -1,0 +1,48 @@
+room: wheel
+title: They shall run, and not be weary
+from: Isaiah 40:31
+he: ירוצו ולא ייגעו
+he-from: ישעיהו מ' 31
+spears: 0
+grid:
+#################################
+#################################
+####........................p####
+####.############################
+####.##################........##
+####.####......2......g........OO
+####.####.............g........OO
+####.####.............#........##
+####.####1...........1#.......h##
+####.####.............###########
+####.####.............###########
+####.####h.....2......###########
+####J############...#############
+#################III#############
+#################III#############
+legend:
+I in U
+O out R
+J twin same U
+p plate green
+g gate green
+1 portal red
+2 portal blue
+
+about:
+**Idea.** Jonathan walks outside on the hull of the space station: 10 rungs up, then 24 cells along the gangway to a plate at the far end. David is inside, in a chamber of 13 x 7. **First try:** he runs up: Jonathan climbs, but the chamber is too low, two rungs are missing at the least, and when David turns back Jonathan comes down again. Whatever David walks, he has to walk back. **Aha:** not through the portals: the one in the ceiling leads to the floor, the one on the right to the left. I can go up, or right, for ever, and never have to come back. The chamber is a running wheel, and Jonathan walks on and on. (And once he stands at the end I need only leave the wheel without a step to the left.)
+
+**Solution.** In from below at column 18. Up 7 (Jonathan 7 rungs), left 3 (he is on the ladder: sideways nothing happens), up into the blue portal (15,5), out at (15,11) going up (2.0 s), up 3: he is on top. Right along row 8 through the red portal (21,8) to (9,8) at 3.6 s, a whole round (5.8 s), and 6 more: Jonathan stands on his plate, the gate is open (7 s). Up 2, right 9 through the gate (22,6) at 8.5 s: no step to the left, so he stays.
+
+**Why nothing else works.** In a straight lane without corners he is always just as far as David has got to the right; the chamber gives 12, the gangway is 24; it gives 6 to 8 up, the ladder is 10. Solver: no solution without the red pair, none without the blue one.
+
+**Harps.** (9,11), the corner at the lower left of the wheel: whoever fetches it while Jonathan is out on the gangway sends him back by as many cells as he goes left (a cheap lesson); (30,8) behind the gate, a present.
+
+**Scene.** A space station, a wink at "2001": David runs in the big training wheel, a hamster looks on with respect. Outside Jonathan in a space suit, on magnetic boots, clack, clack, with the earth behind him. A sheep in a space suit floats past the window on a line. "They shall run, and not be weary; and they shall walk, and not faint" (Isaiah 40:31). The display on the wall counts the kilometres to Jerusalem.
+
+**Difficulty.** 8 to understand, 5 to do
+
+**Must have met.** Jonathan and his plate, portals, Babel.
+
+**Worries.** The portals are one cell each at the end of a row, and a wall is beside them: draw a bold running lane along row 8 and column 15 that leads into them (if portals can be 2 or 3 cells wide, make them so here). A tail of 13 or 14 notes is longer than the round (12) and gets cut by one or two. Peace, please: no Saul in this room, he would hit him in the lane every time.
+

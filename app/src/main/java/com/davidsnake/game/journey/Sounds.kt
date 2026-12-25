@@ -168,6 +168,8 @@ object Sounds {
             "sling" -> listOf(Play("snap", 0.6, 1.2), Play("whoosh", 0.8, 1.35, 0.03))
             "clack" -> listOf(Play("click", 0.9 * near, 1.5), Play("wood", 0.6 * near, 1.2, 0.03))
             "wool" -> listOf(Play("thud", 0.5 * near, 1.5))
+            "clang" -> listOf(Play("bell", 0.55 * near, 2.6), Play("click", 0.9 * near, 0.7))
+            "felled" -> listOf(Play("horn", 1.0, 1.0), Play("rumble", 1.0, 0.8, 0.45), Play("thud", 1.0, 0.6, 0.6))
             "dazed" -> listOf(Play("wood", 0.9, 0.8), Play("thud", 0.7)) + (0..4).map { Play("bell", 0.25, 1.6 + 0.25 * (it % 2), 0.15 + it * 0.16) }
             "sun" -> strum(4, intArrayOf(0, 2, 4, 7, 9, 11), 0.07, 0.5) + listOf(Play("bell", 0.6, 0.75), Play("bell", 0.4, 1.5, 0.3))
             "lap" -> listOf(Play("horn", 0.9, 0.9 + 0.04 * e.n), Play("rumble", 0.5 + 0.06 * e.n, 0.9, 0.5))

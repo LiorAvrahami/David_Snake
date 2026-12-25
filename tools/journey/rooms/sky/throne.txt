@@ -1,0 +1,50 @@
+room: throne
+title: He bringeth low, and lifteth up
+from: 1 Samuel 2:7
+he: משפיל אף מרומם
+he-from: שמואל א ב' 7
+spears: 0
+grid:
+#################################
+#################################
+###.###################1#########
+###.#......#..................tOO
+###.#.......s.................tOO
+###.#.P......................htOO
+###.#....~~~~~~~...####G#########
+###J#....~~~~~~~...##############
+#####....~~~~~~~...##############
+II.................##############
+II..........S......##############
+II.........#......h##############
+############1####################
+#################################
+#################################
+legend:
+I in R
+O out R
+J twin same U + plate red2
+S sheep
+P plate red1
+s sling
+G gong red3 hold=6
+1 portal blue
+t gate red1+red2+red3
+
+about:
+**Idea.** The gate to the throne has three gems, for all who have helped him: the **sheep**, the **stone** and **Jonathan**. It stands at the top right, and a broad way leads up to it. Jonathan stands on his plate at the foot of a ladder. **First try:** sheep on its plate (one gem), gong rung with the sling (second gem, 6 s), and up to the gate: there is time enough (18 steps = 3.2 s), but with every step up Jonathan climbs up with him, off his plate. The nearer David gets to the throne, the further the friend is from his place. **Aha:** I must not walk up there at all. The stone has shown it: it flew DOWN into the pit and came out ABOVE, before the gate. Whoever wants to get up to the throne must go down. So one run: the stone ahead, down round the abyss, Jonathan goes down with me and stands, I throw myself into the pit after my stone and fall out of the sky before the open gate.
+
+**Solution.** In at row 9. (1) The sheep is grazing at the pit, in the stone's way: round it to the right side (13,10), left 6 to (6,10), from below up 5 onto the plate (6,5): 4.7 s. (2) Up to the top row, left along it to the rock (11,3), which turns him down at column 12, over the sling (12,4) at 7.2 s. The stone flies over the abyss, into the pit (12,12), out at (23,2), gong (23,6): 6 s. (3) At the edge right 4, down 6 (now Jonathan stands: all three gems burn, 8.8 s), left 4 along row 11 to the rock (11,11), which turns him down into the pit (10.1 s), out above at (23,2), down 2, right 7: through the gate (30,4) at 11.7 s. From the sling to the gate 25 steps = 4.5 s of 6 s (1.33 times).
+
+**Why nothing else works.** On foot he is in rows 3 to 5 before the gate, and Jonathan is then 3 to 5 rungs up; there is no way to walk him down there. Solver (5 million states): no solution if David himself may not use the portal, also with a tail of 14 notes; none without the sheep, the sling or Jonathan. The sheep in the pit's column stops the stone (wool), so it has to come first: the order is forced without a word. A sheep pushed into a corner walks home by itself. Both rocks are there so that the two openings one cell wide are found by running against them.
+
+**Harps.** (29,5) right before the gate: seen on the first visit on foot; (18,11), lower right corner of the lower hall, two steps off the last run.
+
+**Scene.** The forecourt of heaven: the upper way is the steps of the throne with the lions on both sides (1 Kings 10:18-20), and through the gate one sees the throne shining. The ladder is Jacob's (Genesis 28:12), two angels squeeze past Jonathan, one up, one down. The pit is a well with stars at its bottom; the abyss is full of slow planets. The sun, awake at last, the moon and the sheep look on. "He bringeth low, and lifteth up ... to set them among princes, and to make them inherit the throne of glory" (1 Samuel 2:7-8). When the gate opens all go in with him: the sheep ("I took thee from the sheepcote", 2 Samuel 7:8) and Jonathan ("thou shalt be king over Israel, and I shall be next unto thee", 1 Samuel 23:17).
+
+**Difficulty.** 10 for all it joins; the last run is 5 s of pure pleasure once it is understood
+
+**Must have met.** everything: sheep and wool, sling, stones through portals, gong with a clock, Jonathan and his plate, Babel (steps, not leaps).
+
+**Worries.** Three gems, three things: some will need a while to see that Jonathan is the one that fails; his gem must go out visibly and with a sound as David climbs. The last run has 1.5 s to spare; if that is too harsh give the gong 7 s, nothing breaks (checked up to 7 s on foot). Few spears here, and none during the last run, if that can be arranged. Who falls into the pit by chance early on sees that Jonathan stays below: good, that is the hint.
+

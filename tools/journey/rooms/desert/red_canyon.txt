@@ -1,0 +1,50 @@
+room: red_canyon
+title: First the king, then the gong
+from: 1 Samuel 23:26
+he: קודם המלך, אחר כך הגונג
+he-from: שמואל א כ"ג 26
+spears: 0
+grid:
+#################################
+#######################a#########
+##...................#...#.h#####
+##...................#...#..#####
+##...................#.t.#..#####
+##.......#####.......#...#..#####
+##.......#####..............#####
+##.......#####..............g..OO
+##.......#####..............g..OO
+##...............s..........g..OO
+##..........................#####
+##..........................#####
+##..........................#####
+####III##########################
+####III##########################
+legend:
+I in U
+O out R
+s sling
+t sling
+a gong red
+g gate red
+tower top
+
+about:
+**Idea.** The gong hangs on the rim, a sling lies right below it, in a little bay: easy. He runs up over the sling, the stone flies up, and hits the king on the head, for the king walks on the rim above him, wherever he goes. Again: the king again. He is
+up on his feet just before the next stone lies ready. The aha: he is always in the line because he follows me; so he has to lie down before I get there. The other sling is not for the gong, it is for the king.
+
+**Solution.** 1. In at (6,12), right along row 10 to (17,10), up over (17,9): the stone hits Saul at (17,1). He is out for 2.7 s.
+2. Up to row 6, right to (22,6), up the bay and over (23,4) going up: 11 cells = 2.0 s after the first shot (2.7 is 1.35 times that). The second stone rings (23,1): red for good.
+3. Out of the bay, down to (27,7), right through the gate. 10 cells. 6.7 s in all.
+
+**Why nothing else works.** The gong can only be reached up column 23. The same sling twice does not do: 3 s until the new stone, 2.7 s until the king is up. Sideways over the first sling is a shot into the rock (or the gate). Search: no way out without the first sling, none if the king never falls.
+
+**Harps.** (27,2), in a blind little bay two cells wide beside the gong, under the king's spears.
+
+**Scene.** The red canyon near Eilat, narrow, striped red and orange. "Saul went along one side of the mountain, David along the other" (1 Samuel 23:26). On the rim a camp kitchen; the gong is the dinner gong, a cook behind it. The king falls over with his legs in the air, three little crowns circle
+round his head, and he gets up with a bump, later with two. A sign at the entrance: "Beware of falling kings."
+
+**Difficulty** 6 to 7. **Must have met:** the tower, the sling, the gong. Best soon after under_the_bell (there he learned that the king is always above him). **My rating:** 8/10.
+
+**Worry.** Two numbers are needed: the king out for a little less than the 3 s of the sling (if he is out longer elsewhere, give this room its own), and Saul must really be in David's column when he shoots. If he stands still while throwing he can be 3 or 4 cells behind, and a lucky first shot
+gets past him: let him not throw while David is in the bay (columns 22..24).

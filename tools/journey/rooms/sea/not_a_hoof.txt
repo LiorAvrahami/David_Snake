@@ -1,0 +1,50 @@
+room: not_a_hoof
+title: Not a hoof shall be left behind
+from: Exodus 10:26
+he: לא תישאר פרסה
+he-from: שמות י' 26
+spears: 0
+grid:
+#################################
+#################################
+##..........~~~~~~~~~.........GOO
+##......S...~~~~~~~~~.........GOO
+##..........~~~~~~~~~.......p.GOO
+##..p.......~~~~~~~~~.........###
+II..........sssssssss.........###
+II.M........sssssssss..#......###
+II......#...sssssssss.........###
+##..........~~~~~~~~~.........###
+##..h.......~~~~~~~~~.........###
+##..........~~~~~~~~~..h......###
+############~~~~~~~~~#Y##########
+#################################
+#################################
+legend:
+I in R
+O out R
+p portal purple
+S sheep
+M button blue
+s sea blue hold=4
+Y plate yellow
+G gate yellow
+
+about:
+**Idea.** *The portal is for David. The sea is for the sheep.* For the first time the parted sea is not his way but somebody else's.
+- *First try:* he steps on the staff right at the entrance, the sea parts, he runs through (everybody does, it is glorious): the gate on the other shore wants something on the plate, and there is no sheep on this side. Back through the portal, there it stands. He pushes it against the portal: baa. Through the sea then: he presses the staff, runs to the sheep, turns it round ... and the water is closed again.
+- *Why it fails:* the sea waits 3.4 s; to fetch the sheep from its meadow, get behind it and bring it to the water takes even the best player 3.7 s.
+- *Aha:* first bring the sheep before the sea, in one line with the staff, THEN press the staff and run straight on: staff, sheep, sea.
+
+**Solution.** From above push the sheep down from 8,3: the boulder at 8,8 stops it in row 7 by itself (4 pushes). Round to the left, over the staff at 3,7 going right; 4 cells further he meets the sheep and pushes it into the sea that is just opening (he is in it from the 9th to the 18th cell after the staff: 1.6 to 3.2 s; at 3.4 s the water begins to close, at its beginning). On the other shore the boulder at 23,7 stops the sheep at 22,7. Round it (up is free: 21,6 - 22,6), push it down the shore: 5 cells, the last one is the plate at 22,12, in a niche that holds it. Right and up to the gate at 30, rows 2 to 4. 62 cells = 11 s from the entrance to the gate.
+
+**Why nothing else works.** Search: without the sheep on the other shore no solution, not even with 14 notes lying on the plate (the way from the plate to the gate is 16 cells and more). And with 3.4 s the shortest solution of all is the one above: line up first, then the staff. (From 3.7 s on somebody perfect could do it all in one go from the first step on the staff; so don't raise the time.)
+
+**Harps.** One in the bay below (4,10), one on the other shore (23,11) beside the plate.
+
+**Scene.** The Red Sea (Exodus 10:26, "there shall not an hoof be left behind"). The staff leans in the sand at the entrance. Left the Egyptian shore: Pharaoh's chariots with their wheels stuck in the sand, a soldier writing a parking ticket. When the sea is parted, fish look out of the walls of water as in an aquarium, one with a snorkel the wrong way round. On the other shore Miriam and the women with timbrels (Exodus 15:20): they strike up when the sheep has arrived, not when David has.
+
+**Difficulty** 6. **Before it:** the parted sea as his own way; the portal; the sheep; the plate.
+**Spears:** none in the sea while he pushes; from the chariots on the left shore now and then.
+**Needs.** A sheep left behind on the far shore or in the water must find its way home: let it swim, with a rubber ring. (The search assumes it.) If the engine can't: a sheep that has been alone for 10 s and can't get home is simply back in its meadow.
+**Worry.** Being swept away must only cost notes here. The line of row 7 (staff, boulder, sea, boulder) should be visible: a trail of hoofprints.

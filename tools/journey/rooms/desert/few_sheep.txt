@@ -1,0 +1,46 @@
+room: few_sheep
+title: Those few sheep
+from: 1 Samuel 17:28
+he: מעט הצאן ההנה
+he-from: שמואל א י"ז 28
+spears: 0.4
+grid:
+#################################
+#################################
+###...........................eOO
+###...........................eOO
+###...........................eOO
+###.....#########################
+###.....#########################
+III.....#########################
+III........................######
+III........................######
+###....................S...######
+###........................######
+###h.......................######
+#################################
+#################################
+legend:
+I in R
+O out R
+S sheep + plate red
+e gate red not
+
+about:
+**Idea.** The gate at the end of the upper hall is shut **because** the sheep stands on its plate (the wire says so). He pushes it off, clang, the gate is up, and he runs. Just before he is there it falls shut: the sheep has walked home and looks at him. He runs faster: too late again. Aha: it needs its time for every cell.
+The clock is as long as the way I drive it, and if I drive it the way *I* have to go, I lose nothing. Haste makes waste.
+
+**Solution.** 1. In on the left, right along the lower hall, around the sheep (23,10) to its right side (24,10), 4.1 s. 2. Left: he drives it before him 16 cells, to the opening. 3. Up, right along the upper hall, through the gate (30,2..4): 12.6 s in all. While he runs, one sees the sheep trot home below him: a race in one picture.
+
+**Why nothing else works.** Pushed off by one cell: home again 2.9 s too early for him. To the right (what one does first, coming from the left) there are only 3 cells up to the fence: still 1.4 s too early. To the left 6 cells are just enough, 9 are comfortable (2.4 s to spare). (Solver: no way when the sheep may only be 5 cells from home, no way
+when it may not be pushed left, with any tail.) The floors of the two halls are 4 rows apart, so that he does not "stand near" the sheep through the wall and keep it from going home. Another way that works: to take the sheep along the whole way. It is the same thought.
+
+**Harps.** One at (3,12), in the corner below the opening: 6 steps more, for him who has driven the sheep really far.
+
+**Scene.** "With whom hast thou left those few sheep in the wilderness?" (1 Samuel 17:28: his big brother Eliab scolds him). A sheepfold of dry stone walls in the desert, a water trough, the plate is the straw in the pen. Eliab sits on the wall in the middle and shakes his head whenever the gate falls shut.
+
+**Difficulty.** 5.
+
+**Must have met before.** A sheep that walks home (gardens), `gate not` (desert).
+
+**What still worries me.** He has to see both the gate and the sheep to understand: that is why it is one screen, and why the sheep should trot (and bleat when it sets out). If he shuts himself out he has to go back about 5 s; bearable. Upper hall three cells high: a swipe too late at its end costs his notes, so the shut gate must be well lit.

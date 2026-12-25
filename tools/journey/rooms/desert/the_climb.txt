@@ -1,0 +1,63 @@
+room: the_climb
+title: On his hands and feet
+from: 1 Samuel 14:13
+he: על ידיו ועל רגליו
+he-from: שמואל א י"ד 13
+spears: 0.2
+grid:
+#################################
+#################################
+#######################..########
+II...................##..########
+II...................##b.########
+#####...###...###....###.########
+#####...###...###....##..########
+#####...###...###....##..########
+##..q................##J.########
+##h.q................###.########
+########ggg############p.########
+########...############p.########
+########...############p.########
+########OOO######################
+########OOO######################
+legend:
+I in R
+O out D
+J twin same R
+b button blue hold=11
+p plate red
+g gate red+blue
+q gate blue
+
+about:
+**Idea.** Jonathan hangs in a cliff with three ledges, one above the other, open to the right. On the top one is a blue button (11 s), the
+bottom one is a red plate, the door wants both. First try: David runs up and down in his hall; Jonathan climbs a bit out and comes back.
+When David walks round one of the rocks, though, something is left over: Jonathan has hopped one ledge down (clockwise), and one more round
+changes nothing more. Why it fails: he is on the plate, but nobody presses the blue one; and going on in the same direction never brings him up
+again. Aha: my laps are a crank. The other way round winds him up. So: up to the button, turn about, and down again before the
+clock runs out.
+
+**Solution** (as a human would run it, always round the left rock). The first lap clockwise is what everybody does on coming in: right to (4,12), down,
+left to (9,6), up: Jonathan sits on the red plate (4.0 s). Turn about at (4,6) and two laps against the clock (right at the bottom, up the middle
+lane, left at the top, down the left lane): he is on the middle ledge at 8.8 s and on the top one at 12.8 s, blue starts at 13.1 s. Turn about at (9,6),
+two laps clockwise: middle ledge 16.7 s, plate 20.4 s, the door (10,8..10) opens two cells ahead of David, who comes left along the bottom:
+out at 21.4 s, with 2.7 s left on the clock. Blue to door 7.7 s, hold 11 s = 1.4 times. Who knows it does without the first lap (16 s in all); the
+best possible is 6.8 s with tiny laps.
+
+**Why nothing else works.** The hall is 7 rows high, so no run is longer than 6 cells and no lap moves him by more than one ledge; from the button
+to the plate it always takes two laps the other way round. Strolling about solves it in 1 % of two-minute walks. Circles less than
+4 cells high don't wind: he steps out and in on the same ledge (except once, when David has just come up from below).
+
+**Harp.** (9,2), in a chamber behind a blue door of its own, open only while the clock runs: whoever has understood the crank has 3 s to spare,
+and the detour costs 1.5 s (checked: out with 1.3 s left).
+
+**Scene.** The pass of Michmash: "on each side was a cliff, one was called Bozez and the other Seneh ... and Jonathan climbed up on his hands and
+feet" (1 Samuel 14:4 and 13). The two rocks in the hall bear the names Bozez and Seneh on little signs. The cliff (columns 21 to 26) is red desert rock with
+three ledges; beside the button on the top one hangs a honeycomb with bees (he licks his finger, 14:27: "his eyes brightened"). Up on
+the edge two Philistines look down: "Look, the Hebrews are crawling out of the holes!" (14:11). At the bottom his armour-bearer holds up
+a mattress.
+
+**Difficulty 5.** Before it: the chair, countdowns, two sources for one gate.
+
+**Worry.** The numbers are the puzzle: the rows must stay exactly as drawn (see "the crank" above), and the way in has to be horizontal. If he runs
+zigzag instead of laps Jonathan seems to climb at random: the rocks are there to invite laps. Few spears: a dodge spoils a lap, but no more than that.

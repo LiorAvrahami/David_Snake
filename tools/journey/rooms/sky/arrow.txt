@@ -1,0 +1,54 @@
+room: arrow
+title: The arrow is beyond thee
+from: 1 Samuel 20:37
+he: הלוא החצי ממך והלאה
+he-from: שמואל א כ' 37
+spears: 0
+grid:
+########################III######
+########################III######
+##..J...p######h.............####
+###############..............eOOO
+##~~~~~~~######..............eOOO
+#G~~~~~~~w~.s................eOOO
+##~~~~~~~#..#................####
+##########..#.###################
+##########..#.###################
+##............###################
+##............###################
+##............###################
+##............###################
+#################################
+#################################
+legend:
+I in D
+O out R
+s sling
+J twin same R
+p plate red
+w gate red
+G gong blue
+e gate blue
+
+about:
+**Idea.** Jonathan stands on a ledge of his own and copies every step. On the plate at the right end of his ledge he holds the little window open through which the stone has to fly, to the **left**. David comes along the wall from the right, over the sling: clack, shut. Of course: he went left, so Jonathan went left, too, off his plate. If I go right he comes back; but then the stone flies right. It seems impossible.
+Aha: Jonathan is always *one step behind*. The last step before the shot may go left, only the last one. So all the others have to go right: down into the lower hall, far to the left, a long run to the right that takes Jonathan to his plate, up the shaft, and then one single step to the left.
+
+**Solution.** 1. In from above, left along row 5 or 6 (Jonathan ends at the left end of his ledge), down into the lower hall, there to the left up to column 7 or further. 2. Right along the bottom to the wall (13,y): six steps right or more: Jonathan is on the plate (8,2), the window (9,5) opens. 3. Up the shaft (13,8), (13,7) along the wall to (13,5), where the rock stops him. No step to the left so far! 4. Left, onto the sling (12,5) at 6.8 s: the stone is at the window
+0.09 s after the shot, and Jonathan's copy of this step can't shut it for a stone before 0.12 s; over the chasm, gong (1,5). 5. He runs on to (11,5), down the left shaft or back; blue gate (29,3..5): 11.5 s.
+
+**Why nothing else works.** The plate is held only while David is as far right as he has been since Jonathan last stood at the left end: every step to the left counts. From the upper hall the sling can only be reached by many steps to the left. From the left shaft to the right one there are only 2 or 3 steps right, Jonathan needs 6: he has to go further left on purpose. (Solver: no way when the lower hall ends at column 8, no way without the right shaft.) The window lies
+behind a cell of chasm, he can't walk into it.
+
+**Harps.** One at (15,2) in the upper hall, in the corner over the sling. **None in the left part of the lower hall**: it would lure him into the right run by chance.
+
+**Scene.** "Is not the arrow beyond thee?" (1 Samuel 20:37). The field with the stone Ezel, where the two said goodbye with a sign made of arrows: here in the wilderness of Ziph, where Jonathan came to him once more (1 Samuel 23:16). Three arrows stick in the ground, all of them to the left of the window. Jonathan has his bow on his back and waves when he stands on the plate. Lower hall: a dry river bed.
+In the sky it works the same with clouds (`~` is sky).
+
+**Difficulty.** 8.
+
+**Must have met before.** Jonathan (`same`) and plates, the sling; best also a Jonathan room in which a wall holds him.
+
+**Needs from the engine.** The distances are chosen for the engine as it is: the window is 3 cells from the sling, the stone reaches it 18 ticks after the shot, Jonathan leaves the plate at tick 18 at the earliest, and the gate stops stones from tick 24 on. The rock above and below the sling must stay (otherwise he could turn on it, and Jonathan would step off at once).
+
+**What still worries me.** The hardest thought of the eight: it needs the player to look at Jonathan, not at David. Therefore Jonathan's ledge, window and sling are close together, and the window should open and shut with a loud click. The shaft on the right is one cell wide, but the wall leads him into it from both ends. Some will find it by trying (one in six, I guess).

@@ -21,6 +21,9 @@ class Spec(val kind: String, val args: List<String>, val opts: Map<String, Strin
     /** A world column / row given as argument [i]. */
     fun cx(i: Int): Int = int(i) + zone.x0
     fun cy(i: Int): Int = int(i)
+    /** The other end of something longer than a cell ("to=x,y"), or the cell given as argument [i] itself. */
+    fun toX(i: Int): Int = opts["to"]?.let { it.substringBefore(',').toInt() + zone.x0 } ?: cx(i)
+    fun toY(i: Int): Int = opts["to"]?.substringAfter(',')?.toInt() ?: cy(i)
     fun num(key: String, def: Double): Double = opts[key]?.toDouble() ?: def
     fun has(word: String): Boolean = word in args || word in opts
 }

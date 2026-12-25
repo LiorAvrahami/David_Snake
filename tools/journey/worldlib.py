@@ -11,6 +11,7 @@ import numpy as np
 
 SOLID, FLOOR, GAP = 0, 1, 2
 H = 36                          # every zone is this high, they stand side by side
+VIEW = (33, 15)                 # what is seen of the world at any time, on every screen (JourneySession.VIEW_W, VIEW_H)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, "app", "src", "main", "assets", "journey")
 
@@ -38,6 +39,7 @@ class Zone:
         self.saul, self.wear = saul, wear
         self.g = np.zeros((H, w), dtype=np.uint8)
         self.things = []
+        self.rooms = {}         # name -> (x, y, the Room as it stands there), see room()
         self.notes = {}         # anything the painter wants to know
 
     # ------------------------------------------------------------- carving
@@ -82,18 +84,38 @@ class Zone:
         words = [kind] + [str(a) for a in args] + [f"{k}={v}" for k, v in opts.items()]
         self.things.append(" ".join(words))
 
-    def harps(self, *cells, regrow=False):
+    def harps(self, *cells):
         for x, y in cells:
             assert self.g[y, x] == FLOOR, f"harp off the path at {x},{y}"
-            self.put("harp", x, y, *(["regrow"] if regrow else []))
-
-    def way(self, *pts):
-        """Where the way leads from the last lamp put; only the checks' bot reads it."""
-        for x, y in pts:
-            self.put("way", x, y)
+            self.put("harp", x, y)
 
     def wire(self, ch, *pts):
         self.put("wire", ch, *[f"{x},{y}" for x, y in pts])
+
+    def view(self, left, top, *areas):
+        """A place of the view: columns [left] .. left + 32 and rows [top] .. top + 14 are seen while David is in one of
+        the areas (x0, y0, x1, y1). Where two views' areas overlap, it stays as it is until he leaves the first one's."""
+        self.put("view", left, top, *[v for a in areas for v in a])
+
+    def attack(self, x0, y0, x1, y1, rate, **opts):
+        """How often Saul comes there, times the usual for this point of the journey. The last region put counts."""
+        self.put("attack", x0, y0, x1, y1, rate=rate, **opts)
+
+    def room(self, name, x, y, flip="", more=()):
+        """Puts a riddle (rooms/<zone>/<name>.txt) with its upper left corner at (x, y): the ground, all things, its
+        view, and the wires. [flip]: "h" left and right swapped, "v" up and down, or both. [more]: areas outside of it
+        from which it is seen as well (the last cells of the way to it). Its colours get a number of their own, so
+        that every room can use all of them. Returns the room as it stands there: r.entry and r.exit are (x, y,
+        direction) in its own cells, r.way(which) the cells of the way in or out in the zone's."""
+        import rooms as riddles
+        r = riddles.load(f"{self.name}/{name}")
+        bad = r.check()
+        assert not bad, f"{name}: {bad}"
+        r = r.flipped(flip) if flip else r
+        r.put(self, x, y, number=len(self.rooms) + 1)
+        self.rooms[name] = (x, y, r)
+        self.view(x, y, (x, y, x + VIEW[0] - 1, y + VIEW[1] - 1), *more)
+        return r
 
     # -------------------------------------------------------------- output
 
@@ -113,7 +135,7 @@ class Zone:
         """The grid with the things' letters on it, with rulers."""
         rows = [list(r) for r in self.text().split("grid:\n")[1].split("\nthings:")[0].split("\n")]
         mark = dict(button="B", plate="P", gate="|", sockets="#", bridge="=", sheep="S", gong="G", rope="R",
-                    portal="O", star="*", lamp="L", harp="h", crown="K", start="@")
+                    portal="O", star="*", lamp="L", harp="h", crown="K", start="@", sling="s", twin="J", sun="Q")
         for line in self.things:
             w = [a for a in line.split() if "=" not in a]
             if w[0] not in mark:

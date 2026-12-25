@@ -1,0 +1,49 @@
+room: scales
+title: Weighed in the balance
+from: Daniel 5:27
+he: נשקלת במאזניים
+he-from: דניאל ה' 27
+spears: 0.2
+grid:
+#################################
+#################################
+#################################
+##############J.q################
+#################################
+###..........................h###
+###.....b.....................###
+###.............#####.........gOO
+II..............#####.........gOO
+II..............#####.........gOO
+II............................###
+###.....r........S............###
+###h..........................###
+#################################
+#################################
+legend:
+I in R
+O out R
+J twin same R + plate blue
+q plate red
+S sheep
+r plate red
+b plate blue
+g gate red+blue any
+
+about:
+**Idea.** The gate wants red and blue. Jonathan runs on the beam of a big pair of scales: when David goes right he stands on the red pan, when he goes left on the blue one. **One of the two gems is always out.** There is a sheep, and there are two plates on the floor, a red and a blue one. **First try:** the sheep onto the red plate, straight ahead of it in the same row. Now, going left, both gems burn, but the gate is on the right, and with the first steps to the right blue goes out. **Aha:** the sheep must take the pan that I can't: I shall be going right, so I give red myself, and the sheep has to lie on blue. One push further, straight up.
+
+**Solution.** In at row 9. Round the sheep to its right side: right 12, down 3, right 5, up 1, then left 9: the sheep goes along row 11 from (17,11) to the red plate (8,11) (5.4 s; this is where most will stop at first). Then from below, up 5: the sheep goes from red up to blue (8,6) (6.7 s). Back right along row 10, 20 steps: Jonathan stands on red, both gems burn, up 2, through the gate (30,8) at 11.5 s.
+
+**Why nothing else works.** The gate stands in the right wall: the last two steps before it go right, so Jonathan is off blue. The beam has three cells for that reason: with only two a quick double turn just before the gate would slip through. Solver: no solution without the blue plate, without the sheep, or without Jonathan, also with a tail of 14 notes lying on the plates (they are 22 columns from the gate). A sheep pushed into a corner walks home by itself.
+
+**Harps.** (29,5), upper right corner; (3,12), lower left corner, beside the red plate.
+
+**Scene.** The constellation of the scales, huge and golden, over the dark blue sky; Jonathan runs along the beam and the pans go up and down with a "ding". The sheep in a space suit looks offended when it is weighed. A hand writes "Tekel" on the wall of the gate as long as one gem is out: "weighed in the balances, and found wanting" (Daniel 5:27); when both burn it writes "a just weight" (Proverbs 11:1).
+
+**Difficulty.** 7
+
+**Must have met.** sheep and plates, Jonathan and his plates, gates with two gems.
+
+**Worries.** Some (my guess: one in three) will put the sheep on blue at once and never see the trap; red is nearer and in the sheep's row to make that rarer. Jonathan runs to and fro at every turn: lively, but it needs a clear sound and gems that can be read at once. The sheep has to be steered exactly along row 11 (9 pushes).
+

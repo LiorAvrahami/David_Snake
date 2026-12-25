@@ -1,0 +1,48 @@
+room: under_the_bell
+title: Under the bell
+from: 1 Samuel 23:14
+he: מתחת לפעמון
+he-from: שמואל א כ"ג 14
+spears: 0
+grid:
+#################################
+#################################
+##............................h##
+II.............................##
+II.............................##
+##.............................##
+##....###################aa######
+##....###########################
+##...........................####
+##...........................####
+##...........................####
+##...........................####
+###########ggg###################
+###########OOO###################
+###########OOO###################
+legend:
+I in R
+O out D
+a gong red hold=4.5
+g gate red
+tower top
+
+about:
+**Idea.** Two floors: a terrace under the open sky, with Saul on the wall above it, and a cistern below. Between them rock, and in the rock two bells. On the terrace a spear that misses him rings a bell, the
+gate down in the cistern opens, he runs for the stairs at the far left, and it is shut long before he is there. He runs down anyway: here he is safe, the spears stick in the roof. And they stick in the roof exactly above him, wherever he
+goes. The aha: the king throws at me even when there is rock between us. So I stand under the bell like under an umbrella, and he rings it for me, from below in time for the gate.
+
+**Solution.** 1. Along the terrace, down the stairs (2..5, 6..7): 8 cells, 1.4 s. Along row 8 to column 25: 20 cells, 3.6 s.
+2. Walk in circles on columns 25 and 26, rows 8 to 11 (2 x 4 cells, or wider). Saul's next spear comes down one of the two columns and rings: at most one throw, 2 to 3 s.
+3. Left along row 11 to column 13, down through (13,12): 13 to 17 cells = 2.3 to 3.1 s, hold 4.5 s is 1.5 times the longest.
+
+**Why nothing else works.** From the terrace it is (25,5) to the stairs 20, down 3, to the gate 10: 33 cells = 5.9 s, against 4.5. Search: no way out if he never walks under the bells. Under every other column the spear only hits the roof.
+
+**Harps.** (30,2), the far corner of the terrace: nothing to do there but to run 25 cells under the king's spears and back.
+
+**Scene.** Masada: above the terrace of Herod's palace with a broken mosaic and a deck chair, below the great cistern, cool and blue, with a line of old water marks. The two bells are the "room service" bells of the palace. The roof fills up with
+spears like a pincushion, all in a trail over David's head. The king leans over the wall further and further, red in the face; a guide shows tourists around the cistern: "please don't touch the spears".
+
+**Difficulty** 5 to 6. **Must have met:** the gong rung by a spear, countdowns. New: the tower. **My rating:** 8/10.
+
+**Worry.** Stands and falls with one rule: in a `tower` room Saul keeps above David and throws even though there is rock in between. By pure chance a spear can ring while he walks past below (about one time in seven); the gate lies on the other side so that this does not get him out unnoticed. Two gongs side by side of one colour must be allowed.

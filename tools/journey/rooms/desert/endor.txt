@@ -1,0 +1,56 @@
+room: endor
+title: Why have you disturbed me?
+from: 1 Samuel 28:15
+he: למה הרגזתני
+he-from: שמואל א כ"ח 15
+spears: 0
+grid:
+###III###########################
+###III###########################
+##..................#.......#####
+##..................n.......b..OO
+##..................n.......b..OO
+##......######......n.......b..OO
+##......######......#.......#####
+##......######......#############
+##..................#......h#####
+##..................g....B..#####
+##..p...m...........g.......#####
+##..................g.......#####
+##..................#############
+#################################
+#################################
+legend:
+I in D
+O out R
+p plate purple
+m sheep
+g gate purple
+n gate purple not
+B button blue
+b gate blue
+dark
+
+about:
+**Idea.** The first `gate not`, in the dark. He first walks through the doorway (20,3..5): open, two candles left and right, purple gem unlit. Behind it the exit, shut, blue gem.
+Back in the big room a sheep and a magic circle: sheep in the circle, a cellar door opens, in the cellar the blue button. He runs to the exit, and in the doorway that was
+open a minute ago stands a ghost. He could not see it come: it is 21 cells from the circle and he sees 4. The lit purple wire at its feet
+leads him back to the circle. The aha: what opened the first door shuts the second; the sheep has to come out again.
+
+**Solution.** 1. In at (4,2), down the left side to (9,9), then left along row 10 from (9,10): four pushes, sheep (8,10) to (4,10). Purple on. 3.4 s.
+2. Along row 9 to the cellar (20,9): 15 cells, 2.7 s. Button (25,9), blue for good. The cellar door stays open, he has walked through it.
+3. Back along row 10, one more push to the left: sheep on (3,10), purple off, the ghost sinks into the floor. 25 cells, 4.5 s.
+4. Round the cauldron up to row 4, through (20,4), out at (28,4). 30 cells, 5.4 s. Quickest way through 16.6 s, about 40 s with the mystery.
+
+**Why nothing else works.** Exit needs blue; blue lies behind purple; purple shuts the only way to the exit. The circle is 16 cells from the cellar and 21 from the ghost, so not even a tail of 14 notes opens
+the cellar without the sheep. Off the circle he can push it in any direction, and if it is pushed against the wall it walks home: never hopeless.
+
+**Harps.** (27,8), in the corner of the cellar behind the button: he sees it glint at the edge of his light, two more cells and a turn along the wall.
+
+**Scene.** 1 Samuel 28. The witch's house at night. The block in the middle is her cauldron with a green fire, a black cat, a shelf "eye of newt (kosher)". The ghost is Samuel: he comes up through the floor as an old man
+wrapped in a robe, in slippers, with a candle: "Why have you disturbed me?" (28:15). Saul sits at the witch's table in disguise (false nose), pale, and throws nothing. When the sheep leaves the circle Samuel yawns and sinks down again.
+
+**Difficulty** 4 to 5. **Must have met:** sheep on plates, buttons for good. New: `gate not`, the dark. **My rating:** 7/10.
+
+**Worry.** Purple wire and both purple things must be readable at 4 cells of light; a wire that is on should shine through the dark (cheap: draw it above the night). In daylight the room would be much weaker. Someone who goes
+for the cellar first and never saw the doorway open meets a ghost, not a contradiction: the entrance leads him along the doorway, but does not force him.

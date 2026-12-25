@@ -1,0 +1,44 @@
+room: honey_cake
+title: Honey cake
+from: 1 Samuel 14:27
+he: עוגת דבש
+he-from: שמואל א י"ד 27
+spears: 0.5
+grid:
+#################################
+#################################
+OOg...............A............##
+OOg.............#######......h.##
+OOg.............#######........##
+###.............#######...##...##
+###....#####....#######...##...##
+###....#####....#######...##...##
+###....#####....#######........##
+###............................##
+###............................##
+###............................##
+####...##########################
+####III##########################
+####III##########################
+legend:
+I in U
+O out L
+A button red hold=4.5
+g gate red
+
+about:
+**First try, and why it fails.** The button lies in plain sight in a passage one cell wide, behind the ovens. He runs in from the kitchen, steps on it (4.7 s after the start), the gate opens on the far left, and he is running away from it, with a wall on either side. In the pantry he sees the wide way back and takes it: the gate shuts when he is at (25,10), with 29 cells still to go.
+
+**The aha.** Not *where* the button is matters, but which way he is facing when he steps on it. A clock starts with his next step, so he has to come from the other side.
+
+**Solution in steps.** (4,14) up 12 to the top wall, right 22 along it, through the passage and over the button (4.7 s) into the pantry (26,2) at 6.1 s, turn by (26,4), (23,4), (23,2), left into the passage, over the button again at 8.3 s, straight on along the wall, gate (2,2) at 11.2 s. Shortest possible, through the wide way first: 50 cells, 9 s.
+
+**Why nothing else works** (searched): pressed on the way right and back by the wide way it is 39 cells, 7.0 s for a clock of 4.5 s (1.56 times too long). In the passage he cannot turn. Whoever turns round in the pantry and comes back through the passage steps on the button again, and that is the solution.
+
+**Harps.** One, the honey pot in the far corner of the pantry (29,3): asks only that he does not turn back at once.
+
+**Scene.** The kitchen: ovens left and right of the passage, the cook asleep with his ladle, a pot boiling over. Over the pantry door hangs a royal notice, "Nobody eats before the evening! Saul", and below it a honey pot with a finger mark in it and drops leading away: that was Jonathan (1 Samuel 14:24-29). The gate is the back door; a kitchen boy holds it open with his foot, for as long as he can stand on one leg.
+
+**Difficulty** 1 to 2. **Must have met:** a button and a gate, nothing more. It is made for the very first countdown (1.56 times the way).
+
+**What still worries me.** I expect about half of the players to take the narrow passage back by chance and be through on the first go. That is all right for the first clock (they still see that it shut and opened again), but it makes it a lesson more than a riddle.

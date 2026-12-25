@@ -1,0 +1,51 @@
+room: abram_and_lot
+title: Abram and Lot
+from: Genesis 13:9
+he: אברם ולוט
+he-from: בראשית י"ג 9
+spears: 0.4
+grid:
+###OOO###########################
+###ggg###########################
+##............~~~~~...........h##
+##............~~~~~............##
+###########...~~~~~............##
+##............~~~~~............##
+##W..........sbbbbbt..........E##
+##............bbbbb............##
+##............~~~~~............##
+##............~~~~~....####....##
+II......B.....~~~~~....####....##
+II............~~~~~............##
+##............~~~~~............##
+#################################
+#################################
+legend:
+I in R
+O out U
+s sheep
+t sheep
+W plate yellow1
+E plate yellow2
+B button blue hold=3
+b bridge blue R
+g gate yellow1+yellow2
+
+about:
+**Idea.** Two sheep stand face to face at the two ends of a bridge, at the water's edge. The plate for the left one is far left, behind his back; the plate for the right one far right. He can push the left sheep up and down the bank as he likes, never to the left: to do that he would have to stand in the water. The aha: THE BRIDGE IS NOT ONLY FOR CROSSING, it is the place to stand behind them. Out in the middle he turns round: one is pushed off to the right, and coming back, the other to the left.
+
+**Solution.**
+1. Blue (8,10), 3 s; the bridge (rows 6-7) is 9 cells away = 1.7 s. The left sheep (13,6) blocks row 6, so he crosses in row 7, past both. (Or he comes up the bank, shoves the left one up a cell, turns onto the bridge in row 6 and drives straight into the right one: a gift that shows him the trick. The left one trots home behind him in the meantime.)
+2. On the bridge up into row 6, right: the right sheep goes from (19,6) to (30,6), 11 cells, stops at the wall: first gem.
+3. Back over the bridge in row 6, left: the left sheep goes from (13,6) to (2,6), 11 cells: second gem.
+4. Right again, through the gap (11-13,4), left along the hedge lane (rows 2-3), out at the top (3-5,1). 81 cells = 14.6 s, a beautiful there-and-back.
+
+**Why nothing else works.** A sheep at the water's edge can be pushed away from the water only from the water. Neither sheep can be left out: no way (solver, tail of 14): the hedge lane makes it 20 cells from the left plate to the gate, so his tail cannot hold it.
+
+**Harp.** One in the far corner of Lot's side (30,2): the well watered plain. A treat for those who look around over there.
+
+**Scene.** Abram's tent under the oaks of Mamre on the left bank, Lot's smart tent on the right one, with a signpost "Sodom, sea view" (Genesis 13:10-12). The herdsmen of the two shake their fists at each other over the brook, the two sheep stare at each other nose to nose.
+
+**Must have met before.** bridge with a clock, sheep on plates. Spears welcome on the banks, none along the bridge.
+
+**Worry.** The first sheep may come as a gift (see step 1), and after it the second is more a pleasure than a riddle: it is a room of one thought and one beautiful movement. Nobody gets out by chance, though (0 of 1500 wanderers in 5 minutes).

@@ -1,0 +1,49 @@
+room: straw_giant
+title: The man that bare the shield
+from: 1 Samuel 17:41
+he: נושא הצינה
+he-from: שמואל א י"ז 41
+spears: 0
+grid:
+#################################
+#################################
+##............~~~~~~#############
+##............~~~~~~###.h......##
+##....S....s..~~~~~~r##........##
+##............~~~~~~###...##...##
+##............~~~~~~###...##...##
+##......###...~~~~~~###........##
+##......###...bbbbbb...........OO
+##............bbbbbb...........OO
+##............bbbbbb...........##
+##............~~~~~~...........##
+##............~~~~~~...........##
+####III##########################
+####III##########################
+legend:
+I in U
+O out R
+S sling
+s sheep
+r rope red
+b bridge red L
+
+about:
+**Idea.** Beyond the brook stands a giant scarecrow, Goliath of straw, a target painted on his forehead. A sling lies in the grass, and between the two grazes a sheep. He runs over the sling: the stone whizzes off the way he is going, and plop, sticks in the wool. He pushes the sheep on: now it stands at the water's edge, still in the line, like a shield-bearer. The aha: not along the line but OUT of it, and be quick, for it soon walks home. The stone hits the forehead, the giant topples across the brook, and lies there as the bridge.
+
+**Solution.**
+1. In from below, up. (Column 6 leads over the sling upwards: the stone flies up into the hedge. So it flies the way he goes.)
+2. From below up column 11: the sheep goes from (11,4) to (11,2). Or from above, down.
+3. Back left to (5,4), right over the sling (6,4): 14 cells of flight, 0.6 s, the forehead (20,4) is hit, the giant falls: bridge, 6 cells, rows 8-10.
+4. Down the bank, over his belly, out at the right (31,8). 53 cells = 9.5 s.
+The sheep starts for home 4.5 s after he has left it; the way back to the sling takes 1.5 to 2.5 s.
+
+**Why nothing else works.** The forehead can be hit only along row 4 from the left, the wool stops every stone in that row: without touching the sheep no way (solver).
+
+**Harp.** One behind the giant (24,3), in the corner between the bush and the hedge: seen from the beginning, only to be had after his fall, and a detour.
+
+**Scene.** The brook where he will choose his five smooth stones: five lie ready beside the sling. The scarecrow is 3 cells wide and 6 tall, stands at columns 20-22 on the far bank with his feet at row 8 and falls to the left exactly over the gap (columns 14-19, rows 8-10). A pot for a helmet, a rake for a spear "like a weaver's beam", and the sheep in front wears a little bucket. He is the rehearsal for the real one at the end of the desert.
+
+**Must have met before.** pushing a sheep. First meeting with the sling and with a rope/target: both explain themselves in one shot. Peace: no spears.
+
+**Worry.** Strictly it introduces the sling and the wool in one room. I think the picture explains it, and the first shot always shows something. If you want the sling quite alone first, leave the sheep out here (then it is a 5) and put it in again in the next sling room.

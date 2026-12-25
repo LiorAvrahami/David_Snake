@@ -1,0 +1,49 @@
+room: arise_go
+title: Arise, go to Nineveh
+from: Jonah 1:2
+he: קום לך אל נינווה
+he-from: יונה א' 2
+spears: 0
+grid:
+#################################
+#################################
+#################################
+#####......................J#####
+#################################
+###..........................h###
+###......2....................###
+###...........................###
+###1.........................1###
+###...............2...........###
+###...........................###
+###...........................###
+############...#######ggg########
+############III#######OOO########
+############III#######OOO########
+legend:
+I in U
+O out D
+J twin mirror L skin=jonah + plate green
+g gate green
+1 portal yellow
+2 portal teal
+
+about:
+(Drawn for the sky as the tower of Babel; here the friend is Jonah, who always goes the other way. Lift 1 out of 5 for the painter: a quay, a ship for Tarshish at the one end, a signpost to Nineveh at the other.)
+
+**Idea.** When he comes in, **the way out is open**: Jonathan stands on its plate. So he walks there, to the right, and with his first step Jonathan (mirrored: he misunderstands) comes to meet him, off the plate, and the gate falls shut. Back to the left: it opens again. **Second try:** the teal portal near the entrance, which jumps almost to the gate, but lands to the LEFT of it: four steps to the right are left, and they shut it. **Aha:** he copies my steps, not my leaps, and only steps to the right are forbidden. So I have to come from the other side: to get to the right I go left, through the yellow portal in the left wall, and come out at the right wall, still going left.
+
+**Solution.** In from below at column 13. Up 5, left 10 along row 8 into the yellow portal (3,8) (2.7 s; Jonathan is pressed against the wall, on his plate), out at (29,8) still going left, left 6 to (23,8), down 4 through the open gate (4.5 s), out. 5 s in all. He can also slide down along the left wall into the portal: no aiming needed.
+
+**Why nothing else works.** Jonathan's lane is 22 cells long, so what David has walked to the right he would have to walk back to the left before the gate, and right of it there are only 5 columns. Solver: without the yellow portal no solution, with the teal one there or not, Jonathan prompt or a beat late.
+
+**Harps.** (29,5), the upper right corner: reached on foot at any time, but whoever fetches it on the way through the yellow portal sees that a detour upwards does no harm, only steps to the right do.
+
+**Scene.** The tower of Babel in the background, half finished; Jonathan on its scaffolding above. "Let us go down, and there confound their language" (Genesis 11:7): David's speech bubble shows a hand (stay!), Jonathan's an open door (come!). Whenever David goes right he comes running with open arms. Two builders: one asks for a brick and gets a duck.
+
+**Difficulty.** 6
+
+**Must have met.** Jonathan and his plate, portals. The first room where the two meet.
+
+**Worries.** Who tries the yellow portal first, without having walked to the gate, is through before he has understood. The entrance in the middle, the open gate at the right and the teal bait make that unlikely. It is short; that is right for a first meeting.
+

@@ -1,0 +1,47 @@
+room: ark
+title: And the LORD shut him in
+from: Genesis 7:16
+he: ויסגר ה' בעדו
+he-from: בראשית ז' 16
+spears: 0
+grid:
+#################################
+#################################
+###...........................###
+###...........................###
+###......#############........###
+###......#############........gOO
+II.......##Jn.......##........gOO
+II.......#############........gOO
+II.......#############........###
+###.........b.................###
+###...........................###
+###...........................###
+###.h.........................###
+#################################
+#################################
+legend:
+I in R
+O out R
+J twin same R + plate green
+b button orange hold=6
+n gate orange not
+g gate green
+
+about:
+**Idea.** Again the way out is open when he comes in: Jonathan stands on its plate, inside the ark. With David's first step to the right he walks out down the gangway, and the gate shuts. No portal this time. **First try:** the only button. It shuts the door of the ark, before Jonathan's nose: he is out, now he can't even get in. A stupid button. **Aha:** the door that shuts him out can also shut him IN. I have to press it while he is inside, and he is inside when I come from the right: so once round the mountain, back along its foot to the left, over the button, and then he may copy what he likes.
+
+**Solution.** In at row 7. Right 7, down 4, right 14 to (22,11), up to row 9 and left along the foot of the mountain: 9 steps later Jonathan is in the ark again (the gate opens, 6.5 s), one step further is the button (12,9) at 6.7 s: the door shuts for 6 s. Turn round, right 17, up 4, into the gate (30,6) at 10.8 s. After the button 23 steps = 4.1 s of 6 s (1.45 times).
+
+**Why nothing else works.** The gate is in the right wall; to stand before it David's last step sideways must have been to the right, and then an unlocked Jonathan is out. Solver: no solution without the button, not even with bumping into walls on purpose. He has 8 cells of gangway, so David must come from at least 8 cells to the right of the button. If the button is pressed at the wrong moment the door opens again after 6 s: nothing can be spoilt.
+
+**Harps.** (4,12), the lower left corner, away from everything: fetch it before, for after the button there is no time.
+
+**Scene.** The ark stands on the top of Mount Ararat (Genesis 8:4), the mountain is the block in the middle and he walks around it above the clouds. Jonathan inside between two giraffes, who look at him in astonishment; the big door with a bolt. "And the LORD shut him in" (Genesis 7:16). A dove with an olive branch sits on the gate and flies up when it opens. All the animals crowd at the windows on the side where David is walking.
+
+**Difficulty.** 7
+
+**Must have met.** Jonathan and his plate, `gate not`, Babel (same beginning, other answer: that is the joke).
+
+**Worries.** Going clockwise round the mountain he comes over the button from the right by chance: my guess: one in four locks him in without wanting to. But then he sees an open gate and a locked-in friend, which is the idea shown, not skipped. Jonathan in the doorway when the door is to shut: see the rule above.
+

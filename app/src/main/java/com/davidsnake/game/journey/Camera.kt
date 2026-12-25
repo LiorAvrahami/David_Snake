@@ -133,6 +133,13 @@ class Camera(private val g: JourneyGame) {
         prevX = x; prevY = y
     }
 
+    /** For pictures of the world: it stands at view [i], wherever he is. */
+    fun stand(i: Int) {
+        slideFor = 0; slideAt = 0
+        x = g.views[i].left; y = g.views[i].top
+        goalX = x; goalY = y; prevX = x; prevY = y
+    }
+
     fun tick() {
         prevX = x; prevY = y
         shake = max(0.0, shake - DT * 1.2)

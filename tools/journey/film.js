@@ -26,9 +26,7 @@ const srv = http.createServer((q, r) => {
   const [log, out, range, cols, scale] = [fs.readFileSync(process.argv[2], 'utf8'), process.argv[3], process.argv[4], +(process.argv[5] || 3), +(process.argv[6] || 0.6)];
   await new Promise(k => srv.listen(0, k));
   const b = await chromium.launch();
-  // the picture has the run's own shape
-  const view = log.split('\n').filter(l => l.includes('"k":"run"')).map(l => JSON.parse(l).view)[+(process.env.RUN || 1) - 1];
-  const H = Math.round(411 * scale), W = Math.round(H * view[0] / view[1]);
+  const H = Math.round(411 * scale), W = Math.round(H * 33 / 15);       // the picture's shape (JourneySession.VIEW_W, VIEW_H)
   const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   p.on('pageerror', e => console.log('ERROR', e.message));
   const zones = process.env.ZONES ? '?zones=' + process.env.ZONES : '';

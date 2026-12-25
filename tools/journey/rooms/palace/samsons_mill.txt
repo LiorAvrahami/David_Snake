@@ -1,0 +1,47 @@
+room: samsons_mill
+title: Samson's mill
+from: Judges 16:21
+he: הטחנה של שמשון
+he-from: שופטים ט"ז 21
+spears: 0
+grid:
+#################################
+#################################
+#############.................###
+#############J...#....#....#A.###
+#################################
+#################################
+##.........#...................##
+##.........g...................OO
+##..####...g...................OO
+##..####...g...................OO
+##..####...#.....#####.........##
+II.........#.....#####.........##
+II.........#.......h...........##
+#################################
+#################################
+legend:
+I in R
+O out R
+J twin same R
+A button red
+g gate red
+
+about:
+**First try, and why it fails.** He wants Jonathan to go right, so he goes right; after eight cells there is a wall, he has to turn, and on the way back Jonathan comes back as well. And he comes into the cell at the bottom, moving right, so the way he circles of his own accord is against the clock: Jonathan trots to and fro in his niche and gets nowhere.
+
+**The aha.** Jonathan is held by the pillar when I go left while he is *down* in a niche, and he walks past the pillars when I go right while he is *up*. So: right at the top, left at the bottom. I run in circles and he gets on.
+
+**Solution in steps.** From (0,11) or (0,12) right along the bottom, turn, left, up the left side; now each lap right along the top (5 to 8 cells), down, left along the bottom, up: Jonathan 13 -> 18 -> 23 -> 28, on the button at 9.2 s with tight laps, at 17 s with wide ones. The gate opens for good; right through it, through the guards' room and out: about 14 to 25 s in all.
+
+**Why it is so reliable** (every lap tried by script, all widths and heights, from every niche): each clockwise lap round the mill moves him *exactly* one niche to the right, whatever its size, each lap the other way round exactly one to the left (or he stays in the first). The pillars are five cells apart, a lap round the mill (four cells thick) is 5 to 8 cells wide: that fits always. Tiny circles in the lane (up to 4 wide) do nothing. So nobody has to count or to aim.
+
+**Why nothing else works** (searched): the longest straight run to the right in the cell is 8 cells (10 from the way in, but there Jonathan is down in his niche behind the pillar); from any cell of the first niche that does not reach the last one. At least two laps, normally three.
+
+**Harps.** One, behind the guards' table (19,12): a lane one cell wide between the table and the wall, past the snoring guard. Only courage.
+
+**Scene.** The palace prison. The block in the middle is a millstone: "and he ground at the mill in the prison" (Judges 16:21). On the wall in big letters SAMSON WAS HERE and a tally of laps in hundreds, on the floor a heap of hair and a pair of scissors. As David runs round it the stone turns and grinds a little flour. Above, the gallery with its pillars and cell doors, where Jonathan sneaks from doorway to doorway to the lever; in the cells behind the doors Pharaoh's baker with three baskets on his head and the cupbearer (Genesis 40), "wrong palace". The guards on the right sleep over their dice.
+
+**Difficulty** 4. **Must have met:** Jonathan `same` once where he stops at a wall (`after_you`).
+
+**What still worries me.** Some will go clockwise by chance; then Jonathan gets on niche by niche and they understand while they watch, which is fine too. If David turns down in the middle of the top lane, Jonathan drops into a niche early and the lap is lost: it is seen, but it may annoy once. Needs peace from Saul. Three laps are the most: do not make the gallery longer.
