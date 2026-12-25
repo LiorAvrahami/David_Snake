@@ -58,6 +58,8 @@ fun drive(files: List<String>, opt: Map<String, String>): Boolean {
                 "knot" -> "his own tail is in the way of that turn"
                 "home" -> "the friend is back in his place"
                 "harp" -> "he takes a harp at $c"
+                "bank" -> "his tail is full: the notes turn to gold and fly up to the score, all but ${g.notes}"
+                "lamp" -> "a lamp is lit at $c: from here he will begin again"
                 "bleat" -> "a sheep bleats at $c"
                 "portal" -> "he goes into the $col portal at $c"; "portalOut" -> "... and comes out at $c"
                 "hurt" -> "a spear hits him: a note is lost"
@@ -123,6 +125,8 @@ fun drive(files: List<String>, opt: Map<String, String>): Boolean {
             if (before != null && g.room !== before) break
         }
     }
+    // (the room's title comes up while everything waits)
+    if (g.looking) while (g.lookFor < 95) { g.tick(); hear(true) }
     log.append("""{"k":"end","n":${g.ticks}}""").append('\n')
     File(f.path + ".log").writeText(log.toString())
     File(f.path + ".times").writeText("$began ${g.ticks}")

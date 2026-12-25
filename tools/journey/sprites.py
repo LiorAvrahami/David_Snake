@@ -197,20 +197,24 @@ def rail():
 
 
 def lamp(frame):
-    """The checkpoint: an oil lamp in a floor medallion; frame -1 is unlit."""
-    p = Pic()
-    on = frame >= 0
-    p.disc(23, 23, 21, (214, 196, 150) if on else (150, 142, 128))
-    p.disc(23, 23, 17, (120, 72, 40) if on else (112, 104, 94))
-    # the lamp, side view: a boat shaped bowl with a handle
-    bowl = (226, 172, 60) if on else (150, 128, 96)
-    p.poly([(11, 27), (31, 27), (38, 23), (35, 31), (28, 36), (16, 36), (11, 31)], bowl)
-    p.oval(7, 25, 13, 32, None)
-    if on:
-        h = [13, 15, 11][frame]
-        sway = [0, 1, -1][frame]
-        p.poly([(33, 24), (37 + sway, 24 - h), (40, 24)], (255, 150, 20))
-        p.poly([(35, 23), (37 + sway, 24 - h // 2), (39, 23)], (255, 238, 120), None)
+    """The checkpoint: an oil lamp on a medallion in the floor; frame -1 is unlit."""
+    p = Pic(48, 48)
+    lit = frame >= 0
+    rim, floor, clay = ((206, 170, 104), (252, 240, 208), (226, 150, 52)) if lit else ((134, 130, 122), (178, 174, 166), (148, 134, 114))
+    p.disc(23, 26, 20.5, rim).disc(23, 26, 17, floor)
+    if lit:
+        p.disc(37, 17, (9, 11, 10)[frame], (255, 226, 130), None)
+    # from the side: a bowl on a foot, the handle at the left, the wick in the spout at the right
+    p.d.arc([5, 21, 19, 35], 90, 290, fill=BLACK, width=5)
+    p.d.arc([6, 22, 18, 34], 90, 290, fill=clay, width=3)
+    p.poly([(17, 37), (29, 37), (31, 41), (15, 41)], shade(clay, 0.82))
+    p.poly([(11, 26), (28, 26), (35, 22), (40, 24), (37, 30), (31, 36), (25, 38), (19, 38), (13, 34)], clay)
+    p.d.line([(14, 28), (29, 28)], fill=shade(clay, 1.25), width=2)
+    p.oval(14, 23, 27, 28, shade(clay, 0.6))
+    if lit:
+        h, w = ((17, 5), (20, 4.4), (15, 5.4))[frame]
+        p.poly([(37.5, 23 - h), (37.5 + w * 0.8, 17), (37.5 + w * 0.55, 22), (37.5, 24), (37.5 - w * 0.55, 22), (37.5 - w * 0.8, 17)], (255, 140, 30))
+        p.poly([(37.5, 23 - h * 0.6), (37.5 + w * 0.4, 19), (37.5, 22.5), (37.5 - w * 0.4, 19)], (255, 246, 170), None)
     return p.im
 
 

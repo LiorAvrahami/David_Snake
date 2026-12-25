@@ -152,7 +152,7 @@ lines, too):
 | `gaps costume x0 y0 x1 y1` | what Saul stands on over the gaps there, if not the zone's own costume; `gaps -`: he never comes there |
 | `crown x y` | the end |
 | `z.wire(ch, (x, y), …)` | an inlaid line from a source to what it moves |
-| `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off (`on=crown`: once he has the crown). `sea=ch`: seen only while the sea of that colour is parted, however short its gong rings |
+| `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off (`on=crown`: once he has the crown). `sea=ch`: seen only while the sea of that colour is parted, however short its gong rings. `fall=x0,y0,x1,y1,deg` (with `off=ch`): when that colour goes on it falls over within half a second, from its foot at x0,y0 (cells of the world) to where the foot lies then, x1,y1, turned by so many degrees; what is seen `on=ch`, and a bridge of that colour, appear when it lies |
 
 A room's gate or bridge with the word `bare` is not drawn: there the scenery
 shows something else, as `decor` with `on=`/`off=` (Abner who stands in the way, a

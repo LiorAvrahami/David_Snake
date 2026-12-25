@@ -35,6 +35,8 @@ class Scene(private val g: JourneyGame) {
         fun colorOf(name: String): Int = COLORS[name] ?: COLORS["white"]!!
         fun withAlpha(c: Int, a: Double): Int = (c and 0xFFFFFF) or ((max(0.0, min(1.0, a)) * 255).toInt() shl 24)
         private val WAVE = intArrayOf(0, 1, 2, 1)
+        /** Ticks in which a thing falls over. */
+        private const val FALL = 110
         /** Where the score stands, in cells of the view. */
         private const val SCORE_X = 3.68
         private const val SCORE_Y = 0.83
@@ -60,6 +62,9 @@ class Scene(private val g: JourneyGame) {
                         val flip: Boolean, val phase: Int,
                         /** seen only while this channel is on, or only while that one is off */
                         val on: Channel?, val off: Channel?,
+                        /** when what [off] stands for goes on it falls over, instead of just being gone: where its foot stands, where it comes to lie, and by how
+                         *  many degrees it turns. What is seen while that colour is on is seen when it lies there. */
+                        val fall: List<Double>?,
                         /** seen only while this sea is parted */
                         val sea: SeaPath?)
 
@@ -131,6 +136,7 @@ class Scene(private val g: JourneyGame) {
                 s.num("frames", 1.0).toInt(), s.num("ms", 140.0).toInt(), s.num("sway", 0.0),
                 s.num("drift", 0.0), s.num("spin", 0.0), s.has("top"), s.has("flip"), decor.size * 7,
                 s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) },
+                s.opts["fall"]?.split(',')?.mapIndexed { i, v -> v.toDouble() + (if (i % 2 == 0 && i < 4) s.zone.x0 else 0) },
                 s.opts["sea"]?.let { n -> g.channelOf(s.zone, n).let { ch -> g.seas.firstOrNull { it.ch === ch } } }))
         }
         for (d in g.darks) shades.add(Shade(d))
@@ -188,7 +194,13 @@ class Scene(private val g: JourneyGame) {
             "splash" -> if (e.tag == "boat") spray(e.x, e.y, 14, null, 0xCCFFFFFF.toInt(), 4.0, 0.5, 6.0)
             "swept" -> spray(e.x, e.y, 30, null, 0xCCFFFFFF.toInt(), 5.0, 0.7, 7.0)
             "gong" -> spray(e.x, e.y, 16, "spark", 0, 5.0, 0.6)
-            "cutRope" -> spray(e.x, e.y, 10, null, 0xFFC9A66B.toInt(), 4.0, 0.5, 4.0)
+            "cutRope" -> {
+                spray(e.x, e.y, 10, null, 0xFFC9A66B.toInt(), 4.0, 0.5, 4.0)
+                for (d in decor) if (d.fall != null && d.off?.name == e.tag) d.fall.let { (x0, y0, x1, y1, deg) ->
+                    val a = (deg - 90) * PI / 180; val far = 2 * hypot(d.x - x0, d.y - y0)
+                    thuds.add(doubleArrayOf(clock + FALL * JourneyGame.TICK_MS / 1000.0, x1, y1, x1 + cos(a) * far, y1 + sin(a) * far))
+                }
+            }
             "star" -> spray(e.x, e.y, 14, "spark", 0, 4.0, 0.7)
             "portal" -> { spray(e.x, e.y, 14, null, colorOf(e.tag), 4.0, 0.5); wave(e.x, e.y, colorOf(e.tag), 0.35, 1.6, 0.2, 7.0) }
             // where he comes out it has to be seen at a glance: a burst, rings, and a jet the way he goes on
@@ -228,6 +240,15 @@ class Scene(private val g: JourneyGame) {
     fun step(dt: Double) {
         clock += dt
         waves.removeAll { clock - it.born > it.life }
+        thuds.removeAll { q ->
+            val due = clock >= q[0]
+            if (due) {
+                g.camera.shake = 0.9
+                for (k in 0..4) spray(lerp(q[1], q[3], k / 4.0), lerp(q[2], q[4], k / 4.0), 9, null, if (k % 2 == 0) 0xFFE4F4FF.toInt() else 0xFFE8D0A0.toInt(), 6.5, 0.8, 5.0, 9.0)
+                wave((q[1] + q[3]) / 2, (q[2] + q[4]) / 2, 0xFFFFFF, 0.5, 0.5, 4.2, 9.0)
+            }
+            due
+        }
         flights.removeAll { f ->
             val done = clock - f.born > f.life
             if (done && f.home) goldAt = clock
@@ -731,7 +752,12 @@ class Scene(private val g: JourneyGame) {
     }
 
     /** For the scenery what the giant's fall turns on is on once he lies: else there would be two of him. */
-    private fun shows(ch: Channel): Boolean = ch.on && ch.sources.none { it is Tower && it.on && g.now - it.onAt < TOPPLE } || curtains[ch]?.target == true
+    private fun shows(ch: Channel): Boolean = ch.on && ch.sources.none { it is Tower && it.on && g.now - it.onAt < TOPPLE } && !falls(ch) || curtains[ch]?.target == true
+    /** Something falls over just now because this colour has gone on. */
+    private fun falls(ch: Channel): Boolean = ch in falling && ch.sources.any { it.on && g.now - it.onAt in 0 until FALL }
+    private val falling = decor.filter { it.fall != null }.mapNotNull { it.off }.toSet()
+    /** What has yet to hit the ground: when, and from where to where (its foot, its head). */
+    private val thuds = ArrayList<DoubleArray>()
     /** Gates that the scenery draws: they stay open while somebody stands in them, whatever their colour does. */
     private val curtains = g.gates.filter { it.bare && !it.not && it.ch != null }.associateBy { it.ch!! }
 
@@ -739,6 +765,17 @@ class Scene(private val g: JourneyGame) {
         val x = d.x + (if (d.drift != 0.0) sin(clock * 0.7 + d.phase) * d.drift else 0.0)
         val y = d.y + (if (d.drift != 0.0) sin(clock * 1.1 + d.phase * 2) * d.drift * 0.6 else 0.0)
         if (!seen(x, y, 4.0) || d.sea != null && d.sea.t < 0 || d.on?.let { shows(it) } == false || d.off?.let { shows(it) } == true) return
+        if (d.fall != null && d.off != null && falls(d.off)) {
+            // it begins slowly, and turns about its foot
+            val k = d.off.sources.filter { it.on }.maxOf { g.now - it.onAt }.let { (it / FALL.toDouble()).coerceIn(0.0, 1.0) }
+            val (x0, y0, x1, y1, deg) = d.fall
+            c.save()
+            c.move(px(x0 + (x1 - x0) * k * k), px(y0 + (y1 - y0) * k * k))
+            c.turn((deg * k * k * k).toFloat())
+            c.sprite(d.sprite, ((d.x - x0) * CELL).toFloat(), ((d.y - y0) * CELL).toFloat())
+            c.restore()
+            return
+        }
         val name = if (d.frames > 1) d.sprite + ((clock * 1000 / d.ms).toInt() + d.phase) % d.frames else d.sprite
         val a = sin(clock * 1.6 + d.phase) * d.sway + clock * d.spin
         val way = if (d.flip) cos(clock * 0.7 + d.phase) * 6 else 1.0          // below 1 it is turning round
@@ -894,7 +931,7 @@ class Scene(private val g: JourneyGame) {
 
 
     private fun drawBridge(c: Gfx, b: Bridge) {
-        if (b.bare || b.out <= 0 || !seen((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, 14.0)) return
+        if (b.bare || b.out <= 0 || falls(b.ch) || !seen((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0, 14.0)) return
         val across = dx(b.dir) != 0
         for (y in b.y0..b.y1) for (x in b.x0..b.x1) {
             val k = b.out - b.row(x, y)

@@ -551,9 +551,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
                 if (free(x, y, o)) { t = o; want[0] = o }
             }
             if (free(x, y, t)) { bend(last, t); continue }
-            // the shut sea only stops him: he can turn towards it, and waits at its edge
+            // the sea only stops him: from its shore he can turn towards it, and waits there until it parts
             val beside = id(x + dx(t), y + dy(t))
-            if (t != (dir + 2) % 4 && seaAt[beside]?.dry(beside) == false) { bend(last, t); continue }
+            if (t != (dir + 2) % 4 && seaAt[id(x, y)] == null && seaAt[beside]?.dry(beside) == false) { bend(last, t); continue }
             if (base == last - 1) {
                 // just past an opening: take it, going back to its cell
                 val k = base and (CAP - 1)
@@ -809,11 +809,13 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         emit("bank", headX, headY, n = n)
     }
 
-    /** Around the walls of Jericho. */
+    /** Around the walls of Jericho: a round is a round, wherever he begins it and whichever way he walks it. */
     private fun circle(x: Int, y: Int) {
         for (l in laps) if (!l.on) {
-            // out of the walls' own room: the round he had begun is lost, those he has done (either way round) are not
-            if (rooms.lastOrNull { it.has(l.x0, l.y0) }?.has(x, y) == false) { l.turns = if (l.turns < 0) -l.done.toDouble() else l.done.toDouble(); continue }
+            // the next round is counted from where the last horn blew
+            val from = if (l.turns < 0) -l.done else l.done
+            // out of the walls' own room: the round he had begun is lost, those he has done are not
+            if (rooms.lastOrNull { it.has(l.x0, l.y0) }?.has(x, y) == false) { l.turns = from.toDouble(); continue }
             val k = last - 1
             if (k < root) continue
             val was = atan2(trY[k and (CAP - 1)] - l.y, trX[k and (CAP - 1)] - l.x)
@@ -821,11 +823,12 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (a > PI) a -= 2 * PI
             if (a < -PI) a += 2 * PI
             l.turns += a / (2 * PI)
-            val n = (abs(l.turns) + 0.02).toInt()
-            if (n > l.done) {
-                l.done = n
-                emit("lap", l.x, l.y, l.ch.name, n)
-                if (n >= l.need) { l.on = true; l.onAt = now }
+            val part = l.turns - from
+            if (abs(part) + 0.02 >= 1) {
+                l.done++
+                l.turns = if (part > 0) part - 1 + l.done else part + 1 - l.done
+                emit("lap", l.x, l.y, l.ch.name, l.done)
+                if (l.done >= l.need) { l.on = true; l.onAt = now }
             }
         }
     }
@@ -893,7 +896,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         state = State.FALLEN
         fellAt = now
         ashore = null
-        looking = false
+        if (looking) { looking = false; room?.seen = false }      // (he fell in its very door: another time)
         want.clear()
     }
 
@@ -949,7 +952,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         else {
             score -= riseNotes
             val l = lamp
-            val r = room.takeIf { how.word("again") == 1 && it != null && (l == null || map.zoneAt(it.px) === map.zoneAt(l.x)) }
+            val r = room.takeIf { how.word("again") == 1 && it != null && map.zoneAt(it.px) === map.zoneAt(ox) }
             if (r != null) {
                 putDavid(r.px, r.py, r.dir, riseNotes)
                 if (goalAt(fellX, fellY) > goalAt(r.ex, r.ey)) reset { x, y -> r.has(x, y) }          // (he had not solved it yet)
@@ -1590,6 +1593,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             else putDavid(l!!.x, l.y, l.dir, if (withNotes >= 0) withNotes else 5)
             room = r; r?.seen = true
             opened()
+            for (q in rooms) if (goalAt(q.px, q.py) > goalAt(ox, oy)) q.seen = true        // those behind him are not new
             // (somebody who doesn't want rooms to wait for him has to swipe for the first step all the same)
             val look = r != null && how.yes("look")
             state = if (rests && !look) State.WAIT else State.PLAY
