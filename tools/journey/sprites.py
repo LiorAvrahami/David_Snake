@@ -463,6 +463,14 @@ def sling(on):
         ux, uy = math.sin(a), -math.cos(a)
         t = lambda f, w: (25 + ux * f - uy * w, 25 + uy * f + ux * w)
         p.poly([t(21.5, 0), t(17, 4), t(17, -4)], (170, 108, 54) if on else (180, 164, 134), None)
+    if not on:
+        # empty: the strap lies there slack, and nothing in it
+        p.disc(25, 25, 18, (172, 162, 140))
+        for w, c in ((5, BLACK), (3, (150, 132, 110))):
+            p.d.arc([12, 20, 26, 36], 90, 300, fill=c, width=w)
+            p.d.arc([24, 16, 39, 32], 250, 100, fill=c, width=w)
+            p.d.arc([18, 27, 34, 38], 10, 150, fill=c, width=w)
+        return p.im
     cord = (122, 74, 36)
     for w, c in ((4, BLACK), (2, cord)):
         p.d.arc([9, 14, 27, 44], 60, 262, fill=c, width=w)
@@ -486,20 +494,65 @@ def stone():
 
 
 def sun(on):
-    """Joshua's sun in the floor."""
-    p = Pic(64, 64)
-    p.disc(31, 33, 25, (40, 44, 80)).disc(31, 31, 25, (92, 104, 170) if not on else (255, 206, 60)).disc(31, 31, 21, (44, 52, 112) if not on else (255, 236, 140))
+    """Joshua's sun in the floor. (Three times as large as it lies on one cell, so that a great one is smooth, too: Scene.drawSun.)"""
+    k = 3
+    n = 64 * k
+    p = Pic(n, n)
+    m = 31.5 * k
+    def disc(x, y, r, c, line=2):
+        if line:
+            p.d.ellipse([x - r - line, y - r - line, x + r + line, y + r + line], fill=BLACK)
+        p.d.ellipse([x - r, y - r, x + r, y + r], fill=c)
+    disc(m, m + 2 * k, 25 * k, (40, 44, 80))
+    disc(m, m, 25 * k, (92, 104, 170) if not on else (255, 206, 60))
+    disc(m, m, 21 * k, (44, 52, 112) if not on else (255, 236, 140), 0)
     c = (255, 206, 40) if on else (216, 170, 60)
-    p.poly(star_points(31, 31, 20, 12, 12), c)
-    p.disc(31, 31, 11, (255, 226, 80) if on else (240, 196, 80))
+    p.d.polygon(star_points(m, m, 20.6 * k, 12.4 * k, 12), fill=BLACK)
+    p.d.polygon(star_points(m, m, 19.4 * k, 11.6 * k, 12), fill=c)
+    disc(m, m, 11 * k, (255, 226, 80) if on else (240, 196, 80))
     if on:                                       # wide awake
-        for x in (27, 35):
-            p.disc(x, 29, 2, BLACK)
-        p.d.arc([26, 29, 36, 38], 15, 165, fill=BLACK)
+        for u in (-4, 4):
+            disc(m + u * k, m - 2 * k, 1.8 * k, BLACK, 0)
+        p.d.arc([m - 5 * k, m - 3 * k, m + 5 * k, m + 6.5 * k], 15, 165, fill=BLACK, width=3)
     else:
-        for x in (27, 35):
-            p.d.arc([x - 2, 27, x + 3, 32], 10, 170, fill=BLACK)
-        p.line([(29, 36), (33, 36)], BLACK)
+        for u in (-4, 4):
+            p.d.arc([m + (u - 2.4) * k, m - 4 * k, m + (u + 2.4) * k, m + 0.8 * k], 10, 170, fill=BLACK, width=3)
+        p.d.line([(m - 2 * k, m + 5 * k), (m + 2 * k, m + 5 * k)], fill=BLACK, width=3)
+    return p.im
+
+
+def robe():
+    """What Saul wears when nothing hides him: the king's purple, seen from above, lined with ermine. (He faces up; the original picture of him,
+    a grey head in a golden ring, is drawn over it.)"""
+    p = Pic(72, 72)
+    q = Pic(72, 72)
+    ermine = (250, 246, 236)
+    q.d.polygon([(21, 44), (54, 44), (62, 64), (52, 68), (23, 68), (13, 64)], fill=ermine)
+    q.d.polygon([(24, 44), (51, 44), (56, 60), (48, 63), (27, 63), (19, 60)], fill=(126, 54, 158))
+    q.d.ellipse([17, 38, 58, 57], fill=(148, 70, 182))
+    q.outline()
+    for x, y in ((16, 62), (22, 65), (29, 66), (37, 66), (45, 66), (52, 65), (59, 62)):
+        q.d.line([(x, y - 1), (x, y + 1)], fill=(40, 34, 40))
+    q.d.arc([22, 44, 53, 64], 20, 160, fill=(110, 44, 140), width=2)
+    p.paste(q, 0, 0)
+    return p.im
+
+
+def points():
+    """... and the points of his crown, over that ring."""
+    p = Pic(72, 72)
+    cx, cy = 37.5, 46.5
+    q = Pic(72, 72)
+    for i in range(8):
+        a = math.pi / 4 * i + math.pi / 8
+        t = lambda r, w: (cx + r * math.cos(a) - w * math.sin(a), cy + r * math.sin(a) + w * math.cos(a))
+        q.d.polygon([t(7, 3), t(13, 0), t(7, -3)], fill=(255, 226, 40))
+    q.outline()
+    q.d.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=(0, 0, 0, 0))
+    p.paste(q, 0, 0)
+    for i in range(8):
+        a = math.pi / 4 * i
+        p.disc(cx + 7.5 * math.cos(a), cy + 7.5 * math.sin(a), 1, (226, 40, 60) if i % 2 else (60, 150, 230), None)
     return p.im
 
 
@@ -624,7 +677,8 @@ def everything():
     s["horn_0"], s["horn_1"] = horn(0), horn(1)
     for i in range(4):
         s[f"jericho{i}"] = jericho(i)
-    # Saul's costumes: what is drawn under him and over him ("plain" has neither)
+    # Saul's costumes: what is drawn under him and over him ("plain": the king's own robe)
+    s["under_plain"], s["over_plain"] = robe(), points()
     s["under_rug"] = rug()
     s["over_bush"] = bush()
     s["under_camel"] = camel()

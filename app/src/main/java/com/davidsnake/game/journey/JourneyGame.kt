@@ -99,6 +99,8 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
     val darks = ArrayList<Region>()
     private val gaps = ArrayList<Region>()
     var harpRoom: HarpRoom? = null; private set
+    /** The throne: with the crown on his head he sits down there. (Then the crown lies on a disc three cells wide.) */
+    var seat: Pair<Double, Double>? = null; private set
     var crownX = -1; private set
     var crownY = -1; private set
     var startX = 0; private set
@@ -192,7 +194,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             "sun" -> suns.add(Sun(s.cx(0), s.cy(1), (s.num("hold", 5.0) * 200).toInt(), s.toX(0), s.toY(1)))
             "laps" -> Laps(s.cx(1), s.cy(2), s.cx(3), s.cy(4), channel(s), s.num("n", 7.0).toInt(),
                 s.opts["line"]?.let { it.substringBefore(',').toInt() + s.zone.x0 } ?: -1, s.opts["line"]?.let { it.substringAfter(',').toInt() < s.cy(2) } ?: true).also { laps.add(it); it.ch.sources.add(it) }
-            "crown" -> { crownX = s.cx(0); crownY = s.cy(1) }
+            "crown" -> { crownX = s.cx(0); crownY = s.cy(1); seat = s.opts["seat"]?.split(',')?.let { Pair(it[0].toDouble() + s.zone.x0, it[1].toDouble()) } }
             "attack" -> attacks.add(Attack(s.cx(0), s.cy(1), s.cx(2), s.cy(3), s.num("rate", 1.0), s.num("along", -1.0)))
             "dark" -> darks.add(Region(s.cx(0), s.cy(1), s.cx(2), s.cy(3)))
             "gaps" -> gaps.add(Region(s.cx(1), s.cy(2), s.cx(3), s.cy(4), s.args[0]))
@@ -731,13 +733,30 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         if (now - s.bleatAt > 300) { s.bleatAt = now; emit("bleat", s.x.toDouble(), s.y.toDouble()) }
     }
 
+    /** In a ring of portals his tail runs round with him: he comes up behind his note [n] at (x, y), which goes the same way, and does it no harm. */
+    private fun runsRound(x: Int, y: Int, n: Int): Boolean {
+        val s0 = trS[last and (CAP - 1)]
+        var i = last - 1; var jumped = false
+        while (i >= root) {
+            val k = i and (CAP - 1); val before = (i - 1) and (CAP - 1); val after = (i + 1) and (CAP - 1)
+            if (trX[k] == x && trY[k] == y && s0 - trS[k] - 1 == n) {
+                // the way he went there: as he came into that cell, or, out of a portal, as he left it
+                val (a, b) = if (i > root && trS[before] != trS[k]) Pair(before, k) else Pair(k, after)
+                return jumped && trX[b] - trX[a] == dx(dir) && trY[b] - trY[a] == dy(dir)
+            }
+            if (i > root && trS[before] == trS[k]) jumped = true
+            i--
+        }
+        return false
+    }
+
     /** He is in a new cell. */
     private fun arrive(x: Int, y: Int) {
         val fx = x.toDouble(); val fy = y.toDouble()
         // over his own tail: it is cut there, except on the way back out of a blind lane
         val n = noteOn(x, y)
         if (fold >= 0 && n != 2 * (trS[last and (CAP - 1)] - fold) - 1) fold = -1
-        if (n >= 0 && fold < 0) {
+        if (n >= 0 && fold < 0 && !runsRound(x, y, n)) {
             scatter(n)
             emit("cut", fx, fy, n = n)
         }
@@ -782,7 +801,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (!s.on) emit("star", fx, fy, n = s.ch.lit + 1)
             s.on = true; s.onAt = now
         }
-        if (x == crownX && y == crownY) {
+        if (if (seat != null) abs(x - crownX) <= 1 && abs(y - crownY) <= 1 else x == crownX && y == crownY) {
             state = State.WON
             wonAt = now
             emit("crown", fx, fy)

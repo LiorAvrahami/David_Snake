@@ -430,6 +430,9 @@ private fun twins() {
     // the giant takes as many stones as he is told to
     fun giant(hits: Int) = World(List(7) { if (it == 3) "@.........." else "..........." }.joinToString("\n"),
         "sling 4 4\nsling 6 4\nsling 8 4\ngate white1 11 1 11 1\ntower 12 1 12 7 L 1 1 11 7 skin=goliath hits=$hits felled=white1", notes = 6)
+    // in a ring of two portals his tail runs round with him; across it, it is cut as ever
+    val ring = World(".........\n...@.....\n.........", "portal purple 2 2\nportal purple 8 2", notes = 9, how = "wall=0"); ring.ms(9000)
+    expect("round and round between two portals he keeps his notes", "9 0 true", "${ring.g.notes} ${ring.saw("cut")} ${ring.saw("portal") > 6}")
     // he is hit where one sees him: in three rows; and what strikes his armour above or below rings
     fun struck(row: Int): String {
         val q = World(List(9) { if (it == 0) "@.........." else "..........." }.joinToString("\n"), "sling 4 $row\ngate white1 11 1 11 1\ntower 12 5 12 5 L 1 1 11 9 skin=goliath hits=3 felled=white1", notes = 0, how = "wall=0")

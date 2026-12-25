@@ -634,7 +634,9 @@ class Scene(private val g: JourneyGame) {
             if (no > 0) c.ring(px(p[0]), px(p[1]), (24 + 9 * (1 - no)).toFloat(), 5f, withAlpha(0xE03C31, no))
             turned(c, "note${frame(110, i)}", p[0], p[1], sin(clock * 5 + i * 0.7) * 5 + sin((g.now - g.knotAt) * 0.45) * 24 * no, p[2] * wave * (1 + 0.3 * no))
         }
-        val x = lerp(g.prevHeadX, g.headX, f); val y = lerp(g.prevHeadY, g.headY, f)
+        var x = lerp(g.prevHeadX, g.headX, f); var y = lerp(g.prevHeadY, g.headY, f)
+        // crowned, he takes his seat
+        g.seat?.let { (sx, sy) -> if (g.state == JourneyGame.State.WON) (((g.now - g.wonAt) * JourneyGame.TICK_MS / 1000.0 - 1.5) / 1.1).coerceIn(0.0, 1.0).let { k -> val e = k * k * (3 - 2 * k); x += (sx - x) * e; y += (sy - y) * e - 0.5 * sin(k * PI) } }
         // he waits for a swipe
         val waits = if (g.looking) (g.lookFor - 130) * JourneyGame.TICK_MS / 1000.0 else (g.now - max(0, g.upAt)) * JourneyGame.TICK_MS / 1000.0 - 0.9
         if ((g.state == JourneyGame.State.WAIT || g.looking) && waits > 0) (waits / 1.5 % 1.0).let { k ->
@@ -683,8 +685,12 @@ class Scene(private val g: JourneyGame) {
         if (!seen(x, y, 3.0)) return
         val on = g.stopped && g.now - a.onAt < a.hold
         val big = 1 + 0.75 * max(a.x1 - a.x, a.y1 - a.y)
-        if (on) turned(c, "star_on", x, y, clock * 30 % 360, big * (1.9 + 0.12 * sin(clock * 5)))
-        turned(c, "sun_${if (on) 1 else 0}", x, y, 0.0, big)
+        // its rays: long and short ones by turns, and they breathe
+        if (on) for (pass in 0..1) for (i in 0 until 16) {
+            val a = (i * PI / 8 + clock * 0.5); val r0 = 24 * big; val r1 = (if (i % 2 == 0) 47 else 38) * big * (1 + 0.06 * sin(clock * 5 + i * PI))
+            c.line(px(x) + (cos(a) * r0).toFloat(), px(y) + (sin(a) * r0).toFloat(), px(x) + (cos(a) * r1).toFloat(), px(y) + (sin(a) * r1).toFloat(), ((if (pass == 0) 9.0 else 5.5) * (0.6 + 0.4 * big)).toFloat(), if (pass == 0) INK else 0xFFFFD83C.toInt())
+        }
+        turned(c, "sun_${if (on) 1 else 0}", x, y, 0.0, big / 3)
         if (on) bow(c, px(x), px(y), (33 * big).toFloat(), 6f, (g.sunUntil - g.now) / a.hold.toDouble(), 0xFFFFD020.toInt())
     }
 
