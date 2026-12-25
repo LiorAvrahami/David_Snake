@@ -120,7 +120,12 @@ async function renew() {
 /** Something has not come: perhaps because this version is gone. */
 function broken() {
   const b = $('play'); b.disabled = false; b.textContent = 'Loading failed. Try again';
-  b.onclick = () => { try { sessionStorage.setItem('journey-again', '1'); } catch { } location.reload(); };      // (then nothing out of the browser's own store)
+  b.onclick = async () => {                               // the next time nothing comes out of the browser's own store, nor the game's script
+    b.disabled = true;
+    try { sessionStorage.setItem('journey-again', '1'); } catch { }
+    if (!window.journey) await fetch(AT + 'journey.js', { cache: 'reload', signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined }).catch(() => { });
+    location.reload();
+  };
   renew();
 }
 </script>
@@ -148,10 +153,10 @@ const text = async name => FILES ? FILES[name] : (await get(name, 90)).text();
 /** A picture of the scenery, for the game: its address, or a promise of the file. What has come stays. */
 const here = {};
 let patience = 20;                                        // seconds: a line that hangs is tried again soon, a slow one gets more time after that
-const picture = (name, anew = again) => {
+const picture = (name, anew) => {
   if (FILES) return FILES[name + '.png'];
-  if (anew && !again) delete here[name];
-  return here[name] = here[name] || get(name + '.png', patience, anew).then(r => r.blob())
+  if (anew) delete here[name];
+  return here[name] = here[name] || get(name + '.png', patience, anew || again).then(r => r.blob())
     .catch(e => { delete here[name]; if (/Timeout|Abort/.test(e.name)) patience = Math.min(90, 2 * patience); throw e; });
 };
 /** All the scenery is fetched beside the game: from then on it needs no network. */

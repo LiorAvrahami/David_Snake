@@ -650,18 +650,22 @@ async function spoilt(b) {
  *  for good by the browser; what stays away is told, and "Try again" asks the server and not the browser's store. */
 async function stumbles(b) {
   const plays = p => p.waitForFunction(() => window.run && run.ready() && !document.getElementById('play').disabled, null, { timeout: 20000 }).then(() => true, () => false);
-  for (const [file, code, times] of [['/zones.txt', 503], ['/sea.txt', 429], ['/atlas_sea.png', 404], ['/atlas_sky.png', 200], ['/palace_0.png', 503]]) {
+  for (const [file, code] of [['/zones.txt', 503], ['/sea.txt', 429], ['/atlas_sea.png', 404], ['/atlas_sky.png', 200], ['/palace_0.png', 503], ['/palace_0.png', 200]]) {
     const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); errs[file] = [code, 1]; asked[file] = 0;
     await p.goto(`http://localhost:${srv.address().port}/site/`);
     expect(`${file} comes, though at first the server sent ${code === 200 ? 'nonsense' : code}`, [true, 2], [await plays(p), asked[file]]);
     await c.close();
   }
-  const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); errs['/atlas_desert.png'] = [404, 2];
-  await p.goto(`http://localhost:${srv.address().port}/site/`);
-  expect('a world without its pictures is not played', true, await p.waitForFunction(() => /failed/.test(document.getElementById('play').textContent), null, { timeout: 20000 }).then(() => true, () => false));
-  await p.click('#play'); await p.waitForTimeout(300);
-  expect('... "Try again" helps as soon as the server is well', [true, 'Play'], [await plays(p), await p.locator('#play').textContent()]);
-  await c.close();
+  const failed = p => p.waitForFunction(() => /failed/.test(document.getElementById('play').textContent), null, { timeout: 20000 }).then(() => true, () => false);
+  for (const [file, code, times, name] of [['/atlas_desert.png', 404, 2, 'a world without its pictures'], ['/journey.js', 503, 1, 'without its script'], ['/journey.js', 200, 1, 'with nonsense for a script']]) {
+    const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); errs[file] = [code, times];
+    await p.goto(`http://localhost:${srv.address().port}/site/`);
+    expect(`${name} it is not played`, true, await failed(p));
+    errs['/palace_0.png'] = [200, 1];                       // and then a picture comes damaged, too
+    await p.click('#play'); await p.waitForTimeout(300);
+    expect('... "Try again" helps as soon as the server is well', [true, 'Play'], [await plays(p), await p.locator('#play').textContent()]);
+    await c.close();
+  }
 }
 
 /** Any world and any room can be tried at once. */
