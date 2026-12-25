@@ -177,7 +177,8 @@ class Room(val name: String, val x0: Int, val y0: Int, val x1: Int, val y1: Int,
     fun copies(x: Int, y: Int, d: Int) = within(x, y) && within(x - dx(d), y - dy(d))
     /** With this step David goes back out of the door: then Jonathan goes to his place, or David could shift him by taking
      *  some of his steps out there, where he isn't seen. */
-    fun leaves(x: Int, y: Int, d: Int) = behind(x, y) && within(x - dx(d), y - dy(d))
+    fun leaves(x: Int, y: Int, d: Int) = behind(x, y) && within(x - dx(d), y - dy(d)) &&
+        abs(x - px) + abs(y - py) < abs(x - ex) + abs(y - ey)                    // (the way out may lie on the same side)
     fun enters(x: Int, y: Int, d: Int) = within(x, y) && !within(x - dx(d), y - dy(d))
 }
 
@@ -285,17 +286,19 @@ class Portal(val x: Int, val y: Int, val color: String) { lateinit var other: Po
 /** The sea path: parts when its channel goes on, and closes again from its
  *  start. [k] of a cell is its distance along the path. */
 class SeaPath(val ch: Channel, val holdTicks: Int, val closeTicks: Int) {
+    /** how long it stays parted: as the zone has it, or as the player wants it */
+    var hold = holdTicks
     val cells = ArrayList<Int>()     // cell indices, by k
     val k = HashMap<Int, Int>()      // cell index -> k
     var len = 0
     var t = -1                       // ticks since it parted, -1 closed
     /** cells with k below this are under water again */
-    fun closedTo(): Double = if (t < 0) 1e9 else (t - holdTicks) / closeTicks.toDouble()
+    fun closedTo(): Double = if (t < 0) 1e9 else (t - hold) / closeTicks.toDouble()
     fun openTo(): Double = if (t < 0) -1.0 else t / 12.0
     /** Its button is trodden on once more: its time runs anew, as if it had just finished parting. */
     fun again(): Boolean { val whole = len * 12; if (t <= whole) return false; t = whole; return true }
     /** What is left of the time until the water comes back, 1..0. */
-    fun left(): Double = if (t < 0) 0.0 else max(0.0, 1 - t / holdTicks.toDouble())
+    fun left(): Double = if (t < 0) 0.0 else max(0.0, 1 - t / hold.toDouble())
     fun dry(cell: Int): Boolean {
         val i = k[cell] ?: return false
         return t >= 0 && i <= openTo() && i >= closedTo()

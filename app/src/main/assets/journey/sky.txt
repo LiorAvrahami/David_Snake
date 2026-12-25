@@ -239,7 +239,7 @@ decor sky_quail 151.95 14.47 on=orange70
 decor sky_arms 153.7 13.97 frames=2 ms=210 off=sun
 decor sky_arms0 153.7 13.97 on=sun
 decor sky_manna 153.7 14.47 on=orange70
-decor sky_perched 174.22 5.33 top frames=4 ms=700 on=sun
+decor sky_perched 174.22 5.33 over frames=4 ms=700 on=sun
 decor sky_bee 160.6 32.2 flip frames=2 ms=60 drift=0.45
 decor sky_bee 163.0 31.7 flip frames=2 ms=70 drift=0.55
 decor sky_bee 164.4 33.2 flip frames=2 ms=80 drift=0.65

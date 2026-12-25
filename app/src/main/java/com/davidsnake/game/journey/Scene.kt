@@ -69,6 +69,8 @@ class Scene(private val g: JourneyGame) {
                         val on: Channel?, val off: Channel?,
                         /** its pictures are played once, when [on] goes on; the last one stays */
                         val once: Boolean,
+                        /** drawn over the king on his wall, too */
+                        val over: Boolean,
                         /** when what [off] stands for goes on it falls over, instead of just being gone: where its foot stands, where it comes to lie, and by how
                          *  many degrees it turns. What is seen while that colour is on is seen when it lies there. */
                         val fall: List<Double>?,
@@ -146,7 +148,7 @@ class Scene(private val g: JourneyGame) {
             "decor" -> decor.add(Decor(s.args[0], s.args[1].toDouble() + s.zone.x0, s.args[2].toDouble(),
                 s.num("frames", 1.0).toInt(), s.num("ms", 140.0).toInt(), s.num("sway", 0.0),
                 s.num("drift", 0.0), s.num("spin", 0.0), s.has("top"), s.has("flip"), decor.size * 7,
-                s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) }, s.has("once"),
+                s.opts["on"]?.let { g.channelOf(s.zone, it) }, s.opts["off"]?.let { g.channelOf(s.zone, it) }, s.has("once"), s.has("over"),
                 s.opts["fall"]?.split(',')?.mapIndexed { i, v -> v.toDouble() + (if (i % 2 == 0 && i < 4) s.zone.x0 else 0) },
                 s.opts["shade"]?.substringBefore(','), s.opts["shade"]?.split(',')?.getOrNull(1)?.toDouble() ?: 0.4, s.opts["shade"]?.split(',')?.getOrNull(2)?.toDouble() ?: 0.7, s.num("shy", 0.0),
                 s.opts["sea"]?.let { n -> g.channelOf(s.zone, n).let { ch -> g.seas.firstOrNull { it.ch === ch } } }))
@@ -293,7 +295,7 @@ class Scene(private val g: JourneyGame) {
             val (x, y) = along(w, d) ?: continue
             if (seen(x, y)) spray(x, y, 1, null, if (rng.nextBoolean()) 0xFFFFD040.toInt() else 0xFFFF8A20.toInt(), 3.5, 0.35, 5.0, 5.0)
         }
-        for (ch in brought) if (!shows(ch)) began.remove(ch) else if (ch !in began) began[ch] = clock
+        for (ch in brought) if (!shows(ch)) began.remove(ch) else if (ch !in began) began[ch] = if (ch.sources.any { it.onAt == JourneyGame.LONG_AGO }) clock - 1000 else clock
         val dark = g.darks.any { it.has(g.headX, g.headY) }
         // (while everything waits in the door it is only dusk: one is to see where one is going)
         nightNow += ((if (dark) (if (g.looking) DUSK else 1.0) else 0.0) - nightNow) * min(1.0, dt * 2.2)
@@ -383,11 +385,11 @@ class Scene(private val g: JourneyGame) {
         // the clocks hang behind those who go through
         for (a in g.gates) drawClock(c, a)
         for (a in g.bridges) if (!a.latched && a.out > 0) drawClock(c, a.ch, (a.x0 + a.x1) / 2.0, (a.y0 + a.y1) / 2.0)
-        for (a in g.seas) if (a.t >= 0 && a.left() > 0) a.shore.let { (x, y) -> if (seen(x, y, 2.0)) clock(c, a.left(), a.holdTicks, a.ch.color, px(x), px(y), 1.0) }
+        for (a in g.seas) if (a.t >= 0 && a.left() > 0) a.shore.let { (x, y) -> if (seen(x, y, 2.0)) clock(c, a.left(), a.hold, a.ch.color, px(x), px(y), 1.0) }
         for (a in g.twins) if (g.gates.any { it.open > 0.3 && abs(a.seenX - (it.x0 + it.x1) / 2.0) < 1.6 && abs(a.seenY - (it.y0 + it.y1) / 2.0) < 1.6 }) drawTwin(c, a, f)
         drawDavid(c, f)
         for (a in g.laps) drawLaps(c, a)
-        for (d in decor) if (d.top) drawDecor(c, d)
+        for (d in decor) if (d.top && !d.over) drawDecor(c, d)
         if (nightNow > 0.01) {
             c.night(px(lerp(g.prevHeadX, g.headX, f)), px(lerp(g.prevHeadY, g.headY, f)), (3.9 * CELL).toFloat(), (nightNow * 0.94).toFloat())
             // a line that is alight shines in the dark, and so does the clock it burns down to; the others glimmer
@@ -412,6 +414,7 @@ class Scene(private val g: JourneyGame) {
             drawDavid(c, f, 2.2)
         }
         for (a in g.towers) drawTower(c, a)
+        for (d in decor) if (d.over) drawDecor(c, d)
         for (a in g.sauls) drawSaul(c, a)
         for (a in g.spears) drawSpear(c, a, f)
         for (a in g.stones) drawStone(c, a, f)
@@ -519,7 +522,7 @@ class Scene(private val g: JourneyGame) {
         }
         if (looks <= 2 && g.lookFor > 250) {
             val s = if (hebrew) "הכול מחכה לך: החליקו כדי להמשיך" else "Everything waits for you. Swipe to go on"
-            val y = height * (if ((titlePlace?.second ?: 0.0) > 0.5) 0.075f else 0.955f); val k = min(1.0, (g.lookFor - 250) / 80.0); val half = s.length * 0.0108f * height
+            val y = height * (if ((titlePlace?.second ?: 0.0) <= 0.5) 0.955f else if (king) 0.83f else 0.075f); val k = min(1.0, (g.lookFor - 250) / 80.0); val half = s.length * 0.0108f * height
             c.line(width / 2 - half, y - 0.016f * height, width / 2 + half, y - 0.016f * height, 0.07f * height, withAlpha(0x101828, 0.4 * k))
             outlined(c, s, width / 2, y, height * 0.045f, 0xFFFFFFFF.toInt(), k, 0)
         }

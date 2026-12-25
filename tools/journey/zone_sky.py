@@ -189,7 +189,7 @@ def build():
         decor("arms", x0 + x, y0 + 1.22, frames=2, ms=(190, 230, 170, 210)[i], off="sun")
         decor("arms0", x0 + x, y0 + 1.22, on="sun")
         decor("quail" if i == 2 else "manna", x0 + x, y0 + 1.72, on="orange70")
-    decor("perched", 174.22, 5.33, "top", frames=4, ms=700, on="sun")
+    decor("perched", 174.22, 5.33, "over", frames=4, ms=700, on="sun")
     # milk and honey
     for i, (x, y) in enumerate(((160.6, 32.2), (163.0, 31.7), (164.4, 33.2))):
         decor("bee", x, y, "flip", frames=2, ms=60 + 10 * i, drift=0.45 + 0.1 * i)

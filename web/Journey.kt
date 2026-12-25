@@ -126,7 +126,38 @@ private class CanvasGfx(val c: dynamic, /** the sheets of sprites, by their name
         c.textAlign = if (align < 0) "left" else if (align > 0) "right" else "center"
         c.fillText(s, x, y)
     }
+    /** The light round him in the dark, painted once: clear in the middle, black at the rim. (A gradient over the whole picture in every
+     *  frame costs a weak phone half its frames.) */
+    private val lantern: dynamic by lazy {
+        val n = 512; val k = js("document.createElement('canvas')"); k.width = n; k.height = n
+        val q = k.getContext("2d"); val g = q.createRadialGradient(n / 2, n / 2, n / 2 * 0.55, n / 2, n / 2, n / 2)
+        g.addColorStop(0.0, "rgba(6,6,20,0)"); g.addColorStop(0.6, "rgba(6,6,20,0.55)"); g.addColorStop(1.0, "rgba(6,6,20,1)")
+        q.fillStyle = g; q.fillRect(0, 0, n, n); k
+    }
+
+    /** The dark everywhere, or only in the boxes [at], out of the lantern's picture and four plain boxes about it: their edges lie on whole
+     *  pixels, or one would see them. */
+    private fun dark(x: Double, y: Double, r: Double, strength: Float, at: FloatArray?): Boolean {
+        if (c.getTransform == undefined) return false
+        val m = c.getTransform()
+        val a = (m.a as Number).toDouble(); val d = (m.d as Number).toDouble(); val e = (m.e as Number).toDouble(); val f = (m.f as Number).toDouble()
+        if (m.b != 0 || m.c != 0 || a * r < 8 || d * r < 8) return false
+        fun sx(v: Double) = (kotlin.math.round(a * v + e) - e) / a
+        fun sy(v: Double) = (kotlin.math.round(d * v + f) - f) / d
+        val x0 = sx(x - r); val x1 = sx(x + r); val y0 = sy(y - r); val y1 = sy(y + r); val far = 4000.0
+        c.save()
+        if (at != null) { c.beginPath(); for (i in at.indices step 4) c.rect(at[i], at[i + 1], at[i + 2], at[i + 3]); c.clip() }
+        c.globalAlpha = strength
+        c.drawImage(lantern, x0, y0, x1 - x0, y1 - y0)
+        c.fillStyle = "rgb(6,6,20)"
+        c.fillRect(x0 - far, y0 - far, x1 - x0 + 2 * far, far); c.fillRect(x0 - far, y1, x1 - x0 + 2 * far, far)
+        c.fillRect(x0 - far, y0, far, y1 - y0); c.fillRect(x1, y0, far, y1 - y0)
+        c.restore()
+        return true
+    }
+
     override fun night(x: Float, y: Float, r: Float, strength: Float, at: FloatArray?) {
+        if (dark(x.toDouble(), y.toDouble(), r.toDouble(), strength, at)) return
         val far = 4000.0
         val g = c.createRadialGradient(x, y, r * 0.55, x, y, maxOf(r.toDouble(), 0.01))
         g.addColorStop(0.0, "rgba(6,6,20,0)")

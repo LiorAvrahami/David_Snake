@@ -11,10 +11,19 @@ const { chromium } = require('playwright');
 const dir = process.env.WEB, shots = process.argv[2], ONLY = process.env.ONLY && process.env.ONLY.split(',');      // ONLY=phone,desk: these parts
 if (!dir) { console.log('WEB=DIR node pagetest.js [SHOTS_DIR]'); process.exit(2); }
 const types = { html: 'text/html', js: 'text/javascript', png: 'image/png', txt: 'text/plain; charset=utf-8' };
+const errs = {}, asked = {};              // under /site/: what the server sends instead of a file ([status, how many times]), and how often it was asked
 const srv = http.createServer((q, r) => {
-  const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+  let n = decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html');
+  const site = n.startsWith('/site/');    // the page as it is published: the build in a folder of its own, whose files never change
+  if (site) {
+    n = n.slice(5).replace(/^\/build\//, '/'); asked[n] = (asked[n] || 0) + 1;
+    if (errs[n] && errs[n][1]-- > 0) { r.writeHead(errs[n][0], { 'cache-control': 'max-age=600' }); return r.end('sorry'); }
+  }
+  const f = path.join(dir, n);
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+  r.writeHead(200, { 'content-type': types[f.split('.').pop()] || 'application/octet-stream', ...(site ? { 'cache-control': 'max-age=600' } : {}) });
+  if (site && n === '/index.html') return r.end(fs.readFileSync(f, 'utf8').replace('AT = ""', 'AT = "build/"').replace('src="journey.js"', 'src="build/journey.js"'));
+  fs.createReadStream(f).pipe(r);
 });
 let passed = 0, failed = 0;
 const expect = (name, want, got) => {
@@ -637,6 +646,24 @@ async function spoilt(b) {
   await c.close();
 }
 
+/** The page as it is published. An error that the server sends once (it may while a new version comes in) is not kept
+ *  for good by the browser; what stays away is told, and "Try again" asks the server and not the browser's store. */
+async function stumbles(b) {
+  const plays = p => p.waitForFunction(() => window.run && run.ready() && !document.getElementById('play').disabled, null, { timeout: 20000 }).then(() => true, () => false);
+  for (const [file, code, times] of [['/zones.txt', 503], ['/sea.txt', 429], ['/atlas_sea.png', 404], ['/atlas_sky.png', 200], ['/palace_0.png', 503]]) {
+    const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); errs[file] = [code, 1]; asked[file] = 0;
+    await p.goto(`http://localhost:${srv.address().port}/site/`);
+    expect(`${file} comes, though at first the server sent ${code === 200 ? 'nonsense' : code}`, [true, 2], [await plays(p), asked[file]]);
+    await c.close();
+  }
+  const c = await b.newContext({ viewport: { width: 914, height: 411 } }), p = await c.newPage(); errs['/atlas_desert.png'] = [404, 2];
+  await p.goto(`http://localhost:${srv.address().port}/site/`);
+  expect('a world without its pictures is not played', true, await p.waitForFunction(() => /failed/.test(document.getElementById('play').textContent), null, { timeout: 20000 }).then(() => true, () => false));
+  await p.click('#play'); await p.waitForTimeout(300);
+  expect('... "Try again" helps as soon as the server is well', [true, 'Play'], [await plays(p), await p.locator('#play').textContent()]);
+  await c.close();
+}
+
 /** Any world and any room can be tried at once. */
 async function rooms(b) {
   const g = await open(b, 844, 390, true);
@@ -674,7 +701,7 @@ async function sounds(b) {
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const lying = b => settings(b, 915, 412), standing = b => settings(b, 412, 915), small = b => settings(b, 740, 300), bars = b => settings(b, 360, 640);
-  await Promise.all([phone, upright, desk, odd, again, places, tabs, spoilt, rooms, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, odd, again, places, tabs, spoilt, stumbles, rooms, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

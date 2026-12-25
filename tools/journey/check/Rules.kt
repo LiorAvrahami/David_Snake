@@ -433,6 +433,15 @@ private fun twins() {
     // in a ring of two portals his tail runs round with him; across it, it is cut as ever
     val ring = World(".........\n...@.....\n.........", "portal purple 2 2\nportal purple 8 2", notes = 9, how = "wall=0"); ring.ms(9000)
     expect("round and round between two portals he keeps his notes", "9 0 true", "${ring.g.notes} ${ring.saw("cut")} ${ring.saw("portal") > 6}")
+    val joined = World("..@......\n.........\n.........\n.........", "portal purple 2 2\nportal purple 8 2", notes = 14, how = "wall=0 bank=40"); joined.cells(2.0); joined.turn('D'); joined.cells(1.0); joined.turn('R'); joined.ms(6000)
+    expect("... also when he came into their row from the side", "14 0 true", "${joined.g.notes} ${joined.saw("cut")} ${joined.saw("portal") > 4}")
+    while (joined.g.ox != 4) joined.run(1)
+    joined.turn('D'); joined.cells(2.0); joined.turn('R'); joined.cells(1.0); joined.turn('U'); joined.cells(2.5)
+    expect("... but not when he goes across", "5,1 1", "${joined.g.ox},${joined.g.oy} ${joined.saw("cut")}")
+    // the way out may lie on the same side as the way in: whoever takes it does not send Jonathan home
+    val same = World("@..............\n...............\n...............\n\n      ....", "room a 6 1 15 5 7 1 R 6 3\ntwin 9 5 R same", notes = 0)
+    same.cells(9.0); same.turn('D'); same.cells(2.0); same.turn('L'); same.cells(8.0)
+    expect("Jonathan stays where he is when David leaves by the way out", "true 0", "${same.g.ox < 5} ${same.saw("home")}")
     // he is hit where one sees him: in three rows; and what strikes his armour above or below rings
     fun struck(row: Int): String {
         val q = World(List(9) { if (it == 0) "@.........." else "..........." }.joinToString("\n"), "sling 4 $row\ngate white1 11 1 11 1\ntower 12 5 12 5 L 1 1 11 9 skin=goliath hits=3 felled=white1", notes = 0, how = "wall=0")
@@ -575,6 +584,14 @@ private fun sheep() {
     swim.cells(8.0); expect("it can be pushed through the parted sea", 10, swim.g.sheep[0].x)
     swim.turn('U'); swim.cells(1.0); swim.turn('L'); swim.cells(9.0); swim.ms(12000)
     expect("... and gets home over the water", 3, swim.g.sheep[0].x)
+    // the player's countdowns hold for the sea, too
+    fun parted(clock: Int): Int {
+        val q = World("@.....\n\n......", "button teal1 3 1\nsea teal1 1 3 6 3 1 3 hold=2 close=0.1", notes = 0, how = "wall=3 clock=$clock"); var n = 0
+        while (q.saw("seaOpen") == 0 && n++ < 2000) q.run(1)
+        n = 0; while (q.saw("seaShut") == 0 && n++ < 5000) q.run(1)
+        return n
+    }
+    expect("countdowns three times as long hold for the sea, too", 800, parted(300) - parted(100))
 }
 
 private fun targets() {
@@ -779,6 +796,8 @@ private fun replays() {
     val again = JourneySession(listOf(hall), 1, JourneySession.Start.of(solved), Settings.of("look=0 spears=0"), "test", "now") {}
     expect("... from where it goes on when he likes", "20 WAIT 6 7 true true", again.game.run { "$ox $state $notes $score ${gates[0].latched} ${harps[0].taken}" })
     expect("... on his way", "past:a/r n=6 s=7 t=0", place(until(solved, 30)))
+    val gath = JourneySession(listOf(hall.replace("button red1 13 8", "sling 13 8\ntower 18 3 18 3 L 11 3 17 3 skin=goliath hits=2 felled=red1")), 1, JourneySession.Start.of(solved), Settings.of("look=0 spears=0"), "test", "now") {}.game
+    expect("... and the giant he has felled there does not fall once more", "true 2 true true", gath.run { "${towers[0].on} ${towers[0].hit} ${now - towers[0].onAt > 1000} ${gates[0].latched}" })
     // in the door of a new room: a finger that was still steering does not send him off by itself
     fun door(late: Int, more: Boolean): String {
         val s = JourneySession(listOf(hall), 1, JourneySession.Start.of("a:0 n=5 s=0 t="), Settings.of("spears=0"), "test", "now") {}

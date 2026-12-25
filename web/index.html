@@ -119,7 +119,8 @@ async function renew() {
 }
 /** Something has not come: perhaps because this version is gone. */
 function broken() {
-  const b = $('play'); b.disabled = false; b.textContent = 'Loading failed. Try again'; b.onclick = () => location.reload();
+  const b = $('play'); b.disabled = false; b.textContent = 'Loading failed. Try again';
+  b.onclick = () => { try { sessionStorage.setItem('journey-again', '1'); } catch { } location.reload(); };      // (then nothing out of the browser's own store)
   renew();
 }
 </script>
@@ -136,17 +137,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // -------------------------------------------------------------- the files
 
-/** A file of this build. In a folder of the build's own it never changes, so the browser need not ask whether
- *  its copy is still good (unless [anew]: that copy is damaged). What doesn't come in [s] seconds is given up, to be asked for once more. */
-const get = (name, s, anew) => fetch(AT + name, { cache: anew ? 'reload' : AT ? 'force-cache' : 'default', signal: AbortSignal.timeout ? AbortSignal.timeout(s * 1000) : undefined })
-  .then(r => r.ok ? r : Promise.reject(new Error(name + ' ' + r.status)));
+/** The page was loaded again because something had not come, or not whole. */
+const again = (() => { try { const a = sessionStorage.getItem('journey-again'); sessionStorage.removeItem('journey-again'); return !!a; } catch { return false; } })();
+/** A file of this build. In a folder of the build's own it never changes, so the browser need not ask whether its copy is still good, unless
+ *  [anew]: that copy is damaged, or it is an error the server sent once (browsers keep those, too, and would hand them out for ever).
+ *  What doesn't come in [s] seconds is given up, to be asked for once more. */
+const get = (name, s, anew = again) => fetch(AT + name, { cache: anew ? 'reload' : AT ? 'force-cache' : 'default', signal: AbortSignal.timeout ? AbortSignal.timeout(s * 1000) : undefined })
+  .then(r => r.ok ? r : AT && !anew ? get(name, s, true) : Promise.reject(new Error(name + ' ' + r.status)));
 const text = async name => FILES ? FILES[name] : (await get(name, 90)).text();
 /** A picture of the scenery, for the game: its address, or a promise of the file. What has come stays. */
 const here = {};
 let patience = 20;                                        // seconds: a line that hangs is tried again soon, a slow one gets more time after that
-const picture = (name, anew) => {
+const picture = (name, anew = again) => {
   if (FILES) return FILES[name + '.png'];
-  if (anew) delete here[name];
+  if (anew && !again) delete here[name];
   return here[name] = here[name] || get(name + '.png', patience, anew).then(r => r.blob())
     .catch(e => { delete here[name]; if (/Timeout|Abort/.test(e.name)) patience = Math.min(90, 2 * patience); throw e; });
 };
@@ -553,12 +557,15 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
   const list = (params.get('zones') || await text('zones.txt')).trim().split(/[\s,]+/);
   // the sprites: a sheet for all worlds, and one for each
   const atlas = {};
-  const sheet = async z => {
-    const n = z ? `atlas_${z}.png` : 'atlas.png', u = FILES ? FILES[n] : URL.createObjectURL(await (await get(n, 90)).blob());
-    const im = new Image(); im.src = u; await im.decode(); atlas[z] = im;
+  const sheet = async (z, anew) => {
+    const n = z ? `atlas_${z}.png` : 'atlas.png', u = FILES ? FILES[n] : URL.createObjectURL(await (await get(n, 90, anew)).blob());
+    const im = new Image(); im.src = u;
+    try { await im.decode(); } catch (e) { if (FILES || anew) throw e; return sheet(z, true); }                   // it came damaged
+    atlas[z] = im;
   };
-  const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), sheet(''),
-    ...list.map(z => sheet(z).catch(e => { if (!/ 404$/.test(e.message)) throw e; }))]);        // (a world may have no sprites of its own)
+  const names = text('atlas.txt'), has = z => names.then(s => s.split('\n').some(l => l.endsWith(' ' + z)));
+  const [places, ...zones] = await Promise.all([names, ...list.map(z => text(z + '.txt')), sheet(''),
+    ...list.map(async z => { if (await has(z)) await sheet(z); })]);                         // (a world may have no sprites of its own)
   files = { atlas, places, zones: zones.slice(0, list.length) };
   window.show = (log, nth = 0) => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, picture, log, nth); };
   fresh(params.get('at') || '');

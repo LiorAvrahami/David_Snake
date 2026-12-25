@@ -45,6 +45,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         const val STAR_HOLD = 2600    // a star stays lit this long
         const val STONE = 9           // a stone from the sling: ticks per cell
         const val RELOAD = 600        // until there is a new stone in it
+        const val LONG_AGO = -9999    // when what was opened on another day was opened
         const val DAZED = 1600        // Saul, hit by a stone, stays away this long
         const val EMERGE = 36         // he stays inside a portal's other end this long
         private const val CAP = 2048  // trail memory (cells)
@@ -57,7 +58,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
 
     /** How the player wants it to be, from now on. */
     var how = Settings.STANDARD; private set
-    fun set(s: Settings) { how = s }
+    fun set(s: Settings) { how = s; for (a in seas) a.hold = max(1, (a.holdTicks * how["clock"] / 100).toInt()) }
 
     private val rng = Random(seed)
     var state = State.WAIT; private set
@@ -740,9 +741,9 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         while (i >= root) {
             val k = i and (CAP - 1); val before = (i - 1) and (CAP - 1); val after = (i + 1) and (CAP - 1)
             if (trX[k] == x && trY[k] == y && s0 - trS[k] - 1 == n) {
-                // the way he went there: as he came into that cell, or, out of a portal, as he left it
-                val (a, b) = if (i > root && trS[before] != trS[k]) Pair(before, k) else Pair(k, after)
-                return jumped && trX[b] - trX[a] == dx(dir) && trY[b] - trY[a] == dy(dir)
+                // the way he went there: as he came into that cell, or as he left it (out of a portal, or where he turned into the ring)
+                fun his(a: Int, b: Int) = trS[a] != trS[b] && trX[b] - trX[a] == dx(dir) && trY[b] - trY[a] == dy(dir)
+                return jumped && (i > root && his(before, k) || his(k, after))
             }
             if (i > root && trS[before] == trS[k]) jumped = true
             i--
@@ -1238,7 +1239,7 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         }
         val i = id(ox, oy)
         val here = s.k[i]
-        s.t += if (here == null && s.t > s.holdTicks) 3 else 1             // once he is out, it falls together
+        s.t += if (here == null && s.t > s.hold) 3 else 1             // once he is out, it falls together
         if (here != null && state == State.PLAY && here < s.closedTo() - 0.4) {
             // the wave carries him back to the shore, and takes a note
             emit("swept", headX, headY)
@@ -1686,7 +1687,11 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         // ... and what opened it is as he left it: the buttons are down, the giant lies there, the walls have fallen
         for (c in (gates.filter { it.latched && it.ch != null }.map { it.ch!! } + bridges.filter { it.latched }.map { it.ch }).distinct()) {
             settle(c)
-            for (q in c.sources) if (q is Tower) { q.on = true; q.hit = q.hits } else if (q is Laps) { q.on = true; q.done = q.need }
+            for (q in c.sources) {
+                // (long ago: nothing falls over once more)
+                if (q is Tower) { q.on = true; q.hit = q.hits; q.onAt = LONG_AGO } else if (q is Laps) { q.on = true; q.done = q.need; q.onAt = LONG_AGO }
+                else if (q is Timed && q.on) q.onAt = LONG_AGO
+            }
         }
         for (t in twins) if (t.shield >= 0 && towers.any { it.on && t.room?.has(it.ax0, it.ay0) == true }) t.gone = true
     }
