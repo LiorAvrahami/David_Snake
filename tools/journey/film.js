@@ -43,7 +43,8 @@ const srv = http.createServer((q, r) => {
       await p.waitForFunction(() => s.ready()); await p.evaluate(() => s.draw());
       pics.push([(t / 200).toFixed(1), (await p.locator('#view').screenshot()).toString('base64')]);
     }
-    const [x0, y0] = await p.evaluate(r => s.corner(r), room), [l, t0] = await p.evaluate(() => s.edge()), c = H / 15;
+    const [l, t0] = await p.evaluate(() => s.edge()), c = H / 15;
+    const [x0, y0] = room.includes('/') ? await p.evaluate(r => s.corner(r), room) : [Math.round(l + 0.5), Math.round(t0 + 0.5)];
     const nums = (k, off, w) => [...Array(k).keys()].map(i => `<b style="${w ? 'left' : 'top'}:${P + (i + 0.5 - 0) * c - 9 + 0}px">${i + off}</b>`).join('');
     const small = n ? `<div style="display:flex;gap:4px;margin-top:4px">${pics.slice(0, -1).map(([t, d]) => `<div style="position:relative"><img width="${Math.floor((W + P - 4 * (n - 1)) / n)}" src="data:image/png;base64,${d}"><i>${t} s</i></div>`).join('')}</div>` : '';
     const q = await b.newPage({ viewport: { width: W + P, height: H + P + (n ? Math.ceil((W + P) / n / 2.2) + 6 : 0) } });

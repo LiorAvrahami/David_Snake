@@ -1,6 +1,7 @@
 #!/bin/bash
 # A room played with words, move by move: for testers who don't know its solution. Between two calls the game stands still.
 #   WEB=… tools/journey/drive.sh FILE new ZONE/ROOM     begins (FILE keeps the game); FILE.png shows the room
+#   WEB=… tools/journey/drive.sh FILE new ZONE          ... at the lamp of a whole world, to go all through it; the numbers are the view's then
 #   WEB=… tools/journey/drive.sh FILE "R5 U3 L*"        five cells right, three up, left until there is no going on; FILE.png shows
 #                                                       some moments on the way, the last and largest is now. The numbers at the
 #                                                       edges are the room's columns and rows.
