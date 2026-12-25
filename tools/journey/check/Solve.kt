@@ -12,13 +12,13 @@ import java.util.Random
  *  - how often somebody gets through who only tries one thing after the other;
  *  - whether there are states from which there is no way out any more.
  */
-class Riddle(val g: JourneyGame, val r: Room, private val files: List<String> = emptyList()) {
+class Riddle(val g: JourneyGame, val r: Room, private val files: List<String> = emptyList(), /** notes he has: two are always left when they turn into score, but none after a wall */ private val notes: Int = 2) {
     val x1 = r.x1; val y1 = r.y1
     private var most = 5_000_000
     /** With two sheep that may walk home there are too many states: then they stay where he leaves them. */
     private var homing = g.sheep.count { r.has(it.homeX, it.homeY) } < 2
 
-    fun board(tail: Int = 2, clock: Double = 1.0, without: Set<Any> = emptySet(), lure: Boolean = true) =
+    fun board(tail: Int = notes, clock: Double = 1.0, without: Set<Any> = emptySet(), lure: Boolean = true) =
         Board(g, r.x0, r.y0, r.x1, r.y1, tail, clock, without, lure, homing)
 
     fun start(b: Board): IntArray = b.fresh(r.px, r.py, r.dir)
@@ -124,8 +124,8 @@ class Riddle(val g: JourneyGame, val r: Room, private val files: List<String> = 
         val g2 = game(files, 1)
         g2.set(Settings.of("look=0 wait=0 spears=0 wall=3"))
         val at = g2.rooms.indexOfFirst { it.name == r.name }
-        g2.begin(JourneyGame.ROOMS + at, 2, 30)
-        val c = Riddle(g2, g2.rooms[at]).board()
+        g2.begin(JourneyGame.ROOMS + at, notes, 30)
+        val c = Riddle(g2, g2.rooms[at], notes = notes).board()
         val seen = ArrayList<String>()
         var now = c.now(g2.ox, g2.oy, g2.dir, 0) ?: return "he starts off the board"
         for (k in s.moves.indices) {
@@ -241,6 +241,6 @@ fun solveCheck(files: List<String>, opt: Map<String, String>): Boolean {
     val rooms = g.rooms.filter { which == null || it.name.substringAfter('/') in which.split(',') }
     if (rooms.isEmpty()) println("no such room; there are: " + g.rooms.joinToString { it.name })
     var ok = rooms.isNotEmpty()
-    for (r in rooms) if (!Riddle(g, r, files).report("quick" !in opt)) ok = false
+    for (r in rooms) if (!Riddle(g, r, files, opt["notes"]?.toInt() ?: 2).report("quick" !in opt)) ok = false
     return ok
 }

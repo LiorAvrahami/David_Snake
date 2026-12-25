@@ -47,6 +47,7 @@ class JourneyView(context: Context, private val version: String, private val spe
             Panels.keepEdges(this, v)
             if (!v) {
                 fingers.cancel(SystemClock.uptimeMillis())
+                run?.forget()
                 speaker.hush()
             }
         }
@@ -182,7 +183,7 @@ class JourneyView(context: Context, private val version: String, private val spe
                 val i = e.actionIndex
                 fingers.up(e.getPointerId(i), t, e.getX(i) / density, e.getY(i) / density)
             }
-            MotionEvent.ACTION_CANCEL -> fingers.cancel(t)
+            MotionEvent.ACTION_CANCEL -> { fingers.cancel(t); run?.forget() }
         }
         return true
     }

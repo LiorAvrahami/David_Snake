@@ -60,7 +60,8 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
         val from = picture(name)
         val im = js("new Image()")
         slices[i] = im
-        val again = { js("setTimeout")({ if (slices[i] === im) slices.remove(i) }, 1000) }       // keep() asks for it once more
+        // keep() asks for it once more, and for a new copy: this one may have come damaged
+        val again = { js("setTimeout")({ if (slices[i] === im) { val p = picture.asDynamic(); if (p.forget != undefined) p.forget(name); slices.remove(i) } }, 1000) }
         val put = { b: dynamic -> if (slices[i] === im) slices[i] = b else b.close() }
         if (from !is String && bitmaps) {
             // only a blob is unpacked beside the game: of an image, createImageBitmap would do it right here
@@ -242,7 +243,7 @@ class Run(private val canvas: dynamic, atlas: dynamic, places: String, zones: Ar
     fun move(id: Int, t: Double, x: Double, y: Double) = fingers.move(id, t.toLong(), x.toFloat(), y.toFloat())
     fun up(id: Int, t: Double, x: Double, y: Double) = fingers.up(id, t.toLong(), x.toFloat(), y.toFloat())
     /** Every finger is gone (the game is paused, or the browser took over). */
-    fun cancel(t: Double) = fingers.cancel(t.toLong())
+    fun cancel(t: Double) { fingers.cancel(t.toLong()); run.forget() }
     fun key(d: Int) = run.turn(d, "key")
     fun end(why: String) = run.end(why)
     /** Another view, or other rules: "time=0.4 wall=1 ..." ([Settings]). */

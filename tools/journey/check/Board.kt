@@ -208,7 +208,7 @@ class Board(val g: JourneyGame, x0: Int, y0: Int, x1: Int, y1: Int, private val 
     private val F0 = names.size.also { for (s in slings) field("stone", 8) }          // 1 + direction + 4 * steps it has flown
     private val K0 = names.size.also { for (t in towers) { field("down", 4); field("line", 6); field("throw", 5) } }
     private val STRAIGHT = if (lured) field("straight", 3) else -1
-    private val P0 = names.size.also { for (p in plates) field("plate", 32 - Integer.numberOfLeadingZeros(tail)) }
+    private val P0 = names.size.also { for (p in plates) field("plate", 32 - Integer.numberOfLeadingZeros(maxOf(1, tail))) }
     val size = names.size
     /** The first field of that name. */
     fun names(what: String) = names.indexOf(what)

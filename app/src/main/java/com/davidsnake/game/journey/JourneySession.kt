@@ -55,7 +55,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
 
     val game = JourneyGame(JourneyMap.load(files), seed, VIEW_W, VIEW_H)
     val scene = Scene(game)
-    private val recognizer: Recognizer = LearnedRecognizer(reading = Reading())
+    private var recognizer: Recognizer = LearnedRecognizer(reading = Reading())
     private val info = object : GameInfo {
         override val heading get() = game.intendedDir
         override val hasTail get() = game.hasTail
@@ -85,7 +85,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
     init {
         val fresh = at < 0 && from.place.isNotEmpty()                 // a place that is no more
         val taken = if (fresh || from.zones.isNotEmpty() && from.zones != sum) emptyList() else from.taken
-        val notes = if (fresh) -1 else from.notes; val score = if (fresh) 0 else from.score
+        val notes = if (fresh) -1 else from.notes; val score = if (at < 0) how["first"].toInt() else from.score
         lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":$at,"notes":$notes,"score":$score,"taken":"${taken.joinToString(".")}","rests":1,"zones":"$sum","set":"$how"}""")
         game.set(how)
         game.begin(at, notes, score, taken, true)
@@ -197,6 +197,12 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         pts.append(t - ptT).append(',').append(qx).append(',').append(qy)
         ptT = t
         far = maxOf(far, hypot(x - x0, y - y0))
+    }
+
+    /** The game rests, or the phone has taken the touch away: what the fingers had begun is forgotten, or he would do it later. */
+    fun forget() {
+        recognizer = LearnedRecognizer(reading = Reading())
+        inStroke = false; far = 0f; tapUp = -9999
     }
 
     /** Positions in dp, times in ms. */

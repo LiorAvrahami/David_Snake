@@ -600,8 +600,30 @@ async function places(b) {
   const from = o.p.locator('#more button:has-text("From ")');
   expect('... where a new game can begin', ['Play', 1], [await o.p.textContent('#play'), await from.count()]);
   await from.click(); await o.p.waitForFunction(() => !document.getElementById('bar').hidden);
-  expect('... in the gardens, too, with five notes and no score', [1, 5, 0], await o.where());
+  expect('... in the gardens, too, with five notes and the score one begins with', [1, 5, 10], await o.where());
   await o.c.close();
+}
+
+/** Open twice: what is played in the newer tab is not wiped out by the older one. And a long log keeps its beginning. */
+async function tabs(b) {
+  const c = await b.newContext({ viewport: { width: 914, height: 411 } });
+  await c.addInitScript(() => { if (localStorage.getItem('journey-kept') === null) { localStorage.setItem('journey-kept', 'palace:0 n=5 s=0 t='); localStorage.setItem('journey-set3', 'wall=3'); } });
+  const at = async () => { const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => { failed++; console.log('FAIL page error:', e.message); });
+    await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => window.run && !document.getElementById('play').disabled); return p; };
+  const old = await at(); await old.click('#play'); await old.waitForTimeout(700); await old.keyboard.press('Space');
+  const now = await at(); await now.evaluate(() => { localStorage.setItem('journey-reached', 3); localStorage.setItem('journey-kept', 'sea:0 n=6 s=20 t='); });
+  await old.waitForTimeout(300);
+  expect('played on in another tab: the older one offers that game', [true, 'sea:0 n=6 s=20 t='], [(await old.textContent('#more')).includes('Back to my game'), await old.evaluate(() => localStorage.getItem('journey-kept'))]);
+  await old.click('#play'); await old.waitForTimeout(1500);
+  expect('... and going on there does not wipe it out', 'sea:0 n=6 s=20 t=', await old.evaluate(() => localStorage.getItem('journey-kept')));
+  await old.keyboard.press('Space'); await old.click('#more button:has-text("Back to my game")'); await old.waitForTimeout(300);
+  expect('... to which it leads back', [3, 6, 20], await old.evaluate(() => [run.chapters().findIndex(c => run.kept().startsWith(c[0])), run.peek()[2], run.peek()[8]]));
+  // an hour and a half of turns
+  await old.evaluate(() => { const l = ['{"k":"run","v":2,"seed":7}']; for (let i = 0; i < 9000; i++) l.push('{"k":"turn","n":' + i * 60 + ',"d":1,"by":"swipe"}', '{"k":"button","n":' + i * 60 + ',"x":10,"y":10,"notes":5,"score":0}'); localStorage.setItem('journey-log', l.join('\n')); });
+  const p = await at(); await p.evaluate(() => { window.copied = ''; navigator.clipboard.writeText = async t => { window.copied = t; }; });
+  await p.click('#more button:has-text("Copy the test log")'); await p.waitForTimeout(200);
+  expect('of a long run the log keeps its first line, and all its turns', [true, 9000], await p.evaluate(() => [copied.startsWith('{"k":"run","v":2,"seed":7}'), copied.split('"k":"turn"').length - 1]));
+  await c.close();
 }
 
 /** Any world and any room can be tried at once. */
@@ -641,7 +663,7 @@ async function sounds(b) {
   const b = await chromium.launch();
   if (shots) fs.mkdirSync(shots, { recursive: true });
   const lying = b => settings(b, 915, 412), standing = b => settings(b, 412, 915), small = b => settings(b, 740, 300), bars = b => settings(b, 360, 640);
-  await Promise.all([phone, upright, desk, odd, again, places, rooms, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
+  await Promise.all([phone, upright, desk, odd, again, places, tabs, rooms, sounds, newer, around, lying, standing, small, bars].filter(f => !ONLY || ONLY.includes(f.name)).map(f => f(b).catch(e => { failed++; console.log('FAIL', f.name, e.message.split('\n')[0]); })));
   console.log(`page: ${passed} passed, ${failed} failed`);
   await b.close(); srv.close();
   process.exit(failed ? 1 : 0);

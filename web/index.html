@@ -143,7 +143,8 @@ const get = (name, s) => fetch(AT + name, { cache: AT ? 'force-cache' : 'default
 const text = async name => FILES ? FILES[name] : (await get(name, 90)).text();
 /** A picture of the scenery, for the game: its address, or a promise of the file. What has come stays. */
 const here = {};
-const picture = name => FILES ? FILES[name + '.png'] : here[name] = here[name] || get(name + '.png', 20).then(r => r.blob()).catch(e => { delete here[name]; throw e; });
+const picture = name => FILES ? FILES[name + '.png'] : here[name] = here[name] || get(name + '.png', 90).then(r => r.blob()).catch(e => { delete here[name]; throw e; });
+picture.forget = name => { delete here[name]; };
 /** All the scenery is fetched beside the game: from then on it needs no network. */
 async function ahead() {
   if (FILES) return;
@@ -293,6 +294,15 @@ addEventListener('popstate', e => {
 const logs = [store.get('journey-log')].filter(Boolean);        // the runs before this one, also those from before a reload
 const allLogs = () => [...logs, ...(run && run.played ? [run.log()] : [])].join('\n');
 
+/** The newest of these runs, together not much longer than [most], but never a piece of one: without its first line none
+ *  can be played again. */
+function newest(all, most) {
+  const runs = all.split(/\n(?=\{"k":"run")/); let out = runs.pop();
+  if (out.length > most) out = out.split('\n').filter(l => /^\{"k":"(run|turn|set|end|mark)"/.test(l)).join('\n');
+  while (runs.length && runs[runs.length - 1].length + out.length < most) out = runs.pop() + '\n' + out;
+  return out;
+}
+
 /** A run that begins at a place, as Run reads it ('': the beginning). */
 function fresh(from) {
   if (run && run.played) { run.end('left'); logs.push(run.log()); }
@@ -319,7 +329,7 @@ function menu(pause) {
   playing = false; paused = pause; came = performance.now();
   run.cancel(performance.now());
   if (run.played) keep();
-  store.set('journey-log', allLogs().slice(-2e6));
+  store.set('journey-log', newest(allLogs(), 2e6));
   $('menu').hidden = false; $('bar').hidden = $('tune').hidden = true;
   stage.classList.toggle('paused', paused);
   release();
@@ -334,13 +344,14 @@ function menu(pause) {
   if (paused && !ours && kept) add('Back to my game', () => { trying = false; go(kept); });
   else if (paused || kept) add('New game', () => { trying = false; go(''); });
   const [at, name] = run.chapters()[reached] || [];
-  if (!paused && !kept && reached > 0 && at) add('From ' + name.replace(/^The /, 'the ').replace(/^Over /, 'over '), () => { trying = false; go(at + ' n=5 s=0'); });
+  if (!paused && !kept && reached > 0 && at) add('From ' + name.replace(/^The /, 'the ').replace(/^Over /, 'over '), () => { trying = false; go(at + ' n=5 s=' + set.first); });
   add('Camera and rules', tune);
   add('Jump to a room', jump);
   const copy = (paused || logs.length) && add('Copy the test log', async () => {
     // it is to be pasted into a chat: of a long one the oldest strokes of the finger stay out (a replay needs only the turns)
     let all = allLogs(), over = all.length - 4e5;
-    if (over > 0) all = all.split('\n').filter(l => over <= 0 || !l.startsWith('{"k":"stroke"') || (over -= l.length + 1, false)).join('\n').slice(-4e5);
+    if (over > 0) all = all.split('\n').filter(l => over <= 0 || !l.startsWith('{"k":"stroke"') || (over -= l.length + 1, false)).join('\n');
+    all = newest(all, 4e5);
     const done = () => say('Copied. Paste it to Claude.');
     for (const b of more.querySelectorAll('textarea')) b.remove();
     try { await navigator.clipboard.writeText(all); return done(); } catch { }
@@ -397,6 +408,15 @@ const anew = () => {
   if (reached > 0 || kept) menu(false); else { run.played = true; came = performance.now(); }
   return true;
 };
+
+// the game is open in another tab, too, and was played on there: that is the run to go on with, and this one is kept no longer
+addEventListener('storage', e => {
+  if (e.key === 'journey-reached') reached = Math.max(reached, +e.newValue || 0);
+  if (e.key !== 'journey-kept') return;
+  kept = e.newValue || '';
+  if (ours) { ours = false; trying = true; }
+  if (!$('menu').hidden && run) menu(paused);
+});
 
 // every finger goes to the game, which picks the one that steers (Fingers.kt)
 addEventListener('pointerdown', e => {
@@ -461,7 +481,9 @@ for (const box of [$('menu'), $('knobs')]) {
 }
 /** The slider's thumb goes under the finger. */
 function slide({ slider }, e) {
-  const r = slider.getBoundingClientRect(), k = turned ? (e.clientY - r.top - 8) / (r.height - 16) : (e.clientX - r.left - 8) / (r.width - 16);
+  const r = slider.getBoundingClientRect();
+  if (!r.width) return;                                   // the panel was closed under the finger
+  const k = turned ? (e.clientY - r.top - 8) / (r.height - 16) : (e.clientX - r.left - 8) / (r.width - 16);
   slider.value = +slider.min + Math.min(1, Math.max(0, k)) * (slider.max - slider.min);       // it keeps to its steps by itself
   slider.dispatchEvent(new Event('input'));
 }

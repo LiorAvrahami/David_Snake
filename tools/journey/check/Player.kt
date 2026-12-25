@@ -91,7 +91,9 @@ class Player(val g: JourneyGame, seed: Long, val reaction: Int, val spread: Doub
         if (g.still > 200) {
             // a note of his own lies behind the sheep, which no plan knows: he steps aside
             val sides = listOf((g.dir + 1) % 4, (g.dir + 3) % 4).filter { g.open(g.ox + dx(it), g.oy + dy(it)) && g.noteOn(g.ox + dx(it), g.oy + dy(it)) < 0 }
-            if (sides.isNotEmpty()) { turn(sides[rnd.nextInt(sides.size)]); cells.clear(); return }
+            // ... or, with his own notes all around, over them, as the game lets him
+            val any = sides.ifEmpty { (1..3).map { (g.dir + it) % 4 }.filter { g.open(g.ox + dx(it), g.oy + dy(it)) } }
+            if (any.isNotEmpty()) { turn(any[rnd.nextInt(any.size)]); cells.clear(); return }
         }
         if (cells.isEmpty() || i >= moves.size) { plan(); thoughtAt = g.now }
         if (cells.isEmpty() || i >= moves.size) return

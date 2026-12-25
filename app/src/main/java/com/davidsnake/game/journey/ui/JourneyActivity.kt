@@ -195,7 +195,7 @@ class JourneyActivity : Activity() {
         run.chapters.getOrNull(reached)?.let { (at, zone, _) ->
             if (!paused && kept.isEmpty() && reached > 0) others.add(Panels.button(this,
                 getString(R.string.from_world, if (hebrew) zone.titleHe else zone.titleEn.replaceFirst("The ", "the ").replaceFirst("Over ", "over ")), 15f) {
-                trying = false; fresh("$at n=5 s=0"); go() })
+                trying = false; fresh("$at n=5 s=${view.how["first"].toInt()}"); go() })
         }
         add(R.string.camera_rules) { tune() }
         add(R.string.jump_to) { jump() }
