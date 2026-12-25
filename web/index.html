@@ -551,8 +551,14 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 (async () => {
   showMute();
   const list = (params.get('zones') || await text('zones.txt')).trim().split(/[\s,]+/);
-  const atlas = new Image(), sprites = FILES ? FILES['atlas.png'] : get('atlas.png', 90).then(r => r.blob()).then(b => URL.createObjectURL(b));
-  const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), Promise.resolve(sprites).then(u => { atlas.src = u; return atlas.decode(); })]);
+  // the sprites: a sheet for all worlds, and one for each
+  const atlas = {};
+  const sheet = async z => {
+    const n = z ? `atlas_${z}.png` : 'atlas.png', u = FILES ? FILES[n] : URL.createObjectURL(await (await get(n, 90)).blob());
+    const im = new Image(); im.src = u; await im.decode(); atlas[z] = im;
+  };
+  const [places, ...zones] = await Promise.all([text('atlas.txt'), ...list.map(z => text(z + '.txt')), sheet(''),
+    ...list.map(z => sheet(z).catch(e => { if (!/ 404$/.test(e.message)) throw e; }))]);        // (a world may have no sprites of its own)
   files = { atlas, places, zones: zones.slice(0, list.length) };
   window.show = (log, nth = 0) => { run = null; playing = false; $('menu').hidden = true; return new game.Show(view, atlas, places, files.zones, picture, log, nth); };
   fresh(params.get('at') || '');

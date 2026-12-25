@@ -86,6 +86,7 @@ def main():
     page = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
     zones = open(os.path.join(ASSETS, "zones.txt")).read().split()
     names = ["zones.txt", "atlas.txt", "atlas.png"] + [z + ".txt" for z in zones]
+    names += [f"atlas_{z}.png" for z in zones if os.path.exists(os.path.join(ASSETS, f"atlas_{z}.png"))]
     names += sorted(os.path.basename(f) for z in zones for f in glob.glob(os.path.join(ASSETS, z + "_*.png")))
     mine = version(names)
     if a.pages:

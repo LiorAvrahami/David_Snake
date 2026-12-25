@@ -21,17 +21,20 @@ private fun css(c: Int): String {
 }
 
 /** Canvas and images come as plain JavaScript objects, so no DOM library is needed. */
-private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
+private class CanvasGfx(val c: dynamic, /** the sheets of sprites, by their names: "" for the one that all worlds use */ sheets: dynamic, places: String,
                         /** A picture of the scenery: its address, or a promise of the file, a Blob; or a new copy of it. */
                         val picture: (String, Boolean) -> dynamic) : Gfx {
-    private val place = HashMap<String, DoubleArray>()
+    private class Place(val sheet: dynamic, val x: Double, val y: Double, val w: Double, val h: Double)
+    private val place = HashMap<String, Place>()
     private val slices = HashMap<Int, dynamic>()
     lateinit var sliceName: (Int) -> String?
 
     init {
         for (line in places.split('\n')) {
             val w = line.trim().split(' ')
-            if (w.size == 5) place[w[0]] = DoubleArray(4) { w[it + 1].toDouble() }
+            if (w.size < 5) continue
+            val sheet = sheets[if (w.size > 5) w[5] else ""]
+            if (sheet != null) place[w[0]] = Place(sheet, w[1].toDouble(), w[2].toDouble(), w[3].toDouble(), w[4].toDouble())
         }
     }
 
@@ -51,7 +54,7 @@ private class CanvasGfx(val c: dynamic, val atlas: dynamic, places: String,
     override fun sprite(name: String, x: Float, y: Float) {
         val p = place[name]
         if (p == null) { missing.add(name); return }
-        c.drawImage(atlas, p[0], p[1], p[2], p[3], x - p[2] / 2, y - p[3] / 2, p[2], p[3])
+        c.drawImage(p.sheet, p.x, p.y, p.w, p.h, x - p.w / 2, y - p.h / 2, p.w, p.h)
     }
 
     private val spoilt = HashSet<String>()

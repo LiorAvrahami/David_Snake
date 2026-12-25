@@ -21,12 +21,13 @@ BLANK = Image.new("RGBA", (1, 1))
 
 
 def atlas():
-    a = Image.open(os.path.join(ASSETS, "atlas.png")).convert("RGBA")
+    """The sheets by name, and where every sprite is: (x, y, w, h, sheet)."""
+    a = {f[5:-4].lstrip("_"): Image.open(os.path.join(ASSETS, f)).convert("RGBA") for f in os.listdir(ASSETS) if re.fullmatch(r"atlas(_\w+)?\.png", f)}
     place = {}
     for l in open(os.path.join(ASSETS, "atlas.txt"), encoding="utf-8"):
         w = l.split()
         if len(w) >= 5:
-            place[w[0]] = tuple(map(int, w[1:5]))
+            place[w[0]] = tuple(map(int, w[1:5])) + (w[5] if len(w) > 5 else "",)
     return a, place
 
 
@@ -57,7 +58,7 @@ def zone(name, sheet, place):
         if w[0] == "decor" and " on=" not in l and " sea=" not in l:
             p = place.get(w[1]) or place.get(w[1] + "0")
             if p:
-                im = sheet.crop((p[0], p[1], p[0] + p[2], p[1] + p[3]))
+                im = sheet[p[4]].crop((p[0], p[1], p[0] + p[2], p[1] + p[3]))
                 world.paste(im, (int((float(w[2]) + 0.5) * C - p[2] / 2), int((float(w[3]) + 0.5) * C - p[3] / 2)), im)
         elif w[0] in ("gate", "button", "plate", "gong", "rope", "portal", "sling", "twin", "sheep", "sun", "star", "harp"):
             n = [int(float(v)) for v in re.findall(r"(?<=\s)-?\d+(?:\.\d+)?(?=\s|$)", l)]

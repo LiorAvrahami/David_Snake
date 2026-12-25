@@ -1,7 +1,9 @@
 """The journey's small pictures, drawn in the way of the original sprites
 (flat colours, black one pixel outlines, 48 pixels to a cell), packed with
-the original ones into one atlas: app/src/main/assets/journey/atlas.png and
-atlas.txt (name x y w h). A sprite is drawn centred on its place."""
+the original ones into sheets: app/src/main/assets/journey/atlas.png for what
+every world needs, atlas_X.png for what only world X does, and atlas.txt
+(name x y w h, and the world, if it is in a world's sheet). A sprite is drawn
+centred on its place."""
 import glob
 import importlib
 import math
@@ -695,25 +697,33 @@ def pack(sprites, width=2048):
 
 
 def needed():
-    """The names of all pictures that the worlds' files ask for."""
-    out = set()
+    """The pictures that the worlds' files ask for: {name: the worlds that do}."""
+    out = {}
     for f in glob.glob(os.path.join(ASSETS, "*.txt")):
+        zone = os.path.basename(f)[:-4]
         for line in open(f, encoding="utf-8"):
             w = line.split()
             opts = dict(a.split("=", 1) for a in w if "=" in a)
+            names = set()
             if w[:1] == ["decor"]:
                 n = int(opts.get("frames", 1))
-                out |= {w[1]} if n <= 1 else {w[1] + str(i) for i in range(n)}
+                names |= {w[1]} if n <= 1 else {w[1] + str(i) for i in range(n)}
+                if "shade" in opts:
+                    names.add(opts["shade"].split(",")[0])
             elif w[:1] in (["saul:"], ["gaps"], ["wear:"]):
                 for a in w[1:]:
-                    out |= {a, "under_" + a, "over_" + a}
+                    names |= {a, "under_" + a, "over_" + a}
             if "skin" in opts:
-                out |= {opts["skin"], opts["skin"] + "_0", opts["skin"] + "_1"}
+                names |= {opts["skin"], opts["skin"] + "_0", opts["skin"] + "_1"}
+            for n in names:
+                out.setdefault(n, set()).add(zone)
     return out
 
 
-# a phone's graphics chip may take no picture that is larger than this
+# A sheet that unpacks to more than 32 MB makes a browser draw ten times slower and more (measured 25 Dec 2026), and a phone's graphics
+# chip may take no picture that is larger than 4096 pixels. So every world has a sheet of its own, beside the one for them all.
 LARGEST = 4096
+MOST = 24 * 2 ** 20 // 4
 
 
 def save(extra=None):
@@ -726,25 +736,35 @@ def save(extra=None):
         del s[n]
     if idle:
         print(f"{len(idle)} pictures are left out, as no world uses them: " + " ".join(sorted(idle)[:60]) + (" ..." if len(idle) > 60 else ""))
-    # (as near to a square as it goes: no phone draws a picture that is too long for it)
-    for width in (2048, 3072, LARGEST):
-        atlas, place = pack(s, width)
-        if atlas.height <= 1.4 * width:
-            break
-    if atlas.height > LARGEST:
-        print(f"BAD: the atlas is {atlas.height} pixels high; many phones can't draw one of more than {LARGEST}")
+    sheets = {}
+    for n, im in s.items():
+        zones = used.get(n, ())
+        sheets.setdefault(next(iter(zones)) if n in ART and len(zones) == 1 else "", {})[n] = im
     os.makedirs(ASSETS, exist_ok=True)
     # whole files at once: somebody may be reading them
     tmp = os.path.join(ASSETS, f"tmp{os.getpid()}.")
-    atlas.save(tmp + "png", optimize=True)
+    lines, sizes = [], []
+    for sheet, own in sorted(sheets.items()):
+        # (as near to a square as it goes)
+        for width in (1024, 2048, LARGEST):
+            atlas, place = pack(own, width)
+            if atlas.height <= 1.4 * width:
+                break
+        if atlas.height > LARGEST or atlas.width * atlas.height > MOST:
+            print(f"BAD: the sheet '{sheet}' is {atlas.width} x {atlas.height}: too large, see MOST in sprites.py")
+        lines += [" ".join([name] + list(map(str, place[name])) + ([sheet] if sheet else [])) for name in place]
+        atlas.save(tmp + "png", optimize=True)
+        os.replace(tmp + "png", os.path.join(ASSETS, f"atlas{'_' * bool(sheet)}{sheet}.png"))
+        sizes.append(f"{sheet or 'for all'} {atlas.width} x {atlas.height}")
+    for f in glob.glob(os.path.join(ASSETS, "atlas_*.png")):
+        if os.path.basename(f)[6:-4] not in sheets:
+            os.remove(f)
     with open(tmp + "txt", "w") as f:
-        for name in sorted(place):
-            f.write(name + " " + " ".join(map(str, place[name])) + "\n")
-    os.replace(tmp + "png", os.path.join(ASSETS, "atlas.png"))
+        f.write("".join(l + "\n" for l in sorted(lines)))
     os.replace(tmp + "txt", os.path.join(ASSETS, "atlas.txt"))
-    return s, atlas
+    return s, sizes
 
 
 if __name__ == "__main__":
-    s, atlas = save()
-    print(len(s), "sprites,", atlas.size)
+    s, sizes = save()
+    print(len(s), "sprites; sheets: " + ", ".join(sizes))

@@ -15,7 +15,7 @@ the app, in the browser (`web/`) and in the desktop checks (`check/`). A world
 | `rooms/X/NAME.txt` | the riddles of world X as text, one screen each (format: `rooms.py`) |
 | `zone_X.py` | the world: where its rooms stand, the ways between them, views, harps → `X.txt` |
 | `paint_X.py` | its scenery → `X_0.png`, `X_1.png`, … (20 columns each) |
-| `art_X.py` | sprites only this world uses → into `atlas.png` |
+| `art_X.py` | sprites only this world uses → into `atlas_X.png` (what all worlds use is in `atlas.png`) |
 | `worldlib.py`, `rooms.py`, `paint.py`, `sprites.py` | shared tools |
 | `room.sh`, `check.sh`, `film.js`, `views.js`, `build_web.py` | trying a room, checks, pictures, the browser build |
 | `drive.sh` | steering with words and looking at pictures: for testers who don't know a room's solution |

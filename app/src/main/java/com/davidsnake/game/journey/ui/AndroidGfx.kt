@@ -22,8 +22,11 @@ import java.util.concurrent.Executors
 class AndroidGfx(private val assets: AssetManager, private val sliceName: (Int) -> String?) : Gfx {
     lateinit var c: Canvas
 
-    private val atlas: Bitmap = assets.open("journey/atlas.png").use { BitmapFactory.decodeStream(it) }
-    private val place = HashMap<String, Rect>()
+    /** The sheets of sprites, by their names: "" for the one that all worlds use, then one for each world. */
+    private val sheets: Map<String, Bitmap> = assets.list("journey")!!.filter { it.startsWith("atlas") && it.endsWith(".png") }
+        .associate { n -> n.removePrefix("atlas").removePrefix("_").removeSuffix(".png") to assets.open("journey/$n").use { BitmapFactory.decodeStream(it) } }
+    private class Place(val sheet: Bitmap, val at: Rect)
+    private val place = HashMap<String, Place>()
     private val picture = Paint(Paint.FILTER_BITMAP_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -36,12 +39,13 @@ class AndroidGfx(private val assets: AssetManager, private val sliceName: (Int) 
     init {
         assets.open("journey/atlas.txt").bufferedReader().forEachLine { line ->
             val w = line.trim().split(' ')
-            if (w.size == 5) {
-                val (x, y, width, height) = w.drop(1).map { it.toInt() }
-                place[w[0]] = Rect(x, y, x + width, y + height)
+            val sheet = if (w.size < 5) null else sheets[w.getOrElse(5) { "" }]
+            if (sheet != null) {
+                val (x, y, width, height) = w.subList(1, 5).map { it.toInt() }
+                place[w[0]] = Place(sheet, Rect(x, y, x + width, y + height))
             }
         }
-        atlas.prepareToDraw()
+        for (s in sheets.values) s.prepareToDraw()
     }
 
     // ---- the scenery: decoded ahead of the camera on a thread of its own
@@ -87,10 +91,10 @@ class AndroidGfx(private val assets: AssetManager, private val sliceName: (Int) 
 
     override fun sprite(name: String, x: Float, y: Float) {
         val p = place[name] ?: return
-        val w = p.width() / 2f
-        val h = p.height() / 2f
+        val w = p.at.width() / 2f
+        val h = p.at.height() / 2f
         to.set(x - w, y - h, x + w, y + h)
-        c.drawBitmap(atlas, p, to, picture)
+        c.drawBitmap(p.sheet, p.at, to, picture)
     }
 
     override fun slice(i: Int, x: Float): Boolean {
