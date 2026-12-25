@@ -150,6 +150,7 @@ lines, too):
 | `attack x0 y0 x1 y1 rate=R` | `z.attack`: how often Saul comes there, times the usual; the last one that holds David counts, 0 is peace |
 | `dark x0 y0 x1 y1` | night, but for a circle around David (4 cells); lines that are alight, harps and lit lamps shine through |
 | `gaps costume x0 y0 x1 y1` | what Saul stands on over the gaps there, if not the zone's own costume; `gaps -`: he never comes there |
+| `tower x0 y0 x1 y1 D ax0 ay0 ax1 ay1 [calm=1]` | the king on his wall: his track, the way he throws, and the area where David has to be for it. He throws faster the further David has come; `calm=1`: always as at the start, for a room where his rhythm is part of the riddle |
 | `crown x y [seat=X,Y]` | the end; with a seat its disc counts three cells wide, and with the crown on his head David sits down there |
 | `z.wire(ch, (x, y), …)` | an inlaid line from a source to what it moves |
 | `decor sprite x y frames=N ms=N sway=deg drift=cells spin=deg/s [top]` | a moving picture; x, y may be fractions. `frames=3` shows sprite0, sprite1, sprite2. `top`: drawn over David; `over`: over the king on his wall, too. `flip`: it is drawn looking right, and mirrored while it drifts to the left. `on=ch` / `off=ch`: seen only while that channel is on / off (`on=crown`: once he has the crown; `on=sun`: as long as the sun stands still; `on=@x,y`: as long as the one button, plate or gong on that cell is on). `once` (with `on=`): its pictures are played one time, and the last one stays. `sea=ch`: seen only while the sea of that colour is parted, however short its gong rings. `fall=x0,y0,x1,y1,deg` (with `off=ch`): when that colour goes on it falls over within half a second, from its foot at x0,y0 (cells of the world) to where the foot lies then, x1,y1, turned by so many degrees; what is seen `on=ch`, and a bridge of that colour, appear when it lies. `shade=SPRITE,dx,dy`: its shadow, a picture of its own that stays so many cells to the right and below, whichever way it flies (paint no shadow into what drifts with `flip`). `shy=R`: it dissolves when David is nearer than R cells (a fata morgana) |
@@ -164,7 +165,7 @@ ghost). Jonathan's `skin=NAME` is the sprite that plays him.
 
 Saul's costume and what David wears: `Zone(..., saul="bush boat", wear="")` –
 on scenery he stands in `under_bush`/`over_bush`, on gaps in `under_boat`/
-`over_boat` (`-`: never on gaps; `plain`: as he is). Existing costumes: rug,
+`over_boat` (`-`: never on gaps; `plain`: in his own purple). Existing costumes: rug,
 bush, camel, boat, cloud, ufo. Sprites that don't exist are simply not drawn.
 
 ## The scenery
