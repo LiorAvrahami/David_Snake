@@ -487,9 +487,14 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
         steer()
         if (want.firstOrNull() == d && d != (dir + 2) % 4 && canEnter(ox + dx(d), oy + dy(d), d)) {
             // the note that is in the way says so
-            val n = noteOn(ox + dx(d), oy + dy(d))
-            if (n >= 0 && now - knotAt > 40) { knot = n; knotAt = now; emit("knot", (ox + dx(d)).toDouble(), (oy + dy(d)).toDouble(), n = n) }
+            knotted(ox + dx(d), oy + dy(d))
         }
+    }
+
+    /** One of his own notes in this cell is in the way: it shows itself. */
+    private fun knotted(x: Int, y: Int) {
+        val n = noteOn(x, y)
+        if (n >= 0 && now - knotAt > 40) { knot = n; knotAt = now; emit("knot", x.toDouble(), y.toDouble(), n = n) }
     }
 
     /** Which note was last in the way of a turn, and when. */
@@ -639,7 +644,11 @@ class JourneyGame(val map: JourneyMap, val seed: Int, val viewW: Double, val vie
             if (!canEnter(nx, ny, dir)) {
                 if (still++ == 0) {
                     emit("stop", headX, headY)
-                    sheepOn(nx, ny)?.let { it.noAt = now; if (now - it.bleatAt > 100) { it.bleatAt = now; emit("bleat", it.x.toDouble(), it.y.toDouble()) } }
+                    sheepOn(nx, ny)?.let {
+                        it.noAt = now
+                        if (now - it.bleatAt > 100) { it.bleatAt = now; emit("bleat", it.x.toDouble(), it.y.toDouble()) }
+                        knotted(it.x + dx(dir), it.y + dy(dir))
+                    }
                 }
                 // a sheep is soft, and so is the water he waits at; anything else hurts when he does not turn away at once
                 if (sheepOn(nx, ny) == null && seaAt[id(nx, ny)] == null && still > how["grace"] * 200) bump()

@@ -21,6 +21,7 @@ class Scene(private val g: JourneyGame) {
         /** The dark house around the music room, before its door has opened. */
         const val DARK = 0xFF24131F.toInt()
         private const val INK = 0xFF283C5A.toInt()
+        private const val TITLE = 4.0           // seconds a room's title stays after he has set off: it is a hint
         val COLORS = mapOf(
             "red" to 0xFFE03C31.toInt(), "blue" to 0xFF2F6BE0.toInt(), "green" to 0xFF2FA84F.toInt(),
             "yellow" to 0xFFF2C200.toInt(), "purple" to 0xFF9A4FD0.toInt(), "orange" to 0xFFF08020.toInt(),
@@ -202,7 +203,7 @@ class Scene(private val g: JourneyGame) {
             "crown" -> spray(e.x, e.y, 60, "spark", 0, 8.0, 1.6)
             "gateOpen" -> spray(e.x, e.y, 8, null, 0x88FFFFFF.toInt(), 3.0, 0.4)
             "harpBack" -> spray(e.x, e.y, 5, "spark", 0, 2.0, 0.5)
-            "look" -> { looks++; caption = captions[e.tag]; captionAt = clock; captionEnd = clock + 1.3 }
+            "look" -> { looks++; caption = captions[e.tag]; captionAt = clock; captionEnd = clock + TITLE }
         }
     }
 
@@ -374,7 +375,7 @@ class Scene(private val g: JourneyGame) {
     private var looks = 0
 
     private fun drawCaption(c: Gfx, width: Float, height: Float) {
-        if (g.looking) captionEnd = clock + 1.3
+        if (g.looking) captionEnd = clock + TITLE
         val left = captionEnd - clock
         if (left <= 0) return
         val k = min(1.0, min((clock - captionAt) / 0.3, left / 0.5))
