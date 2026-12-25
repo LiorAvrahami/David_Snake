@@ -24,6 +24,7 @@
     <string name="classic">המשחק הקלאסי</string>
     <string name="go_on">המשך</string>
     <string name="continue_game">להמשיך</string>
+    <string name="back_to_game">חזרה למשחק שלי</string>
     <string name="new_game">משחק חדש</string>
     <string name="from_world">מתוך: %1$s</string>
     <string name="export_runs">ייצוא ריצות</string>

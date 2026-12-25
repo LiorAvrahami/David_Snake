@@ -25,6 +25,7 @@
     <string name="classic">The classic game</string>
     <string name="go_on">Go on</string>
     <string name="continue_game">Continue</string>
+    <string name="back_to_game">Back to my game</string>
     <string name="new_game">New game</string>
     <string name="from_world">From %1$s</string>
     <string name="export_runs">Export runs</string>

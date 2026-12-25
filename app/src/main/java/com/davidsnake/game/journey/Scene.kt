@@ -13,6 +13,10 @@ import kotlin.random.Random
  *  game, never changes it; sparks and the like are its own. */
 class Scene(private val g: JourneyGame) {
 
+    /** What was played of this journey before, in other sessions: ticks, falls, harps. Only the last cards tell of it. */
+    class Earlier(val ticks: Int = 0, val falls: Int = 0, val harps: Int = 0)
+    var earlier = Earlier()
+
     companion object {
         const val CELL = 48
         const val SLICE = 20                 // cells in a background slice
@@ -31,8 +35,10 @@ class Scene(private val g: JourneyGame) {
         fun withAlpha(c: Int, a: Double): Int = (c and 0xFFFFFF) or ((max(0.0, min(1.0, a)) * 255).toInt() shl 24)
         private val WAVE = intArrayOf(0, 1, 2, 1)
         /** Where the score stands, in cells of the view. */
-        private const val SCORE_X = 3.2
-        private const val SCORE_Y = 0.35
+        private const val SCORE_X = 3.68
+        private const val SCORE_Y = 0.83
+        /** So long (ticks) the giant falls. */
+        private const val TOPPLE = 110
         /** Pieces that make up a whole are drawn a hair larger, or the ground shines through between them. */
         private const val JOIN = 1.03
     }
@@ -160,7 +166,12 @@ class Scene(private val g: JourneyGame) {
             "hurt" -> { spray(e.x, e.y, 7, null, 0xFFE03C31.toInt(), 5.0, 0.4); g.camera.shake = 0.35 }
             "fall" -> { spray(e.x, e.y, 14, null, 0xFFE03C31.toInt(), 6.0, 0.6); g.camera.shake = 0.5 }
             // ... and some come back out of it for a new start
-            "up" -> for (i in 0 until e.n) flights.add(Flight(SCORE_X, SCORE_Y, e.x - g.camera.x, e.y - g.camera.y, clock + 0.45 + 0.05 * i, 0.5, false))
+            "up" -> {
+                // the picture is still closed: nothing of the place where he fell comes along
+                nightNow = if (g.darks.any { it.has(e.x, e.y) }) 1.0 else 0.0
+                captionEnd = min(captionEnd, clock)
+                for (i in 0 until e.n) flights.add(Flight(SCORE_X, SCORE_Y, e.x - g.camera.x, e.y - g.camera.y, clock + 0.45 + 0.05 * i, 0.5, false))
+            }
             // snip: everybody has to see where his tail was cut
             "cut" -> { spray(e.x, e.y, 10, null, 0xFFE03C31.toInt(), 5.0, 0.4); wave(e.x, e.y, 0xE03C31, 0.5, 0.2, 1.7, 8.0); g.camera.shake = 0.4 }
             "bump" -> { spray(e.x, e.y, 11, "spark", 0, 6.5, 0.7, 1.5); spray(e.x, e.y, 12, null, 0xEEFFFFFF.toInt(), 5.0, 0.35, 8.0); g.camera.shake = 0.7 }
@@ -273,15 +284,18 @@ class Scene(private val g: JourneyGame) {
             c.box((i * SLICE * CELL).toFloat(), 0f, (SLICE * CELL).toFloat(), (g.map.h * CELL).toFloat(), 0xFF6E6250.toInt())
         for (s1 in g.seas) drawSea(c, s1)
         for (d in decor) if (!d.top) drawDecor(c, d)
-        for (w in wires) drawWire(c, w)
+        // those that are alight over the others: some share their last stretch
+        for (lit in 0..1) for (w in wires) if ((sourceOf(w)?.on ?: w.ch.on) == (lit == 1)) drawWire(c, w)
         for (b in g.bridges) drawBridge(c, b)
         for (b in g.buttons) if (seen(b.midX, b.midY, 3.0)) {
             // one that is longer than a cell lies in a frame of its own
             if (b.x1 > b.x || b.y1 > b.y) for (pass in 0..1)
                 c.line(px(b.x.toDouble()), px(b.y.toDouble()), px(b.x1.toDouble()), px(b.y1.toDouble()), if (pass == 0) 44f else 38f, if (pass == 0) 0xFF101010.toInt() else 0xFFB4B8C4.toInt())
-            if (b.hold > 0 && !b.done) dial(c, px(b.midX), px(b.midY), 27f)
-            each(b) { x, y -> c.sprite("button_${b.ch.color}_${if (b.on) 1 else 0}", px(x), px(y)) }
-            if (b.runs) bow(c, px(b.midX), px(b.midY), 27f, 5f, g.left(b), colorOf(b.ch.color))
+            each(b) { x, y ->
+                if (b.hold > 0 && !b.done) dial(c, px(x), px(y), 27f)
+                c.sprite("button_${b.ch.color}_${if (b.on) 1 else 0}", px(x), px(y))
+                if (b.runs) bow(c, px(x), px(y), 27f, 5f, g.left(b), colorOf(b.ch.color))
+            }
         }
         for (b in g.plates) if (seen(b.midX, b.midY, 3.0)) drawPlate(c, b)
         for (a in g.slings) if (seen(a.x.toDouble(), a.y.toDouble())) {
@@ -332,6 +346,9 @@ class Scene(private val g: JourneyGame) {
             for (a in g.gates) drawClock(c, a)
             for (h in g.harps) if (!h.taken) drawHarp(c, h, 0.75 * nightNow)
             for (a in g.lamps) if (a.lit) drawLamp(c, a)
+            // he and what is near him are over the lines, as by day
+            for (a in g.sheep) if (g.distance(a.x.toDouble(), a.y.toDouble()) < 2) drawSheep(c, a)
+            drawDavid(c, f, 2.2)
         }
         for (a in g.towers) drawTower(c, a)
         for (a in g.sauls) drawSaul(c, a)
@@ -454,11 +471,11 @@ class Scene(private val g: JourneyGame) {
         // in the free sky below the last bend, wherever the view stands
         val x = (width * ((g.crownX + 8.3 - g.camera.left(1.0)) / g.viewW).coerceIn(0.2, 0.8)).toFloat()
         val y = (height * ((g.crownY + 4.6 - g.camera.top(1.0)) / g.viewH).coerceIn(0.2, 0.86)).toFloat()
-        val s = g.playTicks * JourneyGame.TICK_MS / 1000
+        val s = (earlier.ticks + g.playTicks) * JourneyGame.TICK_MS / 1000
         val time = "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
         outlined(c, if (hebrew) "דוד המלך!" else "King David!", x, y, size, 0xFFFFD800.toInt(), k, 0)
         val n = g.score + g.notes
-        outlined(c, if (hebrew) "$n מתוך $harpsInAll תווים   $time   נפילות: ${g.falls}" else "$n of $harpsInAll notes   $time   falls: ${g.falls}",
+        outlined(c, if (hebrew) "$n מתוך $harpsInAll תווים   $time   נפילות: ${earlier.falls + g.falls}" else "$n of $harpsInAll notes   $time   falls: ${earlier.falls + g.falls}",
             x, y + height * 0.09f, size * 0.5f, 0xFFFFFFFF.toInt(), k, 0)
     }
 
@@ -470,10 +487,10 @@ class Scene(private val g: JourneyGame) {
         c.night(x, y, (height * 0.17 * k).toFloat(), 1f)
         val ty = if (y > height * 0.55f) height * 0.3f else height * 0.72f
         outlined(c, if (hebrew) "המשחק נגמר" else "Game over", width / 2, ty, height * 0.12f, 0xFFFFFFFF.toInt(), k, 0)
-        val s = g.playTicks * JourneyGame.TICK_MS / 1000
+        val s = (earlier.ticks + g.playTicks) * JourneyGame.TICK_MS / 1000
         val time = "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
         val far = g.map.zoneAt(g.ox).let { if (hebrew) it.titleHe else it.titleEn }
-        outlined(c, if (hebrew) "$far   נבלים: ${g.harpsTaken}   $time" else "$far   harps: ${g.harpsTaken}   $time", width / 2, ty + height * 0.09f, height * 0.05f, 0xFFFFE27A.toInt(), k, 0)
+        outlined(c, if (hebrew) "$far   נבלים: ${earlier.harps + g.harpsTaken}   $time" else "$far   harps: ${earlier.harps + g.harpsTaken}   $time", width / 2, ty + height * 0.09f, height * 0.05f, 0xFFFFE27A.toInt(), k, 0)
         val b = max(0.0, min(1.0, (a - 1.2) / 0.4)) * (0.75 + 0.25 * sin(clock * 4))
         outlined(c, if (hebrew) "נגיעה: מהתחלה" else "Tap to start again", width / 2, ty + height * 0.18f, height * 0.045f, 0xFFFFFFFF.toInt(), b, 0)
     }
@@ -491,12 +508,13 @@ class Scene(private val g: JourneyGame) {
 
     private fun frame(ms: Int, shift: Int): Int = WAVE[((clock * 1000 / ms).toInt() + shift) and 3]
 
-    private fun drawDavid(c: Gfx, f: Double) {
+    /** David and his notes ([near]: only those so near to him, in cells). */
+    private fun drawDavid(c: Gfx, f: Double, near: Double = 99.0) {
         val s = lerp(g.prevBodyS, g.bodyS, f)
         val sinceHarp = (g.now - g.grewAt) * JourneyGame.TICK_MS / 1000.0
         for (i in g.notes - 1 downTo 0) {
             g.wayPoint(s - (i + 1), p)
-            if (p[2] <= 0 || !seen(p[0], p[1])) continue
+            if (p[2] <= 0 || !seen(p[0], p[1]) || g.distance(p[0], p[1]) > near) continue
             // a harp's joy runs down the tail
             val wave = 1 + 0.35 * max(0.0, 1 - abs(sinceHarp * 22 - i) / 1.6)
             // it is in the way of the turn he wants to make: no, not over me
@@ -519,7 +537,8 @@ class Scene(private val g: JourneyGame) {
                 turned(c, "david", x, y, g.headAng + 540 * k * (2 - k), 1 - 0.35 * k)
             }
             else -> {
-                if (g.safe && ((g.now / 14) and 1) == 0) c.alpha(0.35f)
+                // (while everything waits he has to be found at a glance)
+                if (g.safe && !g.held && ((g.now / 14) and 1) == 0) c.alpha(0.35f)
                 var a = g.prevHeadAng
                 a += (g.headAng - a) * f
                 val won = if (g.state == JourneyGame.State.WON) (g.now - g.wonAt) * JourneyGame.TICK_MS / 1000.0 else 0.0
@@ -561,8 +580,8 @@ class Scene(private val g: JourneyGame) {
         val bump = if (since in 0.0..0.2) sin(since / 0.2 * PI) * 0.24 else 0.0
         val x = a.x + (a.px - a.x) * k + dx(a.dir) * bump; val y = a.y + (a.py - a.y) * k + dy(a.dir) * bump
         if (!seen(x, y)) return
-        c.disc(px(x), px(y) + 6f, 17f, 0x30000000)
         if (a.gone) return
+        c.disc(px(x), px(y) + 6f, 17f, 0x30000000)
         if (a.mirror && a.skin == "jonathan") {
             // who does everything the other way round is seen in a hand mirror that goes along with him
             c.save()
@@ -660,10 +679,13 @@ class Scene(private val g: JourneyGame) {
         }
     }
 
+    /** For the scenery what the giant's fall turns on is on once he lies: else there would be two of him. */
+    private fun shows(ch: Channel): Boolean = ch.on && ch.sources.none { it is Tower && it.on && g.now - it.onAt < TOPPLE }
+
     private fun drawDecor(c: Gfx, d: Decor) {
         val x = d.x + (if (d.drift != 0.0) sin(clock * 0.7 + d.phase) * d.drift else 0.0)
         val y = d.y + (if (d.drift != 0.0) sin(clock * 1.1 + d.phase * 2) * d.drift * 0.6 else 0.0)
-        if (!seen(x, y, 4.0) || d.on?.on == false || d.off?.on == true) return
+        if (!seen(x, y, 4.0) || d.on?.let { shows(it) } == false || d.off?.let { shows(it) } == true) return
         val name = if (d.frames > 1) d.sprite + ((clock * 1000 / d.ms).toInt() + d.phase) % d.frames else d.sprite
         val a = sin(clock * 1.6 + d.phase) * d.sway + clock * d.spin
         val way = if (d.flip) cos(clock * 0.7 + d.phase) * 6 else 1.0          // below 1 it is turning round
@@ -855,7 +877,7 @@ class Scene(private val g: JourneyGame) {
 
     /** The posts of the gate, or the corners of the bridge, whose middle is (x, y). */
     private fun pegsOf(x: Double, y: Double): List<Pair<Double, Double>> {
-        g.gates.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { return pegs(it) }
+        g.gates.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { return if (it.wall || it.bare) emptyList() else pegs(it) }
         return g.bridges.firstOrNull { (it.x0 + it.x1) / 2.0 == x && (it.y0 + it.y1) / 2.0 == y }?.let { pegs(it) } ?: emptyList()
     }
 
@@ -1042,7 +1064,7 @@ class Scene(private val g: JourneyGame) {
         val aiming = s != null && age in s.aim until s.aim + JourneyGame.THROW
         if (a.skin != "") {
             // Goliath, from his own pictures: he stands, he throws, and he falls the way he looks
-            val k = if (a.on) min(1.0, (g.now - a.onAt) / 110.0) else 0.0
+            val k = if (a.on) min(1.0, (g.now - a.onAt) / TOPPLE.toDouble()) else 0.0
             val e = k * k
             if (k >= 1) return                              // from here on the scenery shows him (decor's on=)
             c.save()
@@ -1096,7 +1118,7 @@ class Scene(private val g: JourneyGame) {
 
     private fun drawSpear(c: Gfx, a: Spear, f: Double) {
         val la = a.lane
-        val at = (g.now + f - a.born) / JourneyGame.SPEAR
+        val at = (g.now + (if (g.stopped) 0.0 else f) - a.born) / JourneyGame.SPEAR
         val x = la.sx + dx(la.d) * at; val y = la.sy + dy(la.d) * at
         if (!seen(x, y)) return
         c.line(px(x - dx(la.d) * 0.5), px(y - dy(la.d) * 0.5), px(x - dx(la.d) * 1.9), px(y - dy(la.d) * 1.9), 3f, 0x55FFFFFF)
@@ -1166,7 +1188,7 @@ class Scene(private val g: JourneyGame) {
     /** A fall closes the view around David, and opens it where he gets up. */
     private fun drawIris(c: Gfx, width: Float, height: Float, s: Float, f: Double) {
         val ms = JourneyGame.TICK_MS / 1000.0
-        val big = 1.15 * max(width, height)
+        val big = 2.0 * max(width, height)             // (the night is clear up to 0.55 of its radius only)
         val r = if (g.state == JourneyGame.State.FALLEN) {
             val left = (JourneyGame.FALL - (g.now - g.fellAt)) * ms
             if (left > 0.5) return

@@ -162,7 +162,7 @@ class JourneyView(context: Context, private val version: String, private val spe
         tap = false
         val g = run?.game
         if (g != null && g.state == JourneyGame.State.OVER) {
-            if (e.actionMasked == MotionEvent.ACTION_DOWN && (g.now - g.overAt) * JourneyGame.TICK_MS > 1200) onAnew()
+            if ((e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) && (g.now - g.overAt) * JourneyGame.TICK_MS > 1200) onAnew()
             return true
         }
         val t = e.eventTime

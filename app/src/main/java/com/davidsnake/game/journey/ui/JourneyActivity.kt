@@ -71,7 +71,8 @@ class JourneyActivity : Activity() {
             trying = false
             lab.flush()
             fresh("")
-            if (reached > 0) { running = false; menu() } else go()          // (in the first menu he can begin at the furthest world as well)
+            // (in the first menu he can go on with the game he has kept, or begin at the furthest world)
+            if (reached > 0 || kept.isNotEmpty()) { running = false; menu() } else go()
         }
         view.onWon = {
             running = false
@@ -85,7 +86,7 @@ class JourneyActivity : Activity() {
         val root = FrameLayout(this)
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         buildBar(root)
-        message = Panels.label(this, "", 15f, false)
+        message = Panels.label(this, "", 15f, false).apply { maxWidth = dp(300) }
         panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -188,7 +189,9 @@ class JourneyActivity : Activity() {
         }, wrap(top = 8))
         val others = ArrayList<View>()
         fun add(name: Int, click: () -> Unit) { others.add(Panels.button(this, getString(name), 15f) { click() }) }
-        if (paused || kept.isNotEmpty()) add(R.string.new_game) { trying = false; fresh(""); go() }
+        // from a room he only tries, or a new game begun by mistake, a way back
+        if (paused && !ours && kept.isNotEmpty()) add(R.string.back_to_game) { trying = false; fresh(kept); go() }
+        else if (paused || kept.isNotEmpty()) add(R.string.new_game) { trying = false; fresh(""); go() }
         run.chapters.getOrNull(reached)?.let { (at, zone, _) ->
             if (!paused && kept.isEmpty() && reached > 0) others.add(Panels.button(this,
                 getString(R.string.from_world, if (hebrew) zone.titleHe else zone.titleEn.replaceFirst("The ", "the ").replaceFirst("Over ", "over ")), 15f) {
@@ -232,6 +235,7 @@ class JourneyActivity : Activity() {
         tuning.addView(View(this).apply { setBackgroundColor(Panels.INK) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
         tuning.addView(knobs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         panel.visibility = View.GONE
+        if (view.width > 0) tuning.layoutParams = tuning.layoutParams.apply { width = minOf(dp(430), view.width - dp(16)) }       // (half a screen may be narrower)
         tuning.visibility = View.VISIBLE
         knobs.post { knobs.scrollTo(0, at) }
     }
@@ -256,7 +260,8 @@ class JourneyActivity : Activity() {
     private fun tune(): Unit = side(R.string.camera_rules) { list ->
         fun change(k: Knob, v: Double) {
             view.how = view.how.with(k.id, v)
-            prefs.edit().putString("set3", view.how.toString()).apply()
+            // (only what was changed: a later version may have other standards. "set" was version two's, with other words)
+            prefs.edit().putString("set3", Settings.KNOBS.filter { view.how[it.id] != it.std }.joinToString(" ") { "${it.id}=${Settings.short(view.how[it.id])}" }).apply()
         }
         for (k in Settings.KNOBS) {
             val name = if (hebrew) k.he else k.en
@@ -292,7 +297,7 @@ class JourneyActivity : Activity() {
         }
         list.addView(Panels.button(this, getString(R.string.as_it_was), 15f) {
             view.how = Settings.STANDARD
-            prefs.edit().remove("set").apply()
+            prefs.edit().remove("set3").apply()
             tune()
         }, wrap(top = 14, side = 3))
     }
@@ -309,6 +314,7 @@ class JourneyActivity : Activity() {
         if (exporting) return
         exporting = true
         message.text = getString(R.string.exporting)
+        message.visibility = View.VISIBLE
         val m = resources.displayMetrics
         val header = Json().s("k", "journey").s("app", "david-snake").s("ver", version)
             .s("device", "${Build.MANUFACTURER} ${Build.MODEL}").n("sdk", Build.VERSION.SDK_INT)

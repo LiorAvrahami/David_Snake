@@ -330,7 +330,9 @@ function menu(pause) {
   $('play').onclick = () => { if (!paused) trying = false; go(paused ? null : kept); };
   const more = $('more'); more.textContent = '';
   const add = (label, f) => { const b = document.createElement('button'); b.textContent = label; b.onclick = f; more.append(b); return b; };
-  if (paused || kept) add('New game', () => { trying = false; go(''); });
+  // from a room he only tries, or a new game begun by mistake, a way back
+  if (paused && !ours && kept) add('Back to my game', () => { trying = false; go(kept); });
+  else if (paused || kept) add('New game', () => { trying = false; go(''); });
   const [at, name] = run.chapters()[reached] || [];
   if (!paused && !kept && reached > 0 && at) add('From ' + name.replace(/^The /, 'the ').replace(/^Over /, 'over '), () => { trying = false; go(at + ' n=5 s=0'); });
   add('Camera and rules', tune);
@@ -388,11 +390,11 @@ function frame(now) {
 // ----------------------------------------------------------- the controls
 
 /** The game is over, and that has been read: whatever is touched now starts a new one, or leads to
- *  the first menu, where one can begin at the furthest world as well. */
+ *  the first menu, where one can go on with the game that is kept, or begin at the furthest world. */
 const anew = () => {
   if (!(playing && run.over > 1.2)) return false;
   keep(); trying = false; fresh('');
-  if (reached > 0) menu(false); else { run.played = true; came = performance.now(); }
+  if (reached > 0 || kept) menu(false); else { run.played = true; came = performance.now(); }
   return true;
 };
 

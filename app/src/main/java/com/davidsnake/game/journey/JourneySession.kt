@@ -24,7 +24,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
      *  of that name, with so many notes (-1: the usual), a score, and without the harps already taken
      *  (of the zones with the sum [zones]: in others they have other numbers). */
     class Start(val at: Int = -1, val notes: Int = -1, val score: Int = 0, val taken: List<Int> = emptyList(),
-                val place: String = "", val zones: String = "") {
+                val place: String = "", val zones: String = "", /** what was played before this session */ val earlier: Scene.Earlier = Scene.Earlier()) {
         companion object {
             /** Reads what [JourneySession.kept] wrote ("ZONE:0", "room:NAME", "past:NAME", each with notes and score), or "" (the start). */
             fun of(text: String): Start {
@@ -32,7 +32,8 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
                 if (w[0].isEmpty()) return Start()
                 val n = w.drop(1).associate { it.substringBefore('=') to it.substringAfter('=', "") }
                 return Start(-1, n["n"]?.toIntOrNull() ?: 5, n["s"]?.toIntOrNull() ?: 20,
-                    (n["t"] ?: "").split('.').mapNotNull { it.toIntOrNull() }, w[0], n["z"] ?: "")
+                    (n["t"] ?: "").split('.').mapNotNull { it.toIntOrNull() }, w[0], n["z"] ?: "",
+                    Scene.Earlier((n["p"]?.toIntOrNull() ?: 0) * TEN, n["f"]?.toIntOrNull() ?: 0, n["h"]?.toIntOrNull() ?: 0))
             }
         }
     }
@@ -43,6 +44,7 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         const val VIEW_H = 15.0
         /** This far is a swipe, not a tap. */
         private const val SET_OFF_DP = 20f
+        private const val TEN = 10000 / JourneyGame.TICK_MS         // ten seconds of play, in ticks: so exactly is the time kept
         // a double tap marks the moment, as in the classic's test mode
         private const val TAP_MS = 300L
         private const val TAP_DP = 12f
@@ -87,6 +89,8 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         lab("""{"k":"run","v":2,"app":"$version","wall":"$wall","seed":$seed,"at":$at,"notes":$notes,"score":$score,"taken":"${taken.joinToString(".")}","rests":1,"zones":"$sum","set":"$how"}""")
         game.set(how)
         game.begin(at, notes, score, taken, true)
+        // the end card tells of the whole journey, not of what was played since the last "Continue"
+        if (!fresh) scene.earlier = Scene.Earlier(from.earlier.ticks, from.earlier.falls, maxOf(0, from.earlier.harps - game.harpsTaken))
     }
 
     /** Where a later run can go on, with what he has now: in the room where he is, behind the last one he has solved, or, after
@@ -100,7 +104,8 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         // (leaving the game is no fall: nobody has to do again what he had done)
         val r = game.room?.takeIf { (game.state != JourneyGame.State.FALLEN || game.washed) && game.goalAt(it.px, it.py) < game.goalAt(l.x, l.y) }
         val place = if (r == null) game.nameOf(l) else if (game.goalAt(game.ox, game.oy) in 0..game.goalAt(r.ex, r.ey)) "past:${r.name}" else "room:${r.name}"
-        return "$place n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")} z=$sum"
+        return "$place n=$notes s=$score t=${game.harps.indices.filter { game.harps[it].taken }.joinToString(".")} z=$sum" +
+            " p=${(scene.earlier.ticks + game.playTicks) / TEN} f=${scene.earlier.falls + game.falls} h=${scene.earlier.harps + game.harpsTaken}"
     }
 
     /** The number of the world he has come to (of [chapters]), or -1 before the first lamp. */
@@ -125,6 +130,8 @@ class JourneySession(files: List<String>, private val seed: Int, private val fro
         val dt = if (dtMs > 100) 100.0 else dtMs
         val swiped = recognizer.tick(info)
         if (game.state != JourneyGame.State.FALLEN) for (c in swiped) turn(c.dir, "swipe")
+        // what the finger does in the first moments in the door of a new room was meant for the way here
+        if (game.looking && game.lookFor < JourneyGame.DEAF) { far = 0f; if (inStroke) { x0 = qx / 10f; y0 = qy / 10f; told = false } }
         // a first swipe the way he faces already is no turn, but it sets him off
         if ((game.state == JourneyGame.State.WAIT || game.looking) && far > SET_OFF_DP) turn(game.dir, "swipe")
         recognizer.ticked(info)

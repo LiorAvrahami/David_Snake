@@ -307,6 +307,10 @@ private fun rooms() {
     val v = World("@" + ".".repeat(30), "room hall 10 1 20 1 12 1 R 20 1", notes = 2, how = "wall=3 look=1")
     v.cells(11.2); v.g.turn(RIGHT); expect("a swipe that came too late for the way there does not count", true, v.g.looking)
     v.ms(600); v.g.turn(RIGHT); v.cells(3.0); expect("the next one sets him off", "false true", "${v.g.looking} ${v.g.ox > 13}")
+    // a turn that waited for the opening is forgotten while he looks
+    val early = World("               ...............\n               ...............\n@..............................\n...............................", "room hall 16 1 30 4 16 3 R 30 3", notes = 0, how = "wall=3 look=1")
+    early.cells(14.4); early.turn('U'); while (!early.g.looking) early.run(1); early.ms(1500); early.turn('R'); early.cells(3.0)
+    expect("a turn meant for the way here is not made after the look", 3, early.g.oy)
     w.g.turn(RIGHT); w.cells(10.0); w.turn('L'); w.cells(16.0); w.turn('R'); w.cells(12.0)
     expect("a room he knows does not stop him", 1, w.saw("look"))
     val b = World("@..........", "room hall 4 1 11 1 5 1 R 11 1\nharp 3 1\nharp 7 1", how = "wall=3 look=1").g
@@ -732,6 +736,24 @@ private fun replays() {
     val again = JourneySession(listOf(hall), 1, JourneySession.Start.of(solved), Settings.of("look=0 spears=0"), "test", "now") {}
     expect("... from where it goes on when he likes", "20 WAIT 6 7 true true", again.game.run { "$ox $state $notes $score ${gates[0].latched} ${harps[0].taken}" })
     expect("... on his way", "past:a/r n=6 s=7 t=0", place(until(solved, 30)))
+    // in the door of a new room: a finger that was still steering does not send him off by itself
+    fun door(late: Int, more: Boolean): String {
+        val s = JourneySession(listOf(hall), 1, JourneySession.Start.of("a:0 n=5 s=0 t="), Settings.of("spears=0"), "test", "now") {}
+        s.turn(RIGHT, "key"); var t = 0L
+        while (!s.game.looking) { t += 16; s.frame(16.0) {} }
+        fun rest(ms: Int) = repeat(ms / 16) { t += 16; s.frame(16.0) {} }
+        rest(late); s.down(t, 600f, 200f)
+        repeat(12) { i -> t += 8; s.move(t, 600f, 200f - 6f * (i + 1)); if (i % 2 == 1) s.frame(16.0) {} }
+        s.up(t, 600f, 128f); rest(2000)
+        val still = s.game.looking
+        if (more) { s.down(t, 600f, 200f); repeat(8) { i -> t += 16; s.move(t, 600f + 8f * (i + 1), 200f); s.frame(16.0) {} }; s.up(t, 664f, 200f); rest(300) }
+        return "$still ${s.game.looking}"
+    }
+    expect("a swipe from the way here does not end the look at a room", "true true true true", listOf(0, 100, 250).map { door(it, false).substringBefore(' ') }.joinToString(" ") + " " + door(100, false).substringAfter(' '))
+    expect("... the next one does", "true false", door(100, true))
+    // hours of play over several sittings are told together at the end
+    val long = JourneySession(listOf(hall), 1, JourneySession.Start.of("a:0 n=5 s=0 t=0 z= p=30 f=4 h=9"), Settings.of("look=0 spears=0"), "test", "now") {}
+    expect("time, falls and harps of earlier sessions are kept on", "p=30 f=4 h=9", long.kept().substringAfter("z=").substringAfter(' '))
     val fell = until("a:0 n=0 s=20 t=0", 12, "look=0 spears=0 wall=2 grace=0"); fell.turn(LEFT, "key"); var f = 0; while (fell.game.state == JourneyGame.State.PLAY && f++ < 2000) fell.frame(16.0) {}
     expect("after a fall it is the lamp again", "FALLEN a:0 n=10 s=10 t=0", "${fell.game.state} ${place(fell)}")
     var now = 0L

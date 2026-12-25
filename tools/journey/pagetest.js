@@ -575,9 +575,17 @@ async function places(b) {
   // what a run has come to is written down while it goes on, and a new one takes its place only when it has got somewhere
   const g = await open(b, 914, 411, false, with_({ 'journey-kept': 'gardens:0 n=4 s=9 t=' })), kept = () => g.p.evaluate(() => localStorage.getItem('journey-kept'));
   await g.p.click('#play'); await g.p.waitForTimeout(1500);
-  expect('going on, it is kept with what it is now', true, /^gardens:0 n=4 s=9 t= z=\w+$/.test(await kept()));
+  expect('going on, it is kept with what it is now', true, /^gardens:0 n=4 s=9 t= z=\w+ p=0 f=0 h=0$/.test(await kept()));
   await g.p.keyboard.press('Space'); await g.p.click('#more button:has-text("New game")'); await g.p.waitForTimeout(1500); await g.p.keyboard.press('Space');
   expect('a new game does not wipe it out at once', true, (await kept()).startsWith('gardens:0 n=4 s=9'));
+  // begun by mistake: there is a way back, also from a room that was only tried
+  await g.p.click('#more button:has-text("Back to my game")'); await g.p.waitForTimeout(300);
+  expect('... and leads back to it from the pause', [1, 4, 9], await g.where());
+  await g.p.keyboard.press('Space'); await g.p.click('#more button:has-text("Jump to a room")'); await g.p.click('#knobs button:has-text("3")'); await g.p.waitForTimeout(300);
+  await g.p.keyboard.press('Space');
+  expect('... as it does from a room he only tries', [true, false], await g.p.evaluate(() => ['Back to my game', 'New game'].map(t => document.getElementById('more').textContent.includes(t))));
+  await g.p.click('#more button:has-text("Back to my game")'); await g.p.waitForTimeout(300);
+  expect('... with all he had', [1, 4, 9], await g.where());
   await g.c.close();
   // the last fall: without notes and without score, into a wall that is deadly
   const o = await open(b, 914, 411, false, p => p.addInitScript(() => { if (localStorage.getItem('journey-kept') === null) { localStorage.setItem('journey-kept', 'gardens:0 n=0 s=0 t='); localStorage.setItem('journey-set3', 'wall=2 grace=0 spears=0 look=0'); } }));

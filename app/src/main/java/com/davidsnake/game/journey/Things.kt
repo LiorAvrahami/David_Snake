@@ -292,7 +292,8 @@ class Tower(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val dir: Int,
 
     companion object { const val DOWN = 540; const val REEL = 150 }
     val along: Int = if (dx(dir) != 0) y1 - y0 else x1 - x0
-    var pos = along / 2.0   // along the track, from its first cell
+    /** Along the track, from its first cell. On an upper wall he begins beside the middle, where the room's title stands. */
+    var pos = if (dy(dir) != 0) along * 0.8 else along / 2.0
     val px: Double get() = if (dx(dir) != 0) x0.toDouble() else x0 + pos
     val py: Double get() = if (dx(dir) != 0) y0 + pos else y0.toDouble()
 }
